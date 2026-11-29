@@ -1,0 +1,32 @@
+{
+  "2021-22": {
+    "url": "https://huggingface.co/datasets/cbratkovics/nba-game-logs/resolve/6f4c8e886baf87b0f913bd8fa901e0c31d9188be/game_logs/game_logs_2021-22.parquet",
+    "downloaded_at": "2026-11-29T16:52:27.163128-06:00",
+    "sha256": "febba85ec9ad206f9e425e549535bdd657a66f6a72cbdfb1c4f596e851740ce0",
+    "revision": "6f4c8e886baf87b0f913bd8fa901e0c31d9188be"
+  },
+  "2022-23": {
+    "url": "https://huggingface.co/datasets/cbratkovics/nba-game-logs/resolve/6f4c8e886baf87b0f913bd8fa901e0c31d9188be/game_logs/game_logs_2022-23.parquet",
+    "downloaded_at": "2026-11-29T16:52:27.720272-06:00",
+    "sha256": "f398a553e4c92216fc2dfc4d25622470c8a62bd8254811fccb3496d4cafc553f",
+    "revision": "6f4c8e886baf87b0f913bd8fa901e0c31d9188be"
+  },
+  "2023-24": {
+    "url": "https://huggingface.co/datasets/cbratkovics/nba-game-logs/resolve/6f4c8e886baf87b0f913bd8fa901e0c31d9188be/game_logs/game_logs_2023-24.parquet",
+    "downloaded_at": "2026-11-29T16:52:28.221618-06:00",
+    "sha256": "5fff5e5a57dd73ea36b6610c61fb1cb182156ace89e5c8e1c7024427bb9eefc4",
+    "revision": "6f4c8e886baf87b0f913bd8fa901e0c31d9188be"
+  },
+  "2024-25": {
+    "url": "https://huggingface.co/datasets/cbratkovics/nba-game-logs/resolve/6f4c8e886baf87b0f913bd8fa901e0c31d9188be/game_logs/game_logs_2024-25.parquet",
+    "downloaded_at": "2026-11-29T16:52:28.735052-06:00",
+    "sha256": "a4cc538112a7c4c7a4f42476022726159907ed71fc13cdd9a070c9950c2b50d6",
+    "revision": "6f4c8e886baf87b0f913bd8fa901e0c31d9188be"
+  },
+  "2025-26": {
+    "url": "https://huggingface.co/datasets/cbratkovics/nba-game-logs/resolve/6f4c8e886baf87b0f913bd8fa901e0c31d9188be/game_logs/game_logs_2025-26.parquet",
+    "downloaded_at": "2026-11-29T16:52:29.217208-06:00",
+    "sha256": "2119a573915ebcd548a290e9d2d9c509921adb85b7e01e570908f423d60cb3a3",
+    "revision": "6f4c8e886baf87b0f913bd8fa901e0c31d9188be"
+  }
+}
