@@ -9,7 +9,7 @@ from pandas.testing import assert_frame_equal
 from src.baseline import baselines
 from src.download_data import SEASONS
 from src.evaluate import bootstrap
-from src.feature_engineering import engineer, feature_names
+from src.feature_engineering import defense_history, engineer, feature_names
 from src.predict import hypothetical, load_models, predict_row
 from src.preprocess import PROCESSED, STATS, TARGETS, clean, splits
 from src.train_models import pipeline
@@ -109,6 +109,16 @@ def test_hypothetical_matches_historical_feature_row(raw):
         hypothetical(data, 99, "BBB", True, "2023-10-25")
 
 
+def test_defense_join_normalizes_keys_and_excludes_prediction_date(raw):
+    data, _ = clean(raw)
+    games = data.astype({"opponent": "string", "game_date": "datetime64[us]"})
+    requests = pd.DataFrame({
+        "game_date": pd.to_datetime(["2023-10-25", "2023-03-01", "2023-03-02"]).astype("datetime64[ns]"),
+        "opponent": pd.Series(["BBB", "BBB", "BBB"], dtype=object),
+    })
+    np.testing.assert_allclose(defense_history(games, requests), [15, np.nan, 10], equal_nan=True)
+
+
 def test_grouped_bootstrap_is_paired():
     rows = bootstrap(pd.to_datetime(["2026-01-01", "2026-01-01", "2026-01-03"]), np.array([0, 1, 1]),
                      np.array([.1, .9, .9]), np.array([.1, .9, .9]), 100)
@@ -137,6 +147,17 @@ def test_saved_prediction_and_dashboard():
     assert not app.exception
     assert {metric.label for metric in app.metric} >= {"20+ points", "5+ rebounds", "3+ assists"}
     app.radio[0].set_value("Hypothetical matchup").run()
-    app.button[0].click().run()
-    assert not app.exception
-    assert {metric.label for metric in app.metric} >= {"20+ points", "5+ rebounds", "3+ assists"}
+    labels = {"pts": "20+ points", "reb": "5+ rebounds", "ast": "3+ assists"}
+    for player in ("Stephen Curry", "Nikola Jokic", "Jayson Tatum"):
+        appearance = games.loc[games.season.eq("2025-26") & games.player_name.eq(player)].iloc[0]
+        app.selectbox[0].set_value(appearance.player_id)
+        app.selectbox[1].set_value(appearance.opponent)
+        app.radio[1].set_value("Home" if appearance.home else "Away")
+        app.date_input[0].set_value(appearance.game_date.date())
+        app.button[0].click().run()
+        assert not app.exception and not app.warning
+        displayed = {metric.label: metric.value for metric in app.metric}
+        for stat, label in labels.items():
+            output = pd.read_parquet(Path("results/predictions") / f"{stat}.parquet")
+            same_game = output.player_id.eq(appearance.player_id) & output.game_id.eq(appearance.game_id)
+            assert displayed[label] == f"{output.loc[same_game, 'selected'].item():.1%}"

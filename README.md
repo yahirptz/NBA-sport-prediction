@@ -4,11 +4,11 @@
 
 This project estimates three separate probabilities for a participating NBA player in a regular-season game. The thresholds are **20+ points**, **5+ rebounds**, and **3+ assists**. The experiments ask which algorithms, pregame inputs, and lookback windows perform best, how the models compare with historical baselines, and when their forecasts are unreliable.
 
-Start with the [final report](report/final_report.md), [experimental findings](report/experimental_findings.md), or [15-minute presentation outline](report/presentation_outline.md).
+Start with the [final report](report/final_report.md), [experimental findings](report/experimental_findings.md), the [PowerPoint deck](report/presentation/NBA_Player_Performance.pptx), or the [15-minute presentation outline](report/presentation_outline.md).
 
 ## Installation
 
-Use Python 3.14 and run commands from the project root. Dependencies are pinned to the versions used for the results.
+Use CPython 3.14 and run commands from the project root. The pinned environment was installed from scratch and tested with CPython 3.14.4 on Apple Silicon macOS. The feature tests also cover pandas 2.2.3 in a separate Python 3.12 environment. Use the pinned environment to load the published model bundles and reproduce the research.
 
 ```bash
 python3 -m venv .venv
@@ -16,7 +16,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-On Windows PowerShell, create the environment with `py -3.14 -m venv .venv`, activate it with `.\.venv\Scripts\Activate.ps1`, then run the same pip command. If activation is unavailable, run `.\.venv\Scripts\python.exe` in place of `python`. The paths and dependencies are cross-platform. The pipeline and dashboard were tested on Apple Silicon macOS.
+On Windows PowerShell, create the environment with `py -3.14 -m venv .venv`, activate it with `.\.venv\Scripts\Activate.ps1`, then run the same pip command. If activation is unavailable, run `.\.venv\Scripts\python.exe` in place of `python` and launch the dashboard with `python -m streamlit run app.py` using the same interpreter. The project uses repository-relative paths. Binary wheels were resolved for all 12 direct pins for Windows x64 CPython 3.14. Windows runtime execution has yet to be verified.
 
 ## Run the project
 
@@ -26,9 +26,9 @@ python -m pytest -q
 streamlit run app.py
 ```
 
-The supplied data and full-run outputs already support opening the dashboard. The complete command checks downloaded file hashes, caches cleaned data and features, creates EDA figures, fits models, scores the test season, and saves model bundles, tables, predictions, and figures. The same command with `--fast` samples 10,000 training rows and tries one configuration per family. Fast outputs go to `results/fast/` and `models/fast/`, while the dashboard reads full results. Fast mode is for verifying the workflow. It uses the same chronological validation and test seasons.
+The supplied data and full-run outputs already support opening the dashboard. The complete command checks downloaded file hashes, caches cleaned data and features, creates EDA figures, fits models, scores the test season, and saves model bundles, tables, predictions, and figures. The same command with `--fast` samples 10,000 training rows and tries one configuration per family. Fast experiment outputs go to `results/fast/` and `models/fast/`, while the dashboard reads full results. Both modes share data caches and dataset audit tables. Fast mode verifies the workflow using the same chronological validation and test seasons.
 
-Run `--download`, `--preprocess`, `--eda`, `--train`, or `--evaluate` to execute individual stages, or `--experiments` to train and evaluate from the processed data. Use `--all --refresh` to rebuild the processed and feature files. Results are generated from the stored Parquet files. Use `--evaluate` to regenerate the evaluation and result figures from saved pipelines. On an Apple Silicon Mac the complete training run took a few minutes. The optional notebook requires a Jupyter environment with the project dependencies.
+Run `--download`, `--preprocess`, `--eda`, `--train`, or `--evaluate` to execute individual stages, or `--experiments` to train and evaluate from the processed data. Use `--all --refresh` to rebuild the processed and feature files. Results are generated from the stored Parquet files. Use `--evaluate` to regenerate the evaluation and result figures from saved pipelines. On an Apple Silicon Mac the complete training run took a few minutes. For the optional notebook, install JupyterLab with `python -m pip install jupyterlab` and use the project environment as the kernel.
 
 In the dashboard, the historical mode scores 2025–26 appearances using models fitted on earlier seasons and selected before the holdout. Hypothetical mode uses the selected date, venue, opponent, and earlier archived games. The snapshot ends April 12, 2026, so later hypothetical predictions have stale player history even if a later date is selected.
 

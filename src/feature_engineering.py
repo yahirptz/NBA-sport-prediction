@@ -19,7 +19,11 @@ def defense_history(games, predictions):
     daily["opponent_points_allowed_10"] = daily.groupby("opponent").pts.transform(
         lambda values: values.rolling(10, min_periods=1).mean())
     requests = predictions[["game_date", "opponent"]].assign(row=np.arange(len(predictions)))
-    merged = pd.merge_asof(requests.sort_values("game_date"), daily.drop(columns="pts"),
+    # Parquet history and an appended matchup can use different string and datetime dtypes.
+    key_types = {"opponent": object, "game_date": "datetime64[ns]"}
+    requests = requests.astype(key_types).sort_values("game_date")
+    daily = daily.drop(columns="pts").astype(key_types)
+    merged = pd.merge_asof(requests, daily,
                            on="game_date", by="opponent", allow_exact_matches=False)
     return merged.sort_values("row").opponent_points_allowed_10.to_numpy()
 
