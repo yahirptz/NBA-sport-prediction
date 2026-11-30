@@ -8,6 +8,7 @@ import streamlit as st
 from src.feature_engineering import FEATURE_PATH
 from src.predict import hypothetical, load_models, predict_row
 from src.preprocess import PROCESSED, TARGETS
+from src.upcoming_ui import render_external, render_upcoming
 
 TABLES = Path("results/tables")
 FIGURES = Path("results/figures")
@@ -15,8 +16,8 @@ LABELS = {"pts": "20+ points", "reb": "5+ rebounds", "ast": "3+ assists"}
 MODELS = {"logistic": "Logistic regression", "tree": "Decision tree", "forest": "Random forest",
           "boosting": "Histogram gradient boosting", "mlp": "Multilayer perceptron"}
 
-st.set_page_config(page_title="NBA Player Performance", page_icon="🏀", layout="wide")
-st.title("NBA Player Performance")
+st.set_page_config(page_title="CourtPredict", page_icon="🏀", layout="wide")
+st.title("Predicting NBA Player Performance")
 st.caption("CS 565 Data Mining · Western Kentucky University")
 
 
@@ -43,8 +44,9 @@ if not all(path.exists() for path in [TABLES / "test_results.csv", Path("models/
     st.info("Run python main.py --all from the project folder to generate the dataset, models, and evaluation.")
     st.stop()
 
-overview, prediction, comparison, reliability = st.tabs(
-    ["Overview", "Player Prediction", "Model Comparison", "Reliability and Limitations"])
+overview, upcoming_games, prediction, comparison, external, reliability = st.tabs(
+    ["Overview", "Upcoming Games", "Player Prediction", "Model Comparison",
+     "External Validation", "Reliability and Limitations"], key="nba_navigation", on_change="rerun")
 summary = json.loads((TABLES / "dataset_summary.json").read_text())
 metadata = json.loads(Path("models/metadata.json").read_text())
 test = read(TABLES / "test_results.csv")
@@ -133,3 +135,12 @@ with reliability:
     st.write("The model uses historical box scores and matchup context. It lacks live injury reports, "
              "lineups, schedules, and current role or minutes projections. Small error-analysis groups "
              "can produce unstable estimates.")
+
+
+if upcoming_games.open:
+    with upcoming_games:
+        render_upcoming(read(PROCESSED))
+
+if external.open:
+    with external:
+        render_external(read(PROCESSED))

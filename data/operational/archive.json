@@ -1,0 +1,5 @@
+{
+  "source": "https://basketball-data.billmill.org/nba/stats/player_game_logs/season=2027/data.parquet",
+  "fetched_at": "2026-11-29T23:52:40.640563+00:00",
+  "sha256": "6f69410987156978d202621b08c1bfc0e3bba2d471113c04da20efd827d6cbe7"
+}

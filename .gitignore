@@ -7,3 +7,6 @@ data/raw/*.part
 results/fast/
 models/fast/
 .deck-build/
+
+# Local prediction history
+data/operational/forecasts.sqlite3*
