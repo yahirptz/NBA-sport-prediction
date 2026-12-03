@@ -9,6 +9,9 @@ from src.evaluate import score
 from src.feature_engineering import engineer
 from src.nba_data import (CACHE, CENTRAL, SEASON, local_time, operational_history, refresh, snapshots, team_players,
                           upcoming, utc_now)
+from src.phase1.config import Settings
+from src.phase1.legacy import merge_phase1
+from src.phase1.storage import ParquetStore
 from src.preprocess import TARGETS
 from src.upcoming import (OPTIONS, forecasts, load_options, matchup_features, past_games,
                           save_forecast, saved_forecasts, team_forecasts)
@@ -22,15 +25,18 @@ def model_options():
 
 
 @st.cache_data(show_spinner=False)
-def cached_snapshot(base, fingerprint, today):
+def cached_snapshot(base, fingerprint, today, root):
     schedule, rosters = snapshots()
-    return schedule, rosters, operational_history(base, schedule, rosters, utc_now())
+    history = operational_history(base, schedule, rosters, utc_now())
+    return merge_phase1(ParquetStore(root).view(), schedule, rosters, history)
 
 
 def local_data(base):
-    files = sorted([*CACHE.glob("teams/*.json"), *CACHE.glob("*.parquet")])
+    root = Settings.load().root
+    files = sorted([*CACHE.glob("teams/*.json"), *CACHE.glob("*.parquet"), root / "quality.json"])
+    files = [path for path in files if path.exists()]
     return cached_snapshot(base, tuple((str(path), path.stat().st_mtime_ns) for path in files),
-                           utc_now().astimezone(CENTRAL).date())
+                           utc_now().astimezone(CENTRAL).date(), root)
 
 
 def game_label(game):
@@ -42,7 +48,7 @@ def freshness(history, schedule, rosters, now):
     latest = history.game_date.max()
     timestamp = min((team["fetched_at"] for team in rosters.values()), default=None)
     if timestamp:
-        st.caption(f"Local NBA.com cache · {len(rosters)} of 30 team snapshots · oldest retrieved {local_time(timestamp)}")
+        st.caption(f"Local roster cache · {len(rosters)} of 30 team snapshots · oldest retrieved {local_time(timestamp)}")
     st.caption(f"Latest verified box-score date {latest:%B %d, %Y} · "
                f"{(now.astimezone(CENTRAL).date()-latest.date()).days} calendar days behind today")
     for path, label in [(CACHE / "huggingface.json", "Hugging Face"), (CACHE / "archive.json", "Stats archive")]:
@@ -79,11 +85,12 @@ def player_analysis(player_games, game, side, now, schedule):
         st.warning("Latest recorded appearance is more than two weeks before this matchup.")
     opponent = game["away" if side == "home" else "home"]["code"]
     vs = player_games.loc[player_games.opponent.eq(opponent)]
-    season = player_games.loc[player_games.season.eq(SEASON)]
+    season_label = game.get("season", SEASON)
+    season = player_games.loc[player_games.season.eq(season_label)]
     with st.expander("Player history and sample sizes", expanded=True):
         summaries = []
         for label, rows in [("Last 5", player_games.tail(5)), ("Last 10", player_games.tail(10)),
-                            ("2026–27", season), (f"Against {opponent}", vs)]:
+                            (season_label, season), (f"Against {opponent}", vs)]:
             summaries.append({"Sample": label, "Games": len(rows), "Minutes avg": rows.minutes.mean(),
                               **{f"{stat.upper()} avg": rows[stat].mean() for stat in TARGETS},
                               **{LABELS[stat]: rows[stat].ge(threshold).mean() for stat, threshold in TARGETS.items()}})
@@ -181,12 +188,12 @@ def render_matchup(eligible, schedule, rosters, history, now):
             comparison = [{"Model": OPTIONS[name], **forecasts(features, fitted).loc[pid].to_dict()}
                           for name, fitted in options.items()] if compare else []
             st.session_state["nba_prediction"] = (forecast_key, probability, frozen_past.game_date.max(),
-                                                   generated, comparison)
+                                                   generated, comparison, features)
         except ValueError as error:
             st.warning(str(error))
     current = st.session_state.get("nba_prediction")
     if current and current[0] == forecast_key:
-        _, probability, cutoff, generated, comparison = current
+        _, probability, cutoff, generated, comparison, *snapshots = current
         for column, (stat, value) in zip(st.columns(3), probability.items()):
             baseline = player_games.tail(10)[stat].ge(TARGETS[stat]).mean()
             column.metric(LABELS[stat], f"{value:.1%}")
@@ -197,7 +204,8 @@ def render_matchup(eligible, schedule, rosters, history, now):
                          column_config={label: st.column_config.NumberColumn(format="percent") for label in LABELS.values()})
         if st.button("Save pregame prediction", key="nba_save"):
             try:
-                save_forecast(game, side, player, model, bundles, probability, cutoff, generated, utc_now())
+                save_forecast(game, side, player, model, bundles, probability, cutoff, generated, utc_now(),
+                              feature_snapshot=snapshots[0] if snapshots else None)
                 st.success("Saved as a pregame forecast.")
             except ValueError as error:
                 st.warning(str(error))

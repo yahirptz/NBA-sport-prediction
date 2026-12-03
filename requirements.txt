@@ -10,3 +10,5 @@ scipy==1.18.1
 seaborn==0.13.2
 streamlit==1.67.0
 threadpoolctl==3.8.0
+pypdf==6.7.4
+tzdata==2026.6

@@ -16,7 +16,42 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-On Windows PowerShell, create the environment with `py -3.14 -m venv .venv`, activate it with `.\.venv\Scripts\Activate.ps1`, then run the same pip command. If activation is unavailable, run `.\.venv\Scripts\python.exe` in place of `python` and launch the dashboard with `python -m streamlit run app.py` using the same interpreter. The project uses repository-relative paths. Binary wheels were resolved for all 12 direct pins for Windows x64 CPython 3.14. Windows runtime execution has yet to be verified.
+On Windows PowerShell, create the environment with `py -3.14 -m venv .venv`, activate it with `.\.venv\Scripts\Activate.ps1`, then run the same pip command. If activation is unavailable, run `.\.venv\Scripts\python.exe` in place of `python` and launch the dashboard with `python -m streamlit run app.py` using the same interpreter. The project uses repository-relative paths. The academic dependencies were previously resolved for Windows x64 CPython 3.14. Phase 1 was executed on macOS. Windows runtime execution has yet to be verified.
+
+## Phase 1 adaptive data pipeline
+
+Phase 1 collects and validates regular-season games, reports, and roster changes on the `v2-adaptive-engine` branch. It prepares point-in-time features in `data/phase1/` and supplies verified box scores in the original feature format to the **Upcoming Games** view. The dashboard's **Data Status** tab shows freshness, missing games, source failures, coverage, and player history. The existing saved models still score their original feature sets.
+
+From the project root with the pinned environment active, run a manual update and open the app.
+
+```bash
+python -m src.phase1 update
+python -m streamlit run app.py
+```
+
+Run the continuous scheduler in its own terminal. It works independently of Streamlit and requires the computer or hosting environment to stay running and connected. Stop it with Ctrl+C. You can resume with the same command after a restart. The scheduler uses the same commands on macOS and Windows.
+
+```bash
+python -m src.phase1 serve
+python -m src.phase1 status
+```
+
+Edit `phase1.toml` to change job intervals, timezone, morning refresh time, retry limits, injury-report lookback, feature horizon, or thresholds. A job set to zero is skipped by the scheduler. The default schedule refresh is 8 a.m. Central and final-game detection runs every ten minutes. A manual or scheduled update holds an operating-system lock. A competing manual command exits with status 2.
+
+Use the following commands to run only reconciliation and to enrich seeded performance and starter records for a specific season. Repeat `--enrich-season` for additional seasons. Enrichment preserves original data and records when the additional fields were first observed.
+
+```bash
+python -m src.phase1 update --jobs reconcile features quality
+python -m src.phase1 update --jobs reconcile features quality --enrich-season 2024-25
+python -m src.phase1 --root /path/to/local/nba-store update
+python -m pytest -q
+```
+
+The pipeline tries the NBA's live schedule and box feed, uses a public NBA Stats archive for backfill and fallback, and retrieves official NBA injury-report PDFs with publication timestamps. Current roster snapshots come from the public archive. Archive availability can lag game completion. Official injury coverage is limited to publications the system can obtain, and pregame lineups require a verified, authorized source. Coverage and issues are reported in `data/phase1/quality.json` and `data/phase1/pipeline.log`. The CLI returns status 1 for a failed job and prints the outcome of every job, including partial runs that used a fallback.
+
+If an update fails, check the latest job and source issue in **Data Status**. Retry after connectivity returns or a provider cooldown expires. For repeated issues, inspect the URL, response, and validation message in `pipeline.log`. A blocked or incomplete source leaves earlier validated records available. The checked-in operational cache supports offline dashboard use. Persist or back up `data/phase1/` separately if you need to retain locally collected injury snapshots and feature history.
+
+Phase 2 can use these snapshots and outcomes to evaluate projected minutes, new features, and model versions with chronological validation and calibration. Later correlation and paper-testing work can use joint outcomes preserved per player-game. See the [Phase 1 data reference](docs/phase1-data.md) and [implementation and verification report](docs/phase1-report.md).
 
 ## Run the project
 
@@ -35,16 +70,16 @@ In the dashboard, the historical mode scores 2025–26 appearances using models 
 ## Upcoming games in CourtPredict
 
 1. Run `streamlit run app.py` and open **Upcoming Games**. Today is based on Central Time. Use **Tomorrow**, **Next 7 Days**, or **Custom date** to change the schedule. For the November 30 presentation, select November 30, 2026 before the scheduled tipoffs.
-2. Click **Refresh NBA Data** while online to update official team schedules, roster snapshots, and completed player logs. The dashboard starts from local snapshots and displays their retrieval times, the latest verified box-score date, and any known missing completed games. A failed refresh retains the previously successful copies.
+2. Run the Phase 1 scheduler or use **Run data update** in **Data Status** to refresh data. **Refresh NBA Data** also remains available for the original operational cache. The dashboard starts from local snapshots and displays their retrieval times, the latest verified box-score date, and any known missing completed games. A failed refresh retains the previously successful copies.
 3. Choose a matchup, switch to either team, and search for a player. **Generate Predictions** runs the validation-selected pipeline for each target by default. Select a different model or check **Compare available algorithms** to see other compatible fitted pipelines. The probabilities show the player's historical hit rate beside the model estimate.
 4. **Generate Team Predictions** scores the selected roster. Enable **Include both teams** for the full matchup, sort by any probability column, and download the CSV. Roster members without NBA history remain listed with unavailable forecasts. Players with limited or older history are flagged.
-5. **Save pregame prediction** records the generation time, NBA game and player IDs, matchup, model file hashes, probabilities, and statistical cutoff in local SQLite. **Saved pregame forecasts** compares those entries with verified box scores when available. A missing appearance remains unresolved.
+5. **Save pregame prediction** records the generation time, NBA game and player IDs, matchup, model file hashes, probabilities, and statistical cutoff in local SQLite. Newly saved forecasts also retain the model input row and its fingerprint. **Saved pregame forecasts** compares those entries with verified box scores when available. A missing appearance remains unresolved.
 
 ### Data sources and offline demonstration
 
 The NBA CDN schedule feed returned HTTP 403 in this environment. The app uses the NBA's public team profile pages, which expose regular-season schedules, game IDs, scheduled UTC tipoff, game status, arenas, and current roster snapshots. Dates and labels convert through `America/Chicago`. Game listings exclude games that have started, are past scheduled tipoff, or are marked postponed or canceled. Ages and timestamps identify the last verified snapshot during an outage. [NBA team directory](https://www.nba.com/teams) · [November 30 daily schedule](https://www.nba.com/games?date=2026-11-30)
 
-The primary operational statistics source is the 2026–27 Hugging Face season file. A public archive of NBA Stats fills an entirely missing game only if the NBA schedule marks the game final and both archived team point totals match the official final scores. Stable NBA game and player IDs are used throughout. Original research files remain in `data/raw/` and `data/processed/`. [Hugging Face source](https://huggingface.co/datasets/cbratkovics/nba-game-logs) · [NBA Stats archive data dictionary](https://github.com/llimllib/nba_data/blob/main/docs/DATA_DICTIONARY.md)
+For the legacy operational cache, the primary statistics source is the 2026–27 Hugging Face season file. A public archive of NBA Stats fills an entirely missing game only if the NBA schedule marks the game final and both archived team point totals match the official final scores. Stable NBA game and player IDs are used throughout. Original research files remain in `data/raw/` and `data/processed/`. [Hugging Face source](https://huggingface.co/datasets/cbratkovics/nba-game-logs) · [NBA Stats archive data dictionary](https://github.com/llimllib/nba_data/blob/main/docs/DATA_DICTIONARY.md)
 
 The included cache was fetched November 29, 2026. It contains 30 current roster snapshots, 1,226 regular-season matchups with defined teams and tipoffs from October 20, 2026 to April 11, 2027, and 6,368 completed 2026–27 player appearances through November 28. It includes all seven November 30 matchups. For an offline demo, retain the project’s `data/operational/`, `data/processed/`, and `models/` folders, launch locally, and use the cached November 30 slate. Use an earlier completed game in **Player Prediction** for a labeled historical backtest after tipoff. See the [cache provenance](data/operational/README.md).
 

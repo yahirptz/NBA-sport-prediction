@@ -1,0 +1,33 @@
+# Intervals in minutes. Set a job to 0 to disable its scheduled runs.
+[intervals]
+schedule = 1440
+completed = 10
+rosters = 360
+injuries = 30
+lineups = 15
+features = 10
+quality = 1440
+reconcile = 1440
+
+[pipeline]
+root = "data/phase1"
+timezone = "America/Chicago"
+morning_hour = 8
+historical_start = 2021
+max_games_per_run = 40
+correction_days = 5
+correction_hours = 12
+feature_horizon_hours = 30
+injury_lookback_hours = 24
+injury_max_reports = 8
+
+[http]
+timeout = 9
+retries = 2
+interval = 0.4
+
+[thresholds]
+pts = [5, 10, 15, 20, 25, 30, 35, 40]
+reb = [2, 4, 5, 6, 8, 10, 12]
+ast = [2, 3, 4, 5, 6, 8, 10]
+fg3m = [1, 2, 3, 4, 5]

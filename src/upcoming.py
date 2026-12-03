@@ -60,7 +60,7 @@ def matchup_features(history, game, side, roster, now):
     opponent = game["away" if side == "home" else "home"]["code"]
     known_ids = set(past.player_id)
     queries = pd.DataFrame([
-        dict(game_id=game["game_id"], game_date=day, season=SEASON, player_id=player["player_id"],
+        dict(game_id=game["game_id"], game_date=day, season=game.get("season", SEASON), player_id=player["player_id"],
              player_name=player["player"], team=game[side]["code"], opponent=opponent, home=int(side == "home"))
         for player in roster if player["player_id"] in known_ids
     ])
@@ -102,12 +102,13 @@ def team_forecasts(history, game, side, roster, bundles, now):
     return pd.DataFrame(summaries)
 
 
-def save_forecast(game, side, player, model_name, bundles, probabilities, cutoff, generated_at, now, path=HISTORY):
+def save_forecast(game, side, player, model_name, bundles, probabilities, cutoff, generated_at, now, path=HISTORY,
+                  *, feature_snapshot=None):
     """Append a forecast only while the matchup remains pregame."""
     day = pd.Timestamp(game["date"]).date()
     generated_at = pd.Timestamp(generated_at)
-    if (generated_at.tzinfo is None or generated_at > now
-            or not upcoming([game], day, day, now)):
+    if (generated_at.tzinfo is None or pd.isna(generated_at) or generated_at > now
+            or generated_at >= pd.Timestamp(game["tipoff"]) or not upcoming([game], day, day, now)):
         raise ValueError("Only predictions generated and saved before scheduled tipoff can be recorded.")
     data_day = pd.Timestamp(cutoff).date()
     if data_day >= min(day, generated_at.tz_convert(CENTRAL).date()):
@@ -118,6 +119,15 @@ def save_forecast(game, side, player, model_name, bundles, probabilities, cutoff
                  opponent=game["away" if side == "home" else "home"]["code"], model=model_name,
                  data_cutoff=data_day.isoformat(),
                  probabilities=probabilities, versions={stat: bundle["version"] for stat, bundle in bundles.items()})
+    if feature_snapshot is not None:
+        columns = sorted({column for bundle in bundles.values() for column in bundle["columns"]})
+        if (len(feature_snapshot) != 1 or int(feature_snapshot.iloc[0].player_id) != player["player_id"]
+                or str(feature_snapshot.iloc[0].game_id) != game["game_id"]):
+            raise ValueError("The feature snapshot must describe the forecasted player")
+        raw = feature_snapshot[columns].to_json(orient="records", double_precision=15)
+        entry.update(prediction_cutoff_at=generated_at.isoformat(),
+                     feature_schema="academic-1", feature_snapshot_id=hashlib.sha256(raw.encode()).hexdigest(),
+                     feature_snapshot=json.loads(raw)[0])
     path.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(path) as connection:
         connection.execute("CREATE TABLE IF NOT EXISTS forecasts (id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
@@ -135,7 +145,7 @@ def saved_forecasts(history, path=HISTORY):
     for row in records:
         key = (row["game_id"], row["player_id"])
         box = actual.loc[key] if key in actual.index else None
-        result.append(dict(**{k: v for k, v in row.items() if k not in {"probabilities", "versions"}},
+        result.append(dict(**{k: v for k, v in row.items() if k not in {"probabilities", "versions", "feature_snapshot"}},
                            **{f"p_{stat}": row["probabilities"][stat] for stat in TARGETS},
                            **{f"actual_{stat}": int(box[stat]) if box is not None else None for stat in TARGETS},
                            **{f"hit_{stat}": int(box[stat] >= threshold) if box is not None else None
