@@ -9,3 +9,5 @@ models/fast/
 
 # Local prediction history
 data/operational/forecasts.sqlite3*
+
+data/phase1/

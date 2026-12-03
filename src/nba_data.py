@@ -169,7 +169,8 @@ def upcoming(games, start, end, now):
 
 def team_players(team, side, history):
     if team:
-        return team["roster"], f"NBA.com roster snapshot · {local_time(team['fetched_at'])}"
+        label = team.get("provider_label", "NBA.com roster snapshot")
+        return team["roster"], f"{label} · {local_time(team['fetched_at'])}"
     latest = history.drop_duplicates("player_id", keep="last")
     players = latest.loc[latest.team.eq(side["code"]), ["player_id", "player_name"]]
     return players.rename(columns={"player_name": "player"}).to_dict("records"), "Last-known team affiliations"
