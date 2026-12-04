@@ -1,5 +1,5 @@
 {
   "source": "https://huggingface.co/datasets/cbratkovics/nba-game-logs/resolve/main/game_logs/game_logs_2026-27.parquet",
-  "fetched_at": "2026-12-04T03:11:34.646585+00:00",
+  "fetched_at": "2026-12-04T05:12:10.263834+00:00",
   "sha256": "ccc1b059d2eb88e72ccdceb2a878a52a900d9d4938b6ec9dcc78cf85fea3c50f"
 }

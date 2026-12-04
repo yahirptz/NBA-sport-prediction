@@ -1,5 +1,5 @@
 """Verified local backups of immutable Parquet batches and transactional metadata."""
-from contextlib import closing
+from contextlib import ExitStack, closing
 from hashlib import file_digest
 import json
 from pathlib import Path, PurePosixPath
@@ -45,7 +45,11 @@ def backup(root, destination, *, legacy_forecasts=None, model_metadata=None, now
     output = destination / label
     staged = Path(mkdtemp(prefix=".pending-", dir=destination))
     try:
-        with job_lock(root):
+        with job_lock(root), ExitStack() as locks:
+            for model_store in (root / "phase3", root / "phase3-simulation"):
+                if model_store.is_dir():
+                    locks.enter_context(job_lock(model_store / "training-lock"))
+                    locks.enter_context(job_lock(model_store))
             entries = {}
             sources = [(file, file.relative_to(root).as_posix()) for file in root.rglob("*")
                        if _include(file, file.relative_to(root))]

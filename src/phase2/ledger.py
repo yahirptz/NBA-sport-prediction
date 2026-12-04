@@ -167,13 +167,13 @@ def _canonical_prediction(prediction):
     version = prediction.get("model_version")
     kind = prediction.get("kind", prediction.get("model_kind", "model"))
     predicted = prediction.get("predicted_class", prediction.get("predicted_binary"))
-    if target not in STATS or comparison not in OPERATORS or kind not in {"model", "baseline"}:
+    if target not in STATS or comparison not in OPERATORS or kind not in {"model", "baseline", "shadow"}:
         raise ValueError("Invalid prediction target, operator or kind")
     if isinstance(threshold, bool) or not isinstance(threshold, Real) or not math.isfinite(threshold) or threshold < 0:
         raise ValueError("Invalid target threshold")
     if not model_name or not version:
         raise ValueError("Each prediction must identify its model and version")
-    if ((probability is None and kind == "model")
+    if ((probability is None and kind in {"model", "shadow"})
             or (probability is not None and (isinstance(probability, bool) or not isinstance(probability, Real)
                                              or not 0 <= probability <= 1))):
         raise ValueError("Invalid or missing predicted probability")
