@@ -31,7 +31,7 @@ def test_preexisting_app_keeps_all_phase2_tabs():
     assert not app.exception
     assert [tab.label for tab in app.tabs] == ["Overview", "Upcoming Games", "Player Prediction", "Model Comparison",
                                               "External Validation", "Reliability and Limitations", "Data Status",
-                                              "Autonomous Engine", "Phase 3"]
+                                              "Autonomous Engine", "Phase 3", "Phase 4"]
 
 
 def test_saved_projection_and_coherent_simulation_render(tmp_path, monkeypatch):

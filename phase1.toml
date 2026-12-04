@@ -63,6 +63,8 @@ nba_archive = 120
 nba_injury = 90
 nba_web = 300
 huggingface = 3600
+"https://api.the-odds-api.com/v4/sports/basketball_nba/events" = 900
+"https://api.the-odds-api.com/v4/sports/basketball_nba/events/" = 90
 
 [providers.nba_cdn]
 daily_requests = 150
@@ -88,3 +90,17 @@ credits_per_request = 0
 daily_requests = 30
 monthly_requests = 250
 credits_per_request = 0
+
+[providers.the_odds_api]
+hosts = ["api.the-odds-api.com"]
+daily_requests = 40
+monthly_requests = 600
+daily_credits = 40
+monthly_credits = 500
+credits_per_request = 0
+optional_cutoff = 90
+min_interval = 0.5
+actual_credits_header = "x-requests-last"
+remaining_header = "x-requests-remaining"
+remaining_unit = "credits"
+respect_reported_credits = true

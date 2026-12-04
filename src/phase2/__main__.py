@@ -178,7 +178,22 @@ def main(argv=None):
         predictor = AdaptivePredictor(predictor, models, max_shadows=learning_settings.shadow_slots, now=pipeline.now)
         learner = LearningSupervisor(settings, learning_settings, service_config=options.config)
     report = partial(write_report, model_directory=settings.model_directory, targets=settings.targets)
-    service = Service(settings, pipeline, ledger, predictor, report_writer=report, learning=learner)
+    props = None
+    try:
+        from src.phase4.analysis import PropEngine
+        from src.phase4.config import PropSettings
+        from src.phase4.markets import MarketCollector
+
+        prop_settings = PropSettings.load(settings.prop_config)
+        if prop_settings.enabled:
+            props = PropEngine(root, prop_settings, environment=settings.environment, now=pipeline.now)
+            try:
+                props.market_collector = MarketCollector(collector, props.markets, prop_settings.market, now=pipeline.now)
+            except ValueError as error:
+                LOG.warning("Phase 4 market configuration is unavailable. Local analytics will continue: %s", error)
+    except (OSError, ValueError) as error:
+        LOG.warning("Phase 4 configuration is unavailable. Earlier forecasts will continue: %s", error)
+    service = Service(settings, pipeline, ledger, predictor, report_writer=report, learning=learner, props=props)
     try:
         if options.command == "serve":
             serve_foreground(service, shutdown)
@@ -193,6 +208,8 @@ def main(argv=None):
             result = service.tick(network=False)
         elif options.command == "evaluate":
             result = {"evaluated": service.evaluate()}
+            if props is not None:
+                result["prop_evaluated"] = service.last_prop_evaluated
         else:
             with job_lock(root):
                 result = report(ledger, pipeline.store.view(), pipeline.now())
