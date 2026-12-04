@@ -18,6 +18,41 @@ python -m pip install -r requirements.txt
 
 On Windows PowerShell, create the environment with `py -3.14 -m venv .venv`, activate it with `.\.venv\Scripts\Activate.ps1`, then run the same pip command. If activation is unavailable, run `.\.venv\Scripts\python.exe` in place of `python` and launch the dashboard with `python -m streamlit run app.py` using the same interpreter. The project uses repository-relative paths. The academic dependencies were previously resolved for Windows x64 CPython 3.14. Phase 1 was executed on macOS. Windows runtime execution has yet to be verified.
 
+## Phase 3 continuous learning
+
+Use the project virtual environment and run the service and dashboard in separate terminals.
+
+```bash
+python -m src.phase3 serve
+python -m streamlit run app.py
+```
+
+**Phase 3** in Streamlit shows saved player forecasts, historical player trends, model comparisons, training activity, controls, and experimental statistical simulations. A worker started before the upgrade must be restarted to load this version. Use `python -m src.phase3 stop` to request a graceful stop.
+
+The existing service keeps its game-aware collection windows. At 3 a.m. Central a CPU-limited worker prepares a versioned point-in-time dataset and fits candidates when sufficient verified outcomes are available. Monday runs broaden the comparison. The first day of the month uses the larger research budget. The production pointer advances only after chronological and prospective shadow evidence pass the configured gates. Forecasts retain the model version actually used. [Learning configuration](phase3.toml)
+
+```bash
+python -m src.phase3 status
+python -m src.phase3 usage
+python -m src.phase3 readiness
+python -m src.phase3 train --force --target regression:minutes --algorithm ridge
+python -m src.phase3 benchmark --academic --extensive --seconds 190
+python -m src.phase3 evaluate
+python -m src.phase3 versions
+python -m src.phase3 champions
+python -m src.phase3 challengers
+python -m src.phase3 learning
+python -m src.phase3 rollback regression:minutes --reason "Restore the previous stable version"
+python -m src.phase3 simulate 2544 --samples 10000 --threshold pts:19.5 --threshold reb:5
+python -m src.phase3 joint-benchmark --academic --samples 2000
+python -m src.phase3 backup --destination backups
+python -m pytest -q
+```
+
+The core models use the existing pinned dependencies. Install the optional CPU families with `python -m pip install -r requirements-phase3-optional.txt`. XGBoost and LightGBM require an OpenMP runtime on macOS. The registry reports a family as unavailable when its import or native runtime fails. [XGBoost installation](https://xgboost.readthedocs.io/en/release_3.3.0/install.html) · [LightGBM installation](https://lightgbm.readthedocs.io/en/stable/Installation-Guide.html) · [CatBoost installation](https://catboost.ai/docs/en/installation/python-installation-method-pip-install)
+
+Stat projections and simulations are conditional on participation. The threshold explorer uses complete earlier game outcomes with coherent joint statistics and reports sample support, expected values, intervals, and over, under and push probabilities. Keep historical measurements, shadow results, and production results separate when judging a model. See the [Phase 3 implementation report](docs/phase3-report.md) for the architecture, benchmarks, actual candidate decisions, coverage limitations, and recovery instructions.
+
 ## Autonomous game-aware service
 
 Phase 2 uses the existing saved models to generate pregame probabilities for both rosters, retain scored inputs, evaluate validated results, and prepare labeled examples. Open **Autonomous Engine** to see prospective predictions, coverage, error analysis, API usage and daily learning reports. See the [Phase 2 implementation report](docs/phase2-report.md) for architecture, measured request counts, source limitations and complete file inventory.
@@ -45,7 +80,7 @@ python -m src.phase2 joint 2544 --target pts:20 --target reb:5 --games 20
 
 `cycle` runs one due game-aware cycle. `update` requests a full data refresh. `predict`, `evaluate`, `report`, and dashboard reads use local data. The scheduler refreshes the league schedule at 8 a.m. Central and batches pregame refreshes at three hours, two hours, one hour, 30 minutes, and 10 minutes before tipoff. It saves the official forecast around five minutes before tipoff from cached inputs. Results checks start 150 minutes after tipoff and only a validated final is evaluated. Configure the windows, retry caps, provider budgets and cache life in [phase1.toml](phase1.toml).
 
-The default providers require no API keys or paid credits. The frozen models support 20+ points, 5+ rebounds, and 3+ assists. Configuring a different threshold registers the historical outcome definition and disables the unsupported probability. Review missing or stale inputs in the saved snapshot. The service prepares labeled training data and measures performance. Model training and promotion remain Phase 3 work.
+The default providers require no API keys or paid credits. The frozen models support 20+ points, 5+ rebounds, and 3+ assists. Configuring a different threshold registers the historical outcome definition and disables the unsupported probability. Review missing or stale inputs in the saved snapshot. The Phase 2 workflow prepares labeled data and measures performance. The current service also integrates the Phase 3 training worker and deployment gates.
 
 Create a local backup and restore it into a new directory. The backup command prints the actual timestamped path.
 

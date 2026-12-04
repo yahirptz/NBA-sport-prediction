@@ -27,11 +27,12 @@ class Target:
 STATS = {
     "pts": ("pts",), "reb": ("reb",), "ast": ("ast",), "fg3m": ("fg3m",),
     "stl": ("stl",), "blk": ("blk",), "tov": ("tov",), "minutes": ("minutes",),
+    "fga": ("fga",), "fta": ("fta",), "stl_blk": ("stl", "blk"),
     "pts_reb": ("pts", "reb"), "pts_ast": ("pts", "ast"), "reb_ast": ("reb", "ast"),
     "pts_reb_ast": ("pts", "reb", "ast"), "double_double": DOUBLE_FIELDS, "triple_double": DOUBLE_FIELDS,
 }
 DEFAULT_THRESHOLDS = ACADEMIC_TARGETS | {
-    "fg3m": 2, "stl": 1, "blk": 1, "tov": 2, "minutes": 25,
+    "fg3m": 2, "stl": 1, "blk": 1, "tov": 2, "minutes": 25, "fga": 12, "fta": 4, "stl_blk": 2,
     "pts_reb": 25, "pts_ast": 23, "reb_ast": 8, "pts_reb_ast": 28, "double_double": 1, "triple_double": 1,
 }
 

@@ -51,8 +51,11 @@ def service_status(root):
             state = "stopped"
     except JobBusy:
         state = "running"
+    from src.phase3.jobs import TrainingJournal, phase3_root
+
     return {"service": current | {"status": state}, "automation": read_json(root / STATUS_FILE),
-            "quality": read_json(root / "quality.json")}
+            "quality": read_json(root / "quality.json"),
+            "learning": {"latest": next(iter(TrainingJournal(phase3_root(root, "production")).history(1)), None)}}
 
 
 def serve_foreground(service, shutdown):
@@ -77,6 +80,9 @@ def serve_foreground(service, shutdown):
                 write_json(root / SERVICE_FILE, metadata | {"heartbeat_at": utc_now().isoformat()})
                 shutdown.wait(service.settings.poll_seconds)
         finally:
+            learner = getattr(service, "learning", None)
+            if learner is not None:
+                learner.close()
             write_json(root / SERVICE_FILE, metadata | {"stopped_at": utc_now().isoformat(), "status": "stopped"})
             LOG.info("Game-aware service stopped")
 
@@ -157,8 +163,22 @@ def main(argv=None):
     pipeline = pipeline_for(settings, collector, shutdown)
     ledger = Ledger(root, environment=settings.environment)
     predictor = Predictor(settings.model_directory, targets=settings.targets)
+    from src.phase3.config import LearningSettings
+    from src.phase3.deployment import ModelStore
+    from src.phase3.inference import AdaptivePredictor
+    from src.phase3.jobs import LearningSupervisor
+
+    try:
+        learning_settings = LearningSettings.load(settings.learning_config)
+    except (ValueError, OSError) as error:
+        LOG.warning("Phase 3 configuration could not be loaded. Using the frozen engine: %s", error)
+        learner = None
+    else:
+        models = ModelStore(root, environment=settings.environment)
+        predictor = AdaptivePredictor(predictor, models, max_shadows=learning_settings.shadow_slots, now=pipeline.now)
+        learner = LearningSupervisor(settings, learning_settings, service_config=options.config)
     report = partial(write_report, model_directory=settings.model_directory, targets=settings.targets)
-    service = Service(settings, pipeline, ledger, predictor, report_writer=report)
+    service = Service(settings, pipeline, ledger, predictor, report_writer=report, learning=learner)
     try:
         if options.command == "serve":
             serve_foreground(service, shutdown)

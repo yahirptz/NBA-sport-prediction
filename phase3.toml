@@ -1,0 +1,48 @@
+[learning]
+enabled = true
+nightly_hour = 3
+weekly_day = 0
+monthly_day = 1
+minimum_new_games = 1
+minimum_new_appearances = 20
+min_minutes_to_pregame = 20
+threads = 2
+nightly_seconds = 240
+weekly_seconds = 900
+monthly_seconds = 1500
+nightly_algorithms = ["hist_gradient"]
+weekly_algorithms = ["hist_gradient", "extra_trees", "ridge", "logistic", "xgboost", "lightgbm", "catboost"]
+nightly_targets = ["regression:minutes", "classification:pts:20", "classification:reb:5", "classification:ast:3"]
+weekly_targets = ["regression:minutes", "regression:pts", "regression:reb", "regression:ast", "regression:fg3m", "regression:stl", "regression:blk", "regression:tov", "regression:fga", "regression:fta", "regression:pts_reb", "regression:pts_ast", "regression:reb_ast", "regression:pts_reb_ast", "regression:stl_blk", "classification:double_double:1", "classification:triple_double:1"]
+recent_selection_days = 24
+calibration_dates = 7
+shadow_slots = 6
+experimental_simulations = 10000
+
+[learning.nightly_overrides]
+"regression:minutes" = "ridge"
+
+[promotion]
+min_rows = 300
+min_dates = 10
+min_brier_improvement = 0.002
+min_mae_improvement = 0.10
+min_coverage = 0.97
+max_log_loss_increase = 0.01
+max_ece_increase = 0.025
+max_auc_drop = 0.02
+max_rmse_increase = 0.15
+min_interval_coverage = 0.70
+min_win_fraction = 0.50
+bootstrap_samples = 399
+confidence = 0.95
+require_shadow = true
+min_shadow_rows = 150
+min_shadow_dates = 5
+
+[drift]
+minimum_rows = 200
+minimum_dates = 7
+brier_increase = 0.02
+mae_increase = 0.75
+consecutive_windows = 2

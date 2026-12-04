@@ -17,12 +17,13 @@ STATUS_FILE = "automation.json"
 
 
 class Service:
-    def __init__(self, settings, pipeline, ledger, predictor, *, report_writer=None):
+    def __init__(self, settings, pipeline, ledger, predictor, *, report_writer=None, learning=None):
         self.settings, self.pipeline, self.ledger, self.predictor = settings, pipeline, ledger, predictor
         self.root = settings.phase1.root
         self.journal = Journal(self.root)
         self.now = pipeline.now
         self.report_writer = report_writer
+        self.learning = learning
         self._cache = {}
         self._synced = {}
         self._evaluated = None
@@ -80,7 +81,9 @@ class Service:
             self.journal.checkpoint(job, now, "missed")
             return
         try:
-            batch = self.predictor.build(view, game, now)
+            window_predict = getattr(self.predictor, "build_for_window", None)
+            batch = (window_predict(view, game, now, deadline=deadline)
+                     if window_predict is not None else self.predictor.build(view, game, now))
             freshness = batch.context
             self.ledger.save_snapshot(game, "final" if final else "initial" if job.stage == "initial" else "updated",
                                       batch.players, freshness=freshness, input_hash=batch.input_hash,
@@ -147,7 +150,17 @@ class Service:
         atomic_bytes(self.root / STATUS_FILE, json.dumps(report, ensure_ascii=False).encode())
 
     def tick(self, *, network=True):
-        """Advance due windows using the injected clock and a single writer lock."""
+        """Handle due game jobs before allowing non-blocking local retraining."""
+        result = self._tick(network=network)
+        if network and self.learning is not None:
+            from src.phase3.jobs import read_json
+
+            state = read_json(self.root / STATUS_FILE)
+            self.learning.poll(state.get("pending_jobs", ()))
+        return result
+
+    def _tick(self, *, network):
+        """Advance due game windows under a single writer lock."""
         with job_lock(self.root):
             now = timestamp(self.now())
             zone = self.settings.phase1.timezone
