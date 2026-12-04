@@ -18,6 +18,47 @@ python -m pip install -r requirements.txt
 
 On Windows PowerShell, create the environment with `py -3.14 -m venv .venv`, activate it with `.\.venv\Scripts\Activate.ps1`, then run the same pip command. If activation is unavailable, run `.\.venv\Scripts\python.exe` in place of `python` and launch the dashboard with `python -m streamlit run app.py` using the same interpreter. The project uses repository-relative paths. The academic dependencies were previously resolved for Windows x64 CPython 3.14. Phase 1 was executed on macOS. Windows runtime execution has yet to be verified.
 
+## Autonomous game-aware service
+
+Phase 2 uses the existing saved models to generate pregame probabilities for both rosters, retain scored inputs, evaluate validated results, and prepare labeled examples. Open **Autonomous Engine** to see prospective predictions, coverage, error analysis, API usage and daily learning reports. See the [Phase 2 implementation report](docs/phase2-report.md) for architecture, measured request counts, source limitations and complete file inventory.
+
+From the project root with the virtual environment active:
+
+```bash
+python -m src.phase2 serve
+python -m streamlit run app.py
+```
+
+Run those commands in separate terminals. The service works while Streamlit is closed. It needs a running, connected machine for scheduled data collection. Use Ctrl+C or run `python -m src.phase2 stop` from another terminal to request a graceful stop.
+
+```bash
+python -m src.phase2 status
+python -m src.phase2 cycle
+python -m src.phase2 update
+python -m src.phase2 predict
+python -m src.phase2 evaluate
+python -m src.phase2 reconcile
+python -m src.phase2 usage
+python -m src.phase2 report
+python -m src.phase2 joint 2544 --target pts:20 --target reb:5 --games 20
+```
+
+`cycle` runs one due game-aware cycle. `update` requests a full data refresh. `predict`, `evaluate`, `report`, and dashboard reads use local data. The scheduler refreshes the league schedule at 8 a.m. Central and batches pregame refreshes at three hours, two hours, one hour, 30 minutes, and 10 minutes before tipoff. It saves the official forecast around five minutes before tipoff from cached inputs. Results checks start 150 minutes after tipoff and only a validated final is evaluated. Configure the windows, retry caps, provider budgets and cache life in [phase1.toml](phase1.toml).
+
+The default providers require no API keys or paid credits. The frozen models support 20+ points, 5+ rebounds, and 3+ assists. Configuring a different threshold registers the historical outcome definition and disables the unsupported probability. Review missing or stale inputs in the saved snapshot. The service prepares labeled training data and measures performance. Model training and promotion remain Phase 3 work.
+
+Create a local backup and restore it into a new directory. The backup command prints the actual timestamped path.
+
+```bash
+python -m src.phase2 backup --destination backups
+python -m src.phase2 restore "backups/ARCHIVE_NAME_FROM_COMMAND_OUTPUT" --destination restored-nba
+python -m src.phase2 --root restored-nba status
+python -m pytest -q
+python -m pytest -q tests/test_phase2_service.py::test_autonomous_game_lifecycle
+```
+
+Copy the printed archive path in place of the example path and use quotes when paths contain spaces. If a backup encounters an active writer, retry after the current cycle or stop the worker first. Set `pipeline.root` in the TOML to point Streamlit and future service commands at a restored store after verifying it.
+
 ## Phase 1 adaptive data pipeline
 
 Phase 1 collects and validates regular-season games, reports, and roster changes on the `v2-adaptive-engine` branch. It prepares point-in-time features in `data/phase1/` and supplies verified box scores in the original feature format to the **Upcoming Games** view. The dashboard's **Data Status** tab shows freshness, missing games, source failures, coverage, and player history. The existing saved models still score their original feature sets.
@@ -29,14 +70,14 @@ python -m src.phase1 update
 python -m streamlit run app.py
 ```
 
-Run the continuous scheduler in its own terminal. It works independently of Streamlit and requires the computer or hosting environment to stay running and connected. Stop it with Ctrl+C. You can resume with the same command after a restart. The scheduler uses the same commands on macOS and Windows.
+The original scheduler command now starts the coordinated Phase 2 service. The manual Phase 1 update command remains available on macOS and Windows.
 
 ```bash
 python -m src.phase1 serve
 python -m src.phase1 status
 ```
 
-Edit `phase1.toml` to change job intervals, timezone, morning refresh time, retry limits, injury-report lookback, feature horizon, or thresholds. A job set to zero is skipped by the scheduler. The default schedule refresh is 8 a.m. Central and final-game detection runs every ten minutes. A manual or scheduled update holds an operating-system lock. A competing manual command exits with status 2.
+Edit `phase1.toml` to change the timezone, morning refresh, recovery, injury-report lookback, feature horizon, and thresholds. A manual or scheduled update holds an operating-system lock. A competing manual command exits with status 2.
 
 Use the following commands to run only reconciliation and to enrich seeded performance and starter records for a specific season. Repeat `--enrich-season` for additional seasons. Enrichment preserves original data and records when the additional fields were first observed.
 
@@ -51,7 +92,7 @@ The pipeline tries the NBA's live schedule and box feed, uses a public NBA Stats
 
 If an update fails, check the latest job and source issue in **Data Status**. Retry after connectivity returns or a provider cooldown expires. For repeated issues, inspect the URL, response, and validation message in `pipeline.log`. A blocked or incomplete source leaves earlier validated records available. The checked-in operational cache supports offline dashboard use. Persist or back up `data/phase1/` separately if you need to retain locally collected injury snapshots and feature history.
 
-Phase 2 can use these snapshots and outcomes to evaluate projected minutes, new features, and model versions with chronological validation and calibration. Later correlation and paper-testing work can use joint outcomes preserved per player-game. See the [Phase 1 data reference](docs/phase1-data.md) and [implementation and verification report](docs/phase1-report.md).
+The autonomous service uses these snapshots and outcomes for prospective forecasts and evaluation. Phase 3 can evaluate projected minutes and richer feature schemas with chronological validation. Later correlation and paper-testing work can use joint outcomes preserved per player-game. See the [Phase 1 data reference](docs/phase1-data.md) and [implementation and verification report](docs/phase1-report.md).
 
 ## Run the project
 

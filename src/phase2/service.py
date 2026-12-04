@@ -1,0 +1,259 @@
+"""Coordinate the shared data collector, autonomous forecasts, and evaluation."""
+from contextlib import nullcontext
+from datetime import timedelta
+import json
+import logging
+
+import pandas as pd
+
+from src.phase1.pipeline import rows
+from src.phase1.storage import atomic_bytes, job_lock, latest, timestamp
+from src.phase2.scheduler import (
+    Journal, PREGAME_COLLECTION, daily_job, final_deadline, select_jobs, tipoff,
+)
+
+LOG = logging.getLogger(__name__)
+STATUS_FILE = "automation.json"
+
+
+class Service:
+    def __init__(self, settings, pipeline, ledger, predictor, *, report_writer=None):
+        self.settings, self.pipeline, self.ledger, self.predictor = settings, pipeline, ledger, predictor
+        self.root = settings.phase1.root
+        self.journal = Journal(self.root)
+        self.now = pipeline.now
+        self.report_writer = report_writer
+        self._cache = {}
+        self._synced = {}
+        self._evaluated = None
+        self._report_key = None
+        self._feature_boxes = None
+        self._status_key = None
+        self._last_collection = {}
+
+    def _data(self, view, table, keys=()):
+        commits = getattr(view, "commits", ())
+        marks = tuple(path for part in commits if (path := part / f"{table}.parquet").exists())
+        entry = self._cache.get(table)
+        if not commits or entry is None or entry[0] != marks:
+            frame = view.read(table)
+            if keys:
+                frame = latest(frame, list(keys))
+            self._cache[table] = marks, frame
+        return self._cache[table][1]
+
+    def _games(self, view, first_day, now):
+        games = self._data(view, "games", ("game_id",))
+        if games.empty:
+            return {}
+        earliest = max(first_day, now - timedelta(days=self.settings.recovery_days))
+        dates = pd.to_datetime(games.tipoff_at, utc=True, format="mixed", errors="coerce")
+        active = dates.between(earliest, now + timedelta(hours=self.settings.schedule_future_hours)) | (
+            games.status.isin(["postponed", "canceled"]) & games.game_id.isin(self._synced))
+        return {row["game_id"]: row for row in rows(games.loc[active])}
+
+    def _versions(self, view):
+        versions = self._data(view, "box_versions", ("game_id",))
+        return versions.set_index("game_id").revision.to_dict() if not versions.empty else {}
+
+    def _sync(self, games, now):
+        changed = []
+        for game in games.values():
+            # Status/tipoff updates and the tipoff boundary each require a ledger transition.
+            key = (game["status"], game.get("tipoff_at"), game.get("actual_tipoff_at"),
+                   not game.get("tipoff_at") or now >= tipoff(game))
+            if self._synced.get(game["game_id"]) != key:
+                changed.append((game, key))
+        if changed:
+            self.ledger.sync_games([game for game, _ in changed])
+            self._synced.update((game["game_id"], key) for game, key in changed)
+
+    def _predict(self, job, game, view):
+        now = timestamp(self.now())
+        if (not game or game["status"] != "scheduled" or timestamp(game["tipoff_at"]).isoformat() != job.schedule_key
+                or now >= tipoff(game)):
+            return
+        final = job.stage == "final"
+        deadline = final_deadline(job, self.settings) if final else None
+        if final and now >= deadline:
+            self.ledger.mark_missed(game, "Final pregame window elapsed")
+            self.journal.checkpoint(job, now, "missed")
+            return
+        try:
+            batch = self.predictor.build(view, game, now)
+            freshness = batch.context
+            self.ledger.save_snapshot(game, "final" if final else "initial" if job.stage == "initial" else "updated",
+                                      batch.players, freshness=freshness, input_hash=batch.input_hash,
+                                      window=job.stage, final_deadline=deadline)
+        except (ValueError, RuntimeError, OSError, KeyError) as error:
+            LOG.warning("Prediction window %s %s failed: %s", job.game_id, job.stage, error)
+            if final:
+                self.ledger.mark_missed(game, str(error))
+            self.journal.checkpoint(job, self.now(), "failed", message=str(error))
+            return
+        self.journal.checkpoint(job, self.now(), "done")
+        return True
+
+    def _collect(self, jobs, game_ids, result_ids, correction_ids):
+        if not jobs:
+            return {}
+        source = getattr(self.pipeline.nba, "http", None)
+        priority = "important" if result_ids or "lineups" in jobs else "normal"
+        manager = source.batch(game_count=len(game_ids), priority=priority) if hasattr(source, "batch") else nullcontext()
+        with manager:
+            return self.pipeline.run(jobs, already_locked=True, collection_scope=result_ids,
+                                     correction_scope=correction_ids,
+                                     injury_window=(self.settings.injury_lookback_hours, self.settings.injury_max_reports),
+                                     publish_quality=True)
+
+    def _evaluate(self, view, games, versions):
+        """Revisit older outstanding games when reconciliation supplies a new revision."""
+        if self._evaluated is None:
+            self._evaluated = set(self.ledger.evaluation_revisions().items())
+        ids = self.ledger.forecast_game_ids()
+        relevant = {key: versions[key] for key in ids & versions.keys() if (key, versions[key]) not in self._evaluated}
+        if not relevant:
+            return 0
+        full = self._data(view, "games", ("game_id",))
+        if not full.empty:
+            games = games | {row["game_id"]: row for row in rows(full.loc[full.game_id.isin(relevant)])}
+        players = self._data(view, "players")
+        total = 0
+        for game_id, revision in relevant.items():
+            game = games.get(game_id)
+            if not game or game["status"] != "final" or players.empty:
+                continue
+            boxes = players.loc[players.game_id.eq(game_id) & players.revision.eq(revision)]
+            if boxes.empty:
+                continue
+            result = self.ledger.evaluate_game(game, rows(boxes), revision)
+            total += int(result or 0)
+            self._evaluated.add((game_id, revision))
+        return total
+
+    def _recent_checkpoints(self, now):
+        return self.journal.records(timestamp(now) - timedelta(days=self.settings.recovery_days + 2))
+
+    def _summary(self, now, pending, results, evaluated, next_daily=None):
+        checkpoints = self._recent_checkpoints(now)
+        report = {
+            "at": timestamp(now).isoformat(), "environment": self.settings.environment,
+            "evaluated_in_cycle": evaluated, "collection": results,
+            "pending_jobs": [job.__dict__ for job in pending[:40]],
+            "failed_jobs": sorted((row for row in checkpoints.values() if row["result"] in {"failed", "missed", "waiting"}),
+                                  key=lambda row: row["attempted_at"], reverse=True)[:20],
+            "next_morning": next_daily,
+        }
+        atomic_bytes(self.root / STATUS_FILE, json.dumps(report, ensure_ascii=False).encode())
+
+    def tick(self, *, network=True):
+        """Advance due windows using the injected clock and a single writer lock."""
+        with job_lock(self.root):
+            now = timestamp(self.now())
+            zone = self.settings.phase1.timezone
+            first_day = self.journal.anchor(now, zone)
+            view = self.pipeline.store.view()
+            games = self._games(view, first_day, now)
+            self._sync(games, now)
+            versions = self._versions(view)
+            checkpoints = self._recent_checkpoints(now)
+            pregames, expired, postgames, pending = select_jobs(games.values(), checkpoints, versions, now, self.settings)
+            for job in expired:
+                self.ledger.mark_missed(games[job.game_id], "Service missed the configured final window")
+                self.journal.checkpoint(job, now, "missed")
+            saved = sum(bool(self._predict(job, games[job.game_id], view)) for job in pregames if job.stage == "final")
+            pregame_refresh = tuple(job for job in pregames if job.stage != "final")
+            daily = daily_job(now, zone, self.settings.phase1.morning_hour, "morning_schedule",
+                              initialize=self._data(view, "games").empty)
+            failed_daily = checkpoints.get(daily.key) if daily else None
+            if failed_daily and (failed_daily["result"] == "done" or failed_daily["attempts"] >= self.settings.morning_max_attempts
+                                 or timestamp(failed_daily["next_at"] or now) > now):
+                daily = None
+            results, recovery_ids, correction_ids = {}, set(), set()
+            guard = timedelta(seconds=self.settings.network_guard_seconds)
+            network_allowed = network and not any(
+                job.stage == "final" and timestamp(job.due_at) - timestamp(self.now()) <= guard for job in pending)
+            if network_allowed:
+                jobs = {name for job in pregame_refresh for name in PREGAME_COLLECTION[job.stage]}
+                post_ids = {job.game_id for job in postgames}
+                if daily:
+                    jobs.add("schedule")
+                    older_than = now - timedelta(minutes=self.settings.final_check_minutes)
+                    recovery_ids = {key for key, game in games.items() if key not in versions and game.get("tipoff_at")
+                                    and game["status"] in {"scheduled", "in_progress", "final"}
+                                    and tipoff(game) <= older_than}
+                    if self.settings.phase1.intervals.get("reconcile", 0) and self.settings.phase1.correction_days:
+                        earliest = now - timedelta(days=self.settings.phase1.correction_days)
+                        correction_ids = {key for key, game in games.items() if key in versions and game.get("tipoff_at")
+                                          and game["status"] == "final" and earliest <= tipoff(game) < now}
+                if post_ids or recovery_ids or correction_ids:
+                    jobs.update(("schedule", "completed"))
+                affected = post_ids | recovery_ids | correction_ids | {job.game_id for job in pregame_refresh}
+                results = self._collect(jobs, affected, post_ids | recovery_ids, correction_ids)
+                if daily:
+                    result = "failed" if results.get("schedule") == "failed" else "done"
+                    self.journal.checkpoint(daily, self.now(), result,
+                                            next_at=timestamp(self.now()) + timedelta(minutes=self.settings.morning_retry_minutes)
+                                            if result == "failed" else None)
+                if jobs:
+                    view = self.pipeline.store.view()
+                    # Preserve the writer's clock for strict commit-time cutoffs.
+                    now = timestamp(self.now())
+                    games = self._games(view, first_day, now)
+                    self._sync(games, now)
+                    versions = self._versions(view)
+                for job in postgames:
+                    ready = job.game_id in versions
+                    attempt = (checkpoints.get(job.key) or {}).get("attempts", 0) + 1
+                    outcome = "done" if ready else "failed" if attempt >= self.settings.final_max_attempts else "waiting"
+                    self.journal.checkpoint(job, now, outcome,
+                                            next_at=None if outcome != "waiting" else now + timedelta(minutes=self.settings.final_retry_minutes),
+                                            message=None if ready else "No validated final box score yet")
+                # If a new schedule was discovered, coalesce its currently due slots into the next tick.
+                for job in pregame_refresh:
+                    game = games.get(job.game_id)
+                    if game and now < tipoff(game) - timedelta(minutes=self.settings.windows["final"]):
+                        saved += bool(self._predict(job, game, view))
+            elif not network:
+                for job in pregame_refresh:
+                    saved += bool(self._predict(job, games[job.game_id], view))
+            evaluated = self._evaluate(view, games, versions)
+            boxes_changed = (self._feature_boxes is not None and self._feature_boxes != versions)
+            if (evaluated or boxes_changed) and self.settings.phase1.intervals.get("features", 0):
+                self.pipeline.run(("features",), already_locked=True, publish_quality=True)
+                view = self.pipeline.store.view()
+            self._feature_boxes = versions
+            report_day = timestamp(self.now()).tz_convert(zone).date().isoformat()
+            report_key = report_day, len(versions)
+            report = daily_job(self.now(), zone, 0, "daily_report")
+            report_done = report.key in self._recent_checkpoints(now)
+            if self.report_writer and (evaluated or boxes_changed or not report_done or self._report_key != report_key):
+                self.report_writer(self.ledger, view, self.now())
+                self._report_key = report_key
+                if not report_done:
+                    self.journal.checkpoint(report, self.now(), "done")
+            now = timestamp(self.now())
+            checkpoints = self._recent_checkpoints(now)
+            due, _, final_checks, pending = select_jobs(games.values(), checkpoints, versions, now, self.settings)
+            local = now.tz_convert(zone)
+            next_morning = local.normalize().tz_localize(None) + timedelta(hours=self.settings.phase1.morning_hour)
+            if local.tz_localize(None) >= next_morning:
+                next_morning += timedelta(days=1)
+            scheduled = (*due, *final_checks, *pending)
+            scheduled_morning = next_morning.tz_localize(zone, ambiguous=False, nonexistent="shift_forward").tz_convert("UTC")
+            state_key = scheduled, scheduled_morning.isoformat()
+            if results:
+                self._last_collection = results
+            if results or saved or evaluated or expired or self._status_key != state_key:
+                self._summary(now, scheduled, self._last_collection, evaluated, state_key[1])
+                self._status_key = state_key
+            return {"collection": results, "evaluated": evaluated, "saved": saved, "games": len(games), "pending": len(pending)}
+
+    def evaluate(self):
+        """Evaluate validated local outcomes without sending network requests."""
+        with job_lock(self.root):
+            view = self.pipeline.store.view()
+            result = self._evaluate(view, {}, self._versions(view))
+            if self.report_writer:
+                self.report_writer(self.ledger, view, self.now())
+            return result

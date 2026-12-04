@@ -11,3 +11,6 @@ models/fast/
 data/operational/forecasts.sqlite3*
 
 data/phase1/
+
+# Local backups
+backups/

@@ -295,7 +295,7 @@ class NbaSource:
     def _get(self, url):
         response = self.http.get(url)
         response.raise_for_status()
-        return response, source_metadata(response, self.now())
+        return response, source_metadata(response, getattr(response, "collected_at", None) or self.now())
 
     def _nba(self, url):
         try:

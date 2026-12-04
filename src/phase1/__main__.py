@@ -8,11 +8,7 @@ import signal
 from threading import Event
 
 from src.phase1.config import JOBS, Settings, season_for
-from src.phase1.http import Collector
-from src.phase1.injuries import InjurySource
-from src.phase1.pipeline import Pipeline
 from src.phase1.quality import QUALITY_REPORT
-from src.phase1.sources import NbaSource
 from src.phase1.storage import JobBusy, latest, timestamp, utc_now
 
 LOG = logging.getLogger(__name__)
@@ -68,7 +64,18 @@ def main(argv=None):
     subparsers.add_parser("serve", help="Run the continuous scheduler")
     subparsers.add_parser("status", help="Print the latest data-quality report")
     options = parser.parse_args(argv)
-    settings = Settings.load(options.config, options.root)
+    if options.command == "serve":
+        from src.phase2.__main__ import main as automated
+        forwarded = ["--config", options.config]
+        if options.root:
+            forwarded.extend(["--root", options.root])
+        if options.verbose:
+            forwarded.append("--verbose")
+        return automated([*forwarded, "serve"])
+    from src.phase2.config import ServiceSettings
+    from src.phase2.runtime import collector_for, pipeline_for
+    coordinated = ServiceSettings.load(options.config, options.root)
+    settings = coordinated.phase1
     if options.command == "status":
         path = settings.root / QUALITY_REPORT
         print(path.read_text(encoding="utf-8") if path.exists() else json.dumps({"status": "not_initialized"}))
@@ -84,22 +91,20 @@ def main(argv=None):
         handlers=[logging.StreamHandler(), RotatingFileHandler(settings.root / "pipeline.log", maxBytes=2_000_000,
                                                                backupCount=3, encoding="utf-8")],
     )
+    logging.getLogger("urllib3").setLevel(logging.WARNING)
     shutdown = Event()
     for name in (signal.SIGINT, signal.SIGTERM):
         signal.signal(name, lambda _signal, _frame: shutdown.set())
-    collector = Collector(settings.root, **settings.http, wait=shutdown.wait, stop=shutdown.is_set)
-    pipeline = Pipeline(settings, NbaSource(collector), InjurySource(collector), stop=shutdown.is_set)
+    collector = collector_for(coordinated, shutdown)
+    pipeline = pipeline_for(coordinated, collector, shutdown)
     try:
-        if options.command == "serve":
-            serve(pipeline, shutdown)
-        else:
-            try:
-                results = pipeline.run(options.jobs, enrich_seasons=options.enrich_season)
-            except JobBusy as error:
-                LOG.info("%s", error)
-                return 2
-            print(json.dumps(results))
-            return int(any(value == "failed" for value in results.values()))
+        try:
+            results = pipeline.run(options.jobs, enrich_seasons=options.enrich_season)
+        except JobBusy as error:
+            LOG.info("%s", error)
+            return 2
+        print(json.dumps(results))
+        return int(any(value == "failed" for value in results.values()))
     finally:
         collector.close()
     return 0

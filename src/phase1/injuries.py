@@ -385,8 +385,9 @@ class InjurySource:
         roster_rows, historical_rows = list(rosters), list(player_history)
         for link in selected:
             try:
-                payload = self.http.get(link.url, headers=HEADERS).content
-                retrieved_at = self.now().astimezone(timezone.utc).isoformat()
+                pdf = self.http.get(link.url, headers=HEADERS)
+                payload = pdf.content
+                retrieved_at = getattr(pdf, "collected_at", None) or self.now().astimezone(timezone.utc).isoformat()
                 self.downloads.append((link.url, retrieved_at, payload))
                 entries = parse_report(payload, link)
                 names = _name_index(roster_rows, historical_rows, link.published_at)

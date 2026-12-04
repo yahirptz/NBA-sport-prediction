@@ -25,9 +25,66 @@ injury_max_reports = 8
 timeout = 9
 retries = 2
 interval = 0.4
+refusal_seconds = 1800
 
 [thresholds]
 pts = [5, 10, 15, 20, 25, 30, 35, 40]
 reb = [2, 4, 5, 6, 8, 10, 12]
 ast = [2, 3, 4, 5, 6, 8, 10]
 fg3m = [1, 2, 3, 4, 5]
+
+[service]
+# The coordinated scheduler runs local checks without contacting providers.
+final_grace_seconds = 60
+final_check_minutes = 150
+final_retry_minutes = 20
+final_max_attempts = 8
+morning_retry_minutes = 60
+morning_max_attempts = 3
+poll_seconds = 10
+network_guard_seconds = 45
+recovery_days = 7
+injury_lookback_hours = 3
+injury_max_reports = 4
+schedule_future_hours = 48
+backup_directory = "backups"
+
+[service.pregame]
+initial = 180
+two_hours = 120
+one_hour = 60
+lineups = 30
+last_external = 10
+final = 5
+
+[cache_ttl]
+nba_cdn = 120
+nba_archive = 120
+nba_injury = 90
+nba_web = 300
+huggingface = 3600
+
+[providers.nba_cdn]
+daily_requests = 150
+monthly_requests = 3000
+credits_per_request = 0
+
+[providers.nba_archive]
+daily_requests = 250
+monthly_requests = 5000
+credits_per_request = 0
+
+[providers.nba_injury]
+daily_requests = 150
+monthly_requests = 3500
+credits_per_request = 0
+
+[providers.nba_web]
+daily_requests = 100
+monthly_requests = 1500
+credits_per_request = 0
+
+[providers.huggingface]
+daily_requests = 30
+monthly_requests = 250
+credits_per_request = 0
