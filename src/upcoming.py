@@ -20,10 +20,10 @@ OPTIONS = {"selected": "Automatically selected best models", "logistic": "Logist
 HISTORY = CACHE / "forecasts.sqlite3"
 
 
-def load_options(directory=Path("models")):
+def load_options(directory=Path("models"), *, names=None):
     options, unavailable = {}, {}
     metadata = json.loads((directory / "metadata.json").read_text())
-    for name in OPTIONS:
+    for name in OPTIONS if names is None else names:
         try:
             if metadata["mode"] != "full" or metadata["sklearn"] != sklearn.__version__:
                 raise ValueError("Full models with the installed scikit-learn version are required")

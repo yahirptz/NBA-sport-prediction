@@ -1,5 +1,6 @@
 """Read official NBA schedule and roster snapshots and merge completed box scores."""
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from datetime import datetime, timezone
 from hashlib import sha256
 from io import BytesIO
@@ -11,8 +12,6 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 import requests
-from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 
 from src.download_data import SOURCE
 from src.preprocess import IDENTITY, KEY, STATS, clean
@@ -37,13 +36,16 @@ def utc_now():
 
 
 def request(url):
-    retry = Retry(total=1, status_forcelist=[429, 500, 502, 503, 504], backoff_factor=.3,
-                  respect_retry_after_header=False)
-    with requests.Session() as session:
-        session.mount("https://", HTTPAdapter(max_retries=retry))
-        response = session.get(url, timeout=(4, 9), headers={"User-Agent": "Mozilla/5.0"})
-        response.raise_for_status()
-        return response.content
+    """Download explicitly requested legacy data through the shared provider budget."""
+    from src.phase1.storage import job_lock
+    from src.phase2.runtime import collector_for
+
+    collector = collector_for()
+    try:
+        with job_lock(collector.root.parent):
+            return collector.get(url).content
+    finally:
+        collector.close()
 
 
 def atomic_write(path, payload):
@@ -104,15 +106,21 @@ def parse_team(content, team_id):
                 roster=[dict(player_id=pid, player=player) for pid, player in sorted(roster.items())])
 
 
+def _fetched(fetch, url):
+    response = fetch(url)
+    return getattr(response, "content", response), getattr(response, "collected_at", None) or utc_now().isoformat()
+
+
 def refresh_team(team_id, root, fetch):
     url = TEAM_URL.format(team_id=team_id, slug=TEAM_SLUGS[team_id])
-    payload = parse_team(fetch(url), team_id)
-    payload["source"] = url
+    body, fetched_at = _fetched(fetch, url)
+    payload = parse_team(body, team_id)
+    payload.update(source=url, fetched_at=fetched_at)
     atomic_write(root / "teams" / f"{team_id}.json", json.dumps(payload, ensure_ascii=False).encode("utf-8"))
 
 
 def refresh_parquet(url, path, columns, fetch):
-    payload = fetch(url)
+    payload, fetched_at = _fetched(fetch, url)
     frame = pd.read_parquet(BytesIO(payload))
     if frame.empty or not set(columns).issubset(frame):
         raise ValueError("NBA statistics response has an invalid schema or is empty")
@@ -121,12 +129,29 @@ def refresh_parquet(url, path, columns, fetch):
             raise ValueError("Unexpected season or game IDs in Hugging Face logs")
         clean(frame)
     atomic_write(path, payload)
-    meta = dict(source=url, fetched_at=utc_now().isoformat(), sha256=sha256(payload).hexdigest())
+    meta = dict(source=url, fetched_at=fetched_at, sha256=sha256(payload).hexdigest())
     atomic_write(path.with_suffix(".json"), json.dumps(meta, indent=2).encode("utf-8"))
 
 
 def refresh(root=CACHE, fetch=request):
     """Keep each successful component and retain the previous copy on failure."""
+    if fetch is not request:
+        return _refresh(root, fetch)
+
+    from src.phase1.storage import JobBusy, job_lock
+    from src.phase2.runtime import collector_for
+
+    collector = collector_for()
+    try:
+        with job_lock(collector.root.parent), collector.batch(priority="optional"):
+            return _refresh(root, collector.get)
+    except JobBusy as error:
+        return [str(error)]
+    finally:
+        collector.close()
+
+
+def _refresh(root, fetch):
     tasks = [(slug, refresh_team, (team_id, root, fetch)) for team_id, slug in TEAM_SLUGS.items()]
     tasks.extend([
         ("Hugging Face", refresh_parquet, (HF_URL, root / "huggingface.parquet", IDENTITY + STATS, fetch)),
@@ -144,7 +169,8 @@ def refresh(root=CACHE, fetch=request):
         return None
 
     with ThreadPoolExecutor(max_workers=8) as executor:
-        return [message for message in executor.map(run, tasks) if message]
+        futures = [executor.submit(copy_context().run, run, task) for task in tasks]
+        return [message for future in futures if (message := future.result())]
 
 
 def snapshots(root=CACHE):

@@ -1,5 +1,6 @@
 """Coordinate independent Phase 1 updates and durable checkpoints."""
 from collections import defaultdict
+from contextlib import nullcontext
 from datetime import timedelta
 from hashlib import sha256
 import json
@@ -65,6 +66,9 @@ class Pipeline:
         self.stop = (lambda: False) if stop is None else stop
         self.issues = []
         self.current_schedule_checked = False
+        self.collection_scope = None
+        self.correction_scope = set()
+        self.injury_window = None
 
     @property
     def season(self):
@@ -108,7 +112,8 @@ class Pipeline:
             raise ValueError("No valid schedule records")
         self._append(games=changed, schedule_checks=[dict(
             season=season, count=len(incoming) - invalid, invalid=invalid,
-            retrieved_at=self.now().isoformat(), source=incoming[0]["source"])])
+            retrieved_at=max(row["retrieved_at"] for row in incoming), checked_at=self.now().isoformat(),
+            source=incoming[0]["source"])])
         LOG.info("%s schedule: %s records, %s changes", season, len(incoming), len(changed))
 
     def schedule(self):
@@ -117,6 +122,8 @@ class Pipeline:
             self._schedule(self.season)
 
     def _ingest(self, games):
+        if not games:
+            return
         view = self.store.view()
         versions = {row["game_id"]: row for row in rows(latest(view.read("box_versions"), ["game_id"]))}
         wanted = {game["game_id"] for game in games}
@@ -179,6 +186,12 @@ class Pipeline:
         games = latest(view.read("games"), ["game_id"])
         if games.empty:
             return []
+        candidates = games.loc[games.status.eq("final") & (games.season.ne(self.season) if historical else
+                                                          games.season.eq(self.season))]
+        if self.collection_scope is not None:
+            candidates = candidates.loc[candidates.game_id.isin(self.collection_scope | self.correction_scope)]
+        if candidates.empty:
+            return []
         stored_teams = latest_box(view, "teams")
         stored_players = latest_box(view, "players")
         team_groups = (set(stored_teams.groupby("game_id").team_id.nunique().loc[lambda counts: counts.eq(2)].index)
@@ -190,10 +203,8 @@ class Pipeline:
         checks = {row["game_id"]: row for row in rows(latest(view.read("box_checks"), ["game_id"]))}
         now = timestamp(self.now())
         day = now.tz_convert(EASTERN).date()
-        games = games.loc[games.status.eq("final") & (games.season.ne(self.season) if historical else
-                                                     games.season.eq(self.season))]
-        candidates = []
-        for game in rows(games):
+        selected = []
+        for game in rows(candidates):
             game_date = pd.Timestamp(game["game_date"]).date()
             if game.get("tipoff_at") and timestamp(game["tipoff_at"]) >= now:
                 continue
@@ -201,14 +212,18 @@ class Pipeline:
                 continue
             gid, recent = game["game_id"], game_date >= day - timedelta(days=self.settings.correction_days)
             missing = gid not in previous
+            if self.collection_scope is not None:
+                allowed = self.collection_scope if missing else self.correction_scope
+                if gid not in allowed:
+                    continue
             if not missing and (historical or not recent):
                 continue
             check = checks.get(gid)
             cooldown = timedelta(hours=self.settings.correction_hours) if check and check["success"] else timedelta(minutes=30)
-            if check and now - timestamp(check["attempted_at"]) < cooldown:
+            if (self.collection_scope is None or not missing) and check and now - timestamp(check["attempted_at"]) < cooldown:
                 continue
-            candidates.append((not missing, -game_date.toordinal(), gid, game))
-        return [entry[-1] for entry in sorted(candidates)[:self.settings.max_games_per_run]]
+            selected.append((not missing, -game_date.toordinal(), gid, game))
+        return [entry[-1] for entry in sorted(selected)[:self.settings.max_games_per_run]]
 
     def completed(self):
         try:
@@ -324,7 +339,8 @@ class Pipeline:
         if not valid_teams:
             raise ValueError("No valid team roster snapshots")
         self._append(rosters=accepted, roster_changes=changes, roster_checks=[
-            dict(source=incoming[0]["source"], retrieved_at=self.now().isoformat(), team_count=valid_teams)])
+            dict(source=incoming[0]["source"], retrieved_at=max(row["retrieved_at"] for row in incoming),
+                 checked_at=self.now().isoformat(), team_count=valid_teams)])
 
     def injuries(self):
         view = self.store.view()
@@ -336,10 +352,11 @@ class Pipeline:
         if not history.empty:
             history = history.loc[history.game_date.ge(cutoff.isoformat())]
         known = _keys(view.read("injury_reports"), "report_id")
+        lookback, limit = self.injury_window or (self.settings.injury_lookback_hours, self.settings.injury_max_reports)
         incoming = self.injury.reports(
             rows(games.loc[games.season.eq(self.season)]), rows(view.read("rosters")),
             player_history=rows(history), known_report_ids=known,
-            lookback_hours=self.settings.injury_lookback_hours, max_reports=self.settings.injury_max_reports,
+            lookback_hours=lookback, max_reports=limit,
         )
         for failure in self.injury.failures:
             self._issue("NBA injury reports", failure)
@@ -468,10 +485,14 @@ class Pipeline:
                     break
                 self._ingest(rows(batch.iloc[offset: offset + 400]))
 
-    def run(self, jobs, *, enrich_seasons=()):
+    def run(self, jobs, *, enrich_seasons=(), already_locked=False, collection_scope=None,
+            correction_scope=(), injury_window=None, publish_quality=True):
         from src.phase1.quality import write_report
 
-        with job_lock(self.settings.root):
+        with (nullcontext() if already_locked else job_lock(self.settings.root)):
+            self.collection_scope = None if collection_scope is None else set(collection_scope)
+            self.correction_scope = set(correction_scope)
+            self.injury_window = injury_window
             if isinstance(self.store, ParquetStore):
                 self.store.recover()
             if self.store.view().read("games").empty:
@@ -511,7 +532,7 @@ class Pipeline:
                 if name == "quality":
                     write_report(self.store, self.season, self.now(), self.settings.feature_horizon_hours)
             # Keep dashboard freshness on every writer run even when a daily quality job is not due.
-            if results and "quality" not in results:
+            if publish_quality and results and "quality" not in results:
                 write_report(self.store, self.season, self.now(), self.settings.feature_horizon_hours)
             return results
 
