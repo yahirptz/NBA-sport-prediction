@@ -65,6 +65,7 @@ class Policy:
     actual_credits_header: str | None = None
     remaining_header: str | None = None
     remaining_unit: str | None = None
+    respect_reported_credits: bool = False
     shared_prefixes: tuple = ()
 
     def __post_init__(self):
@@ -81,6 +82,8 @@ class Policy:
             raise ValueError("Budget thresholds must be percentages")
         if self.remaining_unit not in {None, "credits", "requests"}:
             raise ValueError("Remaining provider quota unit must be credits or requests")
+        if not isinstance(self.respect_reported_credits, bool):
+            raise ValueError("Reported credit enforcement must be a boolean")
         if isinstance(self.hosts, str) or isinstance(self.shared_prefixes, str):
             raise ValueError("Provider hosts and shared prefixes must be arrays")
 
@@ -166,16 +169,22 @@ class UsageManager:
         bind = ", ".join("?" for _ in columns)
         return db.execute(f"INSERT INTO usage ({names}) VALUES ({bind})", records).lastrowid
 
-    def reserve(self, url, *, priority="normal", retried=False):
+    def reserve(self, url, *, priority="normal", retried=False, estimated_credits=None):
         if priority not in PRIORITIES:
             raise ValueError(f"Unsupported request priority {priority!r}")
         policy = self.policy(url)
         now = self.now()
         day, month = self._dates(now)
         estimated = policy.estimated_cost(endpoint_url(url))
+        if estimated_credits is not None:
+            requested_cost = _numeric(estimated_credits)
+            if requested_cost is None:
+                raise ValueError("Estimated provider credits must be nonnegative and finite")
+            estimated = max(estimated, requested_cost)
         reason = None
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
+            provider = self.provider(url)
             if any(limit is not None for limit in policy.limits().values()):
                 counts = db.execute("""
                     SELECT SUM(requested_at >= :day) AS daily_requests, COUNT(*) AS monthly_requests,
@@ -184,7 +193,7 @@ class UsageManager:
                            SUM(COALESCE(actual_credits, estimated_credits)) AS monthly_credits
                       FROM usage
                      WHERE provider = :provider AND requested_at >= :month AND kind = 'request'
-                    """, dict(day=day, month=month, provider=self.provider(url))).fetchone()
+                    """, dict(day=day, month=month, provider=provider)).fetchone()
                 for name, maximum in policy.limits().items():
                     if maximum is None:
                         continue
@@ -196,12 +205,31 @@ class UsageManager:
                     if priority == "optional" and cost > 0 and used >= maximum * policy.optional_cutoff / 100:
                         reason = f"optional request deferred near {name} limit ({used:g}/{maximum:g})"
                         break
+            if not reason and policy.respect_reported_credits and estimated:
+                remaining = self._reported_credits(db, provider, month)
+                if remaining is not None and remaining < estimated:
+                    reason = f"reported provider credits insufficient ({remaining:g} remaining, {estimated:g} needed)"
             if reason:
                 self._insert(db, url, now, "blocked", priority, outcome=reason)
             else:
                 return self._insert(db, url, now, "request", priority, retried=int(retried),
                                     estimated_credits=estimated, outcome="reserved")
         raise BudgetExceeded(f"{self.provider(url)} {reason} for {endpoint_url(url)}")
+
+    @staticmethod
+    def _reported_credits(db, provider, month):
+        quota = db.execute("""
+            SELECT id, reported_remaining FROM usage WHERE provider = ? AND requested_at >= ?
+                   AND reported_remaining IS NOT NULL AND remaining_unit = 'credits'
+            ORDER BY id DESC LIMIT 1
+        """, (provider, month)).fetchone()
+        if quota is None:
+            return None
+        unconfirmed = db.execute("""
+            SELECT SUM(COALESCE(actual_credits, estimated_credits)) FROM usage
+            WHERE provider = ? AND requested_at >= ? AND kind = 'request' AND (id > ? OR outcome = 'reserved')
+        """, (provider, month, quota["id"])).fetchone()[0]
+        return max(0, quota["reported_remaining"] - (unconfirmed or 0))
 
     def finish(self, event, url, response=None, *, error=None, redirected=False):
         headers = response.headers if response is not None else {}

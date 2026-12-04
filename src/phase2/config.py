@@ -28,6 +28,7 @@ class ServiceSettings:
     backup_directory: Path = Path("backups")
     model_directory: Path = Path("models")
     learning_config: Path = Path("phase3.toml")
+    prop_config: Path = Path("phase4.toml")
     environment: str = "production"
     providers: dict = field(default_factory=dict)
     cache_ttl: dict = field(default_factory=dict)
@@ -39,7 +40,7 @@ class ServiceSettings:
             data = tomllib.load(handle)
         values = dict(data.get("service", {}))
         windows = values.pop("pregame", DEFAULT_WINDOWS)
-        for key in ("backup_directory", "model_directory", "learning_config"):
+        for key in ("backup_directory", "model_directory", "learning_config", "prop_config"):
             if key in values:
                 values[key] = Path(values[key])
         settings = cls(Settings.load(path, root), windows=windows, providers=data.get("providers", {}),

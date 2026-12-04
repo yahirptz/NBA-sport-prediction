@@ -28,6 +28,10 @@ class CollectionStopped(requests.RequestException):
     """The operator requested a graceful shutdown."""
 
 
+class CollectionDeadline(requests.RequestException):
+    """Optional work ran out of time before starting the next request."""
+
+
 class ProviderCooldown(requests.HTTPError):
     """A provider's previously requested retry window is still in effect."""
 
@@ -83,8 +87,18 @@ class Collector:
         if self.stop():
             raise CollectionStopped("Collection stopped during shutdown")
 
-    def _pause(self, seconds):
+    def _seconds_before(self, deadline):
+        if deadline is None:
+            return float("inf")
+        remaining = (deadline - self.now()).total_seconds()
+        if remaining <= 0:
+            raise CollectionDeadline("Optional collection deadline reached")
+        return remaining
+
+    def _pause(self, seconds, deadline=None):
         self._check_shutdown()
+        if seconds >= self._seconds_before(deadline):
+            raise CollectionDeadline("Retry or rate-limit wait would reach the optional collection deadline")
         self.wait(seconds)
         self._check_shutdown()
 
@@ -165,13 +179,16 @@ class Collector:
         response.served_from_cache = True
         return response
 
-    def get(self, url, headers=None, *, force=False, shared=None):
-        """Get a response; force bypasses age-based reuse across batches."""
+    def get(self, url, headers=None, *, force=False, shared=None, estimated_credits=None, deadline=None,
+            follow_redirects=True):
+        """Use the managed cache and request budget to retrieve a response."""
         with self._lock:
-            return self._get(url, headers, force=force, shared=shared)
+            return self._get(url, headers, force=force, shared=shared, estimated_credits=estimated_credits,
+                             deadline=deadline, follow_redirects=follow_redirects)
 
-    def _get(self, url, headers, *, force, shared):
+    def _get(self, url, headers, *, force, shared, estimated_credits, deadline, follow_redirects):
         self._check_shutdown()
+        self._seconds_before(deadline)
         hostname = urlsplit(url).hostname
         if not hostname:
             raise ValueError("HTTP source must include a hostname")
@@ -202,13 +219,15 @@ class Collector:
         self._check_hold("cooldowns", hostname, url, priority)
         self._check_hold("refusals", self._refusal_key(url), url, priority)
         native_session = isinstance(self.session, requests.Session)
-        timeout = (self.timeout, self.timeout)
         for attempt in range(self.retries + 1):
             requested, prepared, redirects = url, None, 0
             while True:
-                event = self._reserve_transport(requested, priority, attempt)
+                event = self._reserve_transport(requested, priority, attempt,
+                                                estimated_credits if requested == url else None, deadline)
                 response = None
                 try:
+                    timeout_step = min(self.timeout, self._seconds_before(deadline) / 2)
+                    timeout = (timeout_step, timeout_step)
                     if prepared is not None:
                         response = self.session.send(prepared, allow_redirects=False, timeout=timeout)
                     elif native_session:
@@ -218,8 +237,10 @@ class Collector:
                     response.raise_for_status()
                 except requests.RequestException as error:
                     self._finish(event, requested, response, error)
+                    if isinstance(error, CollectionDeadline):
+                        raise
                     host = urlsplit(requested).hostname
-                    if not self._retry(requested, host, self._refusal_key(requested), response, error, attempt):
+                    if not self._retry(requested, host, self._refusal_key(requested), response, error, attempt, deadline):
                         status = response.status_code if response is not None else None
                         message = self._error_message(endpoint_url(requested), error, status)
                         self.failures.append({"source": endpoint_url(requested), "message": message})
@@ -227,7 +248,7 @@ class Collector:
                             response.url = endpoint_url(response.url or requested)
                         raise type(error)(message, response=response) from None
                     break
-                if native_session and response.next is not None:
+                if native_session and response.next is not None and follow_redirects:
                     # Requests prepares redirects and applies its normal cross-origin auth rules.
                     # Account for each hop and enforce the target provider's limits before sending.
                     next_url = response.next.url
@@ -259,15 +280,17 @@ class Collector:
         hostname = urlsplit(url).hostname
         return hostname if hostname == "cdn.nba.com" else endpoint_url(url)
 
-    def _reserve_transport(self, url, priority, attempt):
+    def _reserve_transport(self, url, priority, attempt, estimated_credits, deadline):
         provider = self.usage.provider(url) if self.usage is not None else urlsplit(url).hostname
         min_interval = self.usage.policy(url).min_interval if self.usage is not None else 0
         remaining = max(self.next_request, self.provider_slots.get(provider, 0)) - self.clock()
         if remaining > 0:
-            self._pause(remaining)
+            self._pause(remaining, deadline)
         self._check_shutdown()
+        self._seconds_before(deadline)
         try:
-            event = self.usage.reserve(url, priority=priority, retried=bool(attempt)) if self.usage else None
+            cost = {"estimated_credits": estimated_credits} if estimated_credits is not None else {}
+            event = self.usage.reserve(url, priority=priority, retried=bool(attempt), **cost) if self.usage else None
         except BudgetExceeded as error:
             self.failures.append({"source": endpoint_url(url), "message": str(error)})
             raise
@@ -290,7 +313,7 @@ class Collector:
     def _error_message(endpoint, error, status):
         return f"HTTP {status} for {endpoint}" if status else f"{type(error).__name__} for {endpoint}"
 
-    def _retry(self, url, hostname, refusal_key, response, error, attempt):
+    def _retry(self, url, hostname, refusal_key, response, error, attempt, deadline):
         status = response.status_code if response is not None else None
         delay = self._delay(response, attempt)
         if status in {401, 403} and self.refusal_seconds:
@@ -303,9 +326,11 @@ class Collector:
         transient = isinstance(error, (requests.Timeout, requests.ConnectionError)) or status in RETRYABLE
         if not transient or attempt == self.retries or delay > MAX_RETRY_DELAY:
             return False
+        if delay >= self._seconds_before(deadline):
+            raise CollectionDeadline("Retry would reach the optional collection deadline")
         endpoint = endpoint_url(url)
         LOG.warning("Retrying %s in %.1f seconds after %s", endpoint, delay, self._error_message(endpoint, error, status))
-        self._pause(delay)
+        self._pause(delay, deadline)
         return True
 
     def _archive(self, response, public_url, cache_key, index_path, cached, body, reusable):

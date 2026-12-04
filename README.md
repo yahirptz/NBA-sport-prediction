@@ -18,6 +18,57 @@ python -m pip install -r requirements.txt
 
 On Windows PowerShell, create the environment with `py -3.14 -m venv .venv`, activate it with `.\.venv\Scripts\Activate.ps1`, then run the same pip command. If activation is unavailable, run `.\.venv\Scripts\python.exe` in place of `python` and launch the dashboard with `python -m streamlit run app.py` using the same interpreter. The project uses repository-relative paths. The academic dependencies were previously resolved for Windows x64 CPython 3.14. Phase 1 was executed on macOS. Windows runtime execution has yet to be verified.
 
+## Phase 4 player props and paper testing
+
+From the project directory with the virtual environment active, run the service and dashboard in separate terminals. If an earlier worker is running, use `python -m src.phase4 stop` and wait for `status` to show that it stopped before starting the upgraded worker.
+
+```bash
+python -m src.phase4 serve
+python -m src.phase4 dashboard
+```
+
+The **Phase 4** tab shows saved player analyses, a two- to four-leg combination builder, historical profiles, distributions and correlations, paper selections and results, model validation and API usage. The single worker collects data, forecasts both rosters, locks eligible selections around five minutes before tipoff and checks official box scores afterward. It continues running with the dashboard closed. This is an analytical and nonmonetary paper-testing system.
+
+### Common commands
+
+```bash
+python -m src.phase4 status
+python -m src.phase4 usage
+python -m src.phase4 analyze
+python -m src.phase4 players
+python -m src.phase4 paper --mode shadow
+python -m src.phase4 evaluate
+python -m src.phase4 joint-status
+python -m src.phase4 benchmark --queries 1600
+python -m src.phase4 simulate
+python -m src.phase4 readiness
+python -m src.phase4 champions
+python -m src.phase4 challengers
+python -m src.phase4 backup --destination backups
+python -m src.phase4 test
+```
+
+Use a scheduled NBA game ID from `status` or the **Upcoming Games** tab for a local preview. The preview has no effect on official snapshots. The combination command uses a game and player from `players`, and replays the inputs as they were known when the analysis was saved. Quote the whole leg expression so the shell preserves its comparison operator.
+
+```bash
+python -m src.phase4 analyze --game "$NBA_GAME_ID"
+python -m src.phase4 players --game "$NBA_GAME_ID"
+python -m src.phase4 combination --game "$NBA_GAME_ID" --player "$NBA_PLAYER_ID" \
+  --leg 'pts:>=:20' --leg 'reb:>:5.5' --leg 'ast:<=:7' --samples 10000
+python -m src.phase4 update-markets --game "$NBA_GAME_ID"
+python -m src.phase4 markets --game "$NBA_GAME_ID"
+python -m src.phase4 paper --game "$NBA_GAME_ID" --mode shadow --history
+```
+
+### Statistical and market settings
+
+- [phase4.toml](phase4.toml) controls thresholds, seed, sample size and selection and promotion gates. The joint sample uses intact historical stat lines and preserves correlations when estimating points, rebounds, assists, made threes, steals, blocks, turnovers, minutes, combinations of those statistics, double-doubles and triple-doubles. Comparisons support `>`, `>=`, `<` and `<=`. Forecasts are conditional on participation.
+- The current minutes point estimate uses the Phase 3 reference until an eligible minutes champion exists. The evaluated Phase 4 minutes interval and joint model are experimental. Current research supports running the joint model in shadow, so ordinary paper selections may be empty. Historical and genuine prospective evidence must pass separate length-specific gates before deployment.
+- The optional market adapter defaults to disabled. Set `[market].enabled = true` and provide `ODDS_API_KEY` in the service environment only if you already have authorized data access. Keep the key out of configuration files. [phase1.toml](phase1.toml) controls shared API limits and caching. The default five market categories use up to five credits per uncached game request in one region, with the actual debit recorded from the API. [Provider request and credit rules](https://the-odds-api.com/liveapi/guides/v4/#get-event-odds)
+- `python -m src.phase4 import-markets offers.json` imports manual prices for verified game and roster identities. Add `--historical` for archive quotes. The CLI labels both as unverified for current comparison. Use an array of quote objects with `provider`, `sportsbook`, `game_id`, `player_id`, `team_id`, `opponent_id`, exact `legs` (`stat`, `operator`, `threshold`), and `decimal_odds` or `american_odds`. Supply the documented `published_at`, `source_retrieved_at` or `source_url` when available. Saved offered odds and fair model odds are displayed separately. The adapter retrieves individual quoted markets. Theoretical EV requires an exact verified actual combined quote, current timestamps and recognized settlement terms. Market-independent analysis and shadow records still work when prices are unavailable. [Provider market list](https://the-odds-api.com/sports-odds-data/betting-markets.html)
+
+`phase4 rollback --expected-version VERSION --reason 'reason'` switches back to the previous validated joint deployment and holds automatic reapproval. Use the `python -m src.phase4` prefix. `promote` rechecks the existing evidence gates. To restore a backup into an empty directory, use `python -m src.phase2 restore ARCHIVE --destination restored-nba`. The [Phase 4 report](docs/phase4-report.md) describes the architecture, preserved artifacts, validation and operating limits.
+
 ## Phase 3 continuous learning
 
 Use the project virtual environment and run the service and dashboard in separate terminals.

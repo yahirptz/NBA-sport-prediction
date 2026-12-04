@@ -3,11 +3,13 @@ from contextlib import nullcontext
 from datetime import timedelta
 import json
 import logging
+from sqlite3 import Error as SQLiteError
 
 import pandas as pd
 
 from src.phase1.pipeline import rows
 from src.phase1.storage import atomic_bytes, job_lock, latest, timestamp
+from src.phase2.prediction import ForecastBatch
 from src.phase2.scheduler import (
     Journal, PREGAME_COLLECTION, daily_job, final_deadline, select_jobs, tipoff,
 )
@@ -17,13 +19,14 @@ STATUS_FILE = "automation.json"
 
 
 class Service:
-    def __init__(self, settings, pipeline, ledger, predictor, *, report_writer=None, learning=None):
+    def __init__(self, settings, pipeline, ledger, predictor, *, report_writer=None, learning=None, props=None):
         self.settings, self.pipeline, self.ledger, self.predictor = settings, pipeline, ledger, predictor
         self.root = settings.phase1.root
         self.journal = Journal(self.root)
         self.now = pipeline.now
         self.report_writer = report_writer
         self.learning = learning
+        self.props = props
         self._cache = {}
         self._synced = {}
         self._evaluated = None
@@ -31,6 +34,7 @@ class Service:
         self._feature_boxes = None
         self._status_key = None
         self._last_collection = {}
+        self.last_prop_evaluated = 0
 
     def _data(self, view, table, keys=()):
         commits = getattr(view, "commits", ())
@@ -49,8 +53,14 @@ class Service:
             return {}
         earliest = max(first_day, now - timedelta(days=self.settings.recovery_days))
         dates = pd.to_datetime(games.tipoff_at, utc=True, format="mixed", errors="coerce")
-        active = dates.between(earliest, now + timedelta(hours=self.settings.schedule_future_hours)) | (
-            games.status.isin(["postponed", "canceled"]) & games.game_id.isin(self._synced))
+        active = dates.between(earliest, now + timedelta(hours=self.settings.schedule_future_hours))
+        terminal = games.status.isin(["postponed", "canceled"])
+        if terminal.any():
+            recorded = self.ledger.forecast_game_ids() | self._synced.keys()
+            active |= terminal & games.game_id.isin(recorded)
+        if self.props is not None:
+            outstanding = self._prop_call(self.props.pending_games) or ()
+            active |= games.game_id.isin(outstanding)
         return {row["game_id"]: row for row in rows(games.loc[active])}
 
     def _versions(self, view):
@@ -66,8 +76,23 @@ class Service:
             if self._synced.get(game["game_id"]) != key:
                 changed.append((game, key))
         if changed:
-            self.ledger.sync_games([game for game, _ in changed])
-            self._synced.update((game["game_id"], key) for game, key in changed)
+            changed_games = [game for game, _ in changed]
+            self.ledger.sync_games(changed_games)
+            if self.props is None or self._prop_call(self.props.sync, changed_games) is not None:
+                self._synced.update((game["game_id"], key) for game, key in changed)
+
+    @staticmethod
+    def _prop_call(action, *args, **kwargs):
+        try:
+            return action(*args, **kwargs)
+        except (OSError, ValueError, KeyError, RuntimeError, SQLiteError) as error:
+            LOG.warning("Phase 4 %s failed: %s", action.__name__, error, exc_info=True)
+            return None
+
+    def _missed(self, game, reason):
+        self.ledger.mark_missed(game, reason)
+        if self.props is not None:
+            self._prop_call(self.props.miss, game, reason)
 
     def _predict(self, job, game, view):
         now = timestamp(self.now())
@@ -77,37 +102,60 @@ class Service:
         final = job.stage == "final"
         deadline = final_deadline(job, self.settings) if final else None
         if final and now >= deadline:
-            self.ledger.mark_missed(game, "Final pregame window elapsed")
+            self._missed(game, "Final pregame window elapsed")
             self.journal.checkpoint(job, now, "missed")
             return
         try:
-            window_predict = getattr(self.predictor, "build_for_window", None)
-            batch = (window_predict(view, game, now, deadline=deadline)
-                     if window_predict is not None else self.predictor.build(view, game, now))
-            freshness = batch.context
-            self.ledger.save_snapshot(game, "final" if final else "initial" if job.stage == "initial" else "updated",
-                                      batch.players, freshness=freshness, input_hash=batch.input_hash,
-                                      window=job.stage, final_deadline=deadline)
+            prior = None
+            if final and self.props is not None:
+                prior = next((snapshot for snapshot in self.ledger.snapshots(job.game_id)
+                              if snapshot["official"] and snapshot["scheduled_tipoff_at"] == job.schedule_key), None)
+            if prior is not None:
+                snapshot_id = prior["id"]
+                players = [player for player in self.ledger.snapshot_players(job.game_id, latest_only=False)
+                           if player["snapshot_id"] == snapshot_id]
+                batch = ForecastBatch(players, prior["input_hash"], prior["freshness"])
+            else:
+                window_predict = getattr(self.predictor, "build_for_window", None)
+                batch = (window_predict(view, game, now, deadline=deadline)
+                         if window_predict is not None else self.predictor.build(view, game, now))
+                snapshot_id = self.ledger.save_snapshot(
+                    game, "final" if final else "initial" if job.stage == "initial" else "updated",
+                    batch.players, freshness=batch.context, input_hash=batch.input_hash,
+                    window=job.stage, final_deadline=deadline)
         except (ValueError, RuntimeError, OSError, KeyError) as error:
             LOG.warning("Prediction window %s %s failed: %s", job.game_id, job.stage, error)
             if final:
-                self.ledger.mark_missed(game, str(error))
+                self._missed(game, str(error))
             self.journal.checkpoint(job, self.now(), "failed", message=str(error))
             return
+        if self.props is not None:
+            outcome = self._prop_call(self.props.analyze, view, game, batch, snapshot_id,
+                                      stage=job.stage, captured_at=now, deadline=deadline)
+            if outcome is None and final:
+                if timestamp(self.now()) < deadline:
+                    return True  # Retry the original saved input while a final commit is still legal.
+                self._prop_call(self.props.miss, game, "The final prop analysis did not finish")
         self.journal.checkpoint(job, self.now(), "done")
         return True
 
-    def _collect(self, jobs, game_ids, result_ids, correction_ids):
+    def _collect(self, jobs, game_ids, result_ids, correction_ids, pregame_jobs=(), market_stop_before=None):
         if not jobs:
             return {}
         source = getattr(self.pipeline.nba, "http", None)
         priority = "important" if result_ids or "lineups" in jobs else "normal"
         manager = source.batch(game_count=len(game_ids), priority=priority) if hasattr(source, "batch") else nullcontext()
         with manager:
-            return self.pipeline.run(jobs, already_locked=True, collection_scope=result_ids,
-                                     correction_scope=correction_ids,
-                                     injury_window=(self.settings.injury_lookback_hours, self.settings.injury_max_reports),
-                                     publish_quality=True)
+            result = self.pipeline.run(jobs, already_locked=True, collection_scope=result_ids,
+                                       correction_scope=correction_ids,
+                                       injury_window=(self.settings.injury_lookback_hours, self.settings.injury_max_reports),
+                                       publish_quality=True)
+            if self.props is not None and pregame_jobs:
+                market = self._prop_call(self.props.refresh, self.pipeline.store.view(), pregame_jobs,
+                                         final_minutes=self.settings.windows["final"], stop_before=market_stop_before)
+                if market is not None:
+                    result["markets"] = market["status"]
+            return result
 
     def _evaluate(self, view, games, versions):
         """Revisit older outstanding games when reconciliation supplies a new revision."""
@@ -172,9 +220,10 @@ class Service:
             checkpoints = self._recent_checkpoints(now)
             pregames, expired, postgames, pending = select_jobs(games.values(), checkpoints, versions, now, self.settings)
             for job in expired:
-                self.ledger.mark_missed(games[job.game_id], "Service missed the configured final window")
+                self._missed(games[job.game_id], "Service missed the configured final window")
                 self.journal.checkpoint(job, now, "missed")
-            saved = sum(bool(self._predict(job, games[job.game_id], view)) for job in pregames if job.stage == "final")
+            final_jobs = tuple(job for job in pregames if job.stage == "final")
+            saved = sum(bool(self._predict(job, games[job.game_id], view)) for job in final_jobs)
             pregame_refresh = tuple(job for job in pregames if job.stage != "final")
             daily = daily_job(now, zone, self.settings.phase1.morning_hour, "morning_schedule",
                               initialize=self._data(view, "games").empty)
@@ -186,6 +235,9 @@ class Service:
             guard = timedelta(seconds=self.settings.network_guard_seconds)
             network_allowed = network and not any(
                 job.stage == "final" and timestamp(job.due_at) - timestamp(self.now()) <= guard for job in pending)
+            if self.props is not None and any(timestamp(self.now()) < final_deadline(job, self.settings)
+                                              for job in final_jobs):
+                network_allowed = False  # Keep time available to retry an interrupted paper commit.
             if network_allowed:
                 jobs = {name for job in pregame_refresh for name in PREGAME_COLLECTION[job.stage]}
                 post_ids = {job.game_id for job in postgames}
@@ -202,7 +254,10 @@ class Service:
                 if post_ids or recovery_ids or correction_ids:
                     jobs.update(("schedule", "completed"))
                 affected = post_ids | recovery_ids | correction_ids | {job.game_id for job in pregame_refresh}
-                results = self._collect(jobs, affected, post_ids | recovery_ids, correction_ids)
+                market_stop_before = min((timestamp(job.due_at) - guard for job in pending if job.stage == "final"),
+                                         default=None)
+                results = self._collect(jobs, affected, post_ids | recovery_ids, correction_ids, pregame_refresh,
+                                        market_stop_before)
                 if daily:
                     result = "failed" if results.get("schedule") == "failed" else "done"
                     self.journal.checkpoint(daily, self.now(), result,
@@ -231,6 +286,8 @@ class Service:
                 for job in pregame_refresh:
                     saved += bool(self._predict(job, games[job.game_id], view))
             evaluated = self._evaluate(view, games, versions)
+            if self.props is not None:
+                self.last_prop_evaluated = self._prop_call(self.props.settle, view, versions) or 0
             boxes_changed = (self._feature_boxes is not None and self._feature_boxes != versions)
             if (evaluated or boxes_changed) and self.settings.phase1.intervals.get("features", 0):
                 self.pipeline.run(("features",), already_locked=True, publish_quality=True)
@@ -260,13 +317,16 @@ class Service:
             if results or saved or evaluated or expired or self._status_key != state_key:
                 self._summary(now, scheduled, self._last_collection, evaluated, state_key[1])
                 self._status_key = state_key
-            return {"collection": results, "evaluated": evaluated, "saved": saved, "games": len(games), "pending": len(pending)}
+            result = {"collection": results, "evaluated": evaluated, "saved": saved, "games": len(games), "pending": len(pending)}
+            return result | {"prop_evaluated": self.last_prop_evaluated} if self.props is not None else result
 
     def evaluate(self):
         """Evaluate validated local outcomes without sending network requests."""
         with job_lock(self.root):
             view = self.pipeline.store.view()
             result = self._evaluate(view, {}, self._versions(view))
+            if self.props is not None:
+                self.last_prop_evaluated = self._prop_call(self.props.settle, view, self._versions(view)) or 0
             if self.report_writer:
                 self.report_writer(self.ledger, view, self.now())
             return result

@@ -1,0 +1,33 @@
+[analysis]
+enabled = true
+simulations = 10000
+seed = 2026
+
+[selection]
+leg_counts = [2, 3, 4]
+max_candidates = 12
+max_combinations = 6
+max_paper_per_game = 5
+max_paper_per_player = 1
+max_shadow_per_player = 3
+min_history = 15
+min_effective_n = 12
+min_probability = 0.12
+max_interval_width = 0.48
+min_market_ev = 0.03
+require_actual_quote = false
+
+[promotion]
+min_historical_per_length = 300
+min_prospective_per_length = 300
+min_game_days = 25
+min_brier_improvement = 0.001
+max_calibration_regression = 0.01
+auto_promote = true
+
+[market]
+enabled = false
+provider = "the_odds_api"
+api_key_env = "ODDS_API_KEY"
+regions = ["us"]
+max_age_minutes = 20
