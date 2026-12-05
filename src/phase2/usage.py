@@ -152,7 +152,7 @@ class UsageManager:
         provider = self.provider(url)
         path = urlsplit(url).path
         return (provider in {"nba_archive", "nba_injury", "huggingface"}
-                or provider == "nba_cdn" and "/staticData/" in path
+                or provider == "nba_cdn" and ("/staticData/" in path or "/scoreboard/" in path)
                 or any(endpoint_url(url).startswith(prefix) for prefix in self.policy(url).shared_prefixes))
 
     def _dates(self, now):

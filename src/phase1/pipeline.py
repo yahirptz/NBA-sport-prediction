@@ -12,6 +12,7 @@ import requests
 
 from src.phase1.bootstrap import EASTERN, seed
 from src.phase1.config import season_for
+from src.phase1.sources import NbaSource
 from src.phase1.storage import JobBusy, ParquetStore, job_lock, latest, latest_box, timestamp, utc_now
 from src.phase1.validation import derived_stats, player_id, team_id, validate_box, validate_game, validate_times
 
@@ -69,6 +70,9 @@ class Pipeline:
         self.collection_scope = None
         self.correction_scope = set()
         self.injury_window = None
+        self.pregame_scope = None
+        self.prefer_scoreboard = False
+        self.enrich_archived_finals = True
 
     @property
     def season(self):
@@ -140,7 +144,10 @@ class Pipeline:
             gid = game["game_id"]
             observed = self.now().isoformat()
             try:
-                players, teams = self.nba.box_score(game)
+                if isinstance(self.nba, NbaSource):
+                    players, teams = self.nba.box_score(game, enrich_archived=self.enrich_archived_finals or gid in versions)
+                else:
+                    players, teams = self.nba.box_score(game)
                 observed = self.now().isoformat()
                 players = [derived_stats(row) for row in players]
                 teams = [derived_stats(row) for row in teams]
@@ -188,7 +195,7 @@ class Pipeline:
             return []
         candidates = games.loc[games.status.eq("final") & (games.season.ne(self.season) if historical else
                                                           games.season.eq(self.season))]
-        if self.collection_scope is not None:
+        if self.collection_scope is not None and not historical:
             candidates = candidates.loc[candidates.game_id.isin(self.collection_scope | self.correction_scope)]
         if candidates.empty:
             return []
@@ -212,25 +219,54 @@ class Pipeline:
                 continue
             gid, recent = game["game_id"], game_date >= day - timedelta(days=self.settings.correction_days)
             missing = gid not in previous
-            if self.collection_scope is not None:
+            if self.collection_scope is not None and not historical:
                 allowed = self.collection_scope if missing else self.correction_scope
                 if gid not in allowed:
                     continue
-            if not missing and (historical or not recent):
+            if not missing and (historical or (self.collection_scope is None and not recent)):
                 continue
             check = checks.get(gid)
             cooldown = timedelta(hours=self.settings.correction_hours) if check and check["success"] else timedelta(minutes=30)
-            if (self.collection_scope is None or not missing) and check and now - timestamp(check["attempted_at"]) < cooldown:
+            if (historical or self.collection_scope is None or not missing) and check and now - timestamp(check["attempted_at"]) < cooldown:
                 continue
             selected.append((not missing, -game_date.toordinal(), gid, game))
         return [entry[-1] for entry in sorted(selected)[:self.settings.max_games_per_run]]
 
     def completed(self):
         try:
-            self.schedule()
+            if self.prefer_scoreboard and self.collection_scope is not None:
+                self._refresh_completed_statuses()
+            else:
+                self.schedule()
         except SOURCE_ERRORS as error:
             self._issue("current schedule", error)
         self._ingest(self._candidates(historical=False))
+
+    def _refresh_completed_statuses(self):
+        if self.current_schedule_checked or not self.collection_scope:
+            return
+        games = latest(self.store.view().read("games"), ["game_id"])
+        if games.empty:
+            self.schedule()
+            return
+        open_games = rows(games.loc[games.game_id.isin(self.collection_scope)
+                                    & games.status.isin({"scheduled", "in_progress", "unknown"})])
+        if not open_games:
+            return
+        if not hasattr(self.nba, "game_statuses"):
+            self.schedule()
+            return
+        observed = []
+        for game in self.nba.game_statuses(open_games):
+            try:
+                validate_game(game)
+            except (ValueError, TypeError, KeyError) as error:
+                self._issue("NBA daily scoreboard", error, kind="validation", game_id=game.get("game_id"))
+                continue
+            observed.append(game)
+        self._append(games=observed)
+        if len(observed) < len(open_games):
+            self.schedule()  # A delayed or previous-day game may be absent from today's scoreboard.
 
     def reconcile(self):
         view = self.store.view()
@@ -384,7 +420,8 @@ class Pipeline:
         if games.empty:
             return
         upcoming = [row for row in rows(games.loc[games.status.eq("scheduled")]) if row["tipoff_at"]
-                    and now < timestamp(row["tipoff_at"]) <= now + timedelta(hours=self.settings.feature_horizon_hours)]
+                    and now < timestamp(row["tipoff_at"]) <= now + timedelta(hours=self.settings.feature_horizon_hours)
+                    and (self.pregame_scope is None or row["game_id"] in self.pregame_scope)]
         if not upcoming:
             return
         known = _keys(view.read("lineups"), "row_id") if "row_id" in view.read("lineups") else set()
@@ -486,13 +523,17 @@ class Pipeline:
                 self._ingest(rows(batch.iloc[offset: offset + 400]))
 
     def run(self, jobs, *, enrich_seasons=(), already_locked=False, collection_scope=None,
-            correction_scope=(), injury_window=None, publish_quality=True):
+            correction_scope=(), injury_window=None, publish_quality=True, pregame_scope=None,
+            prefer_scoreboard=False, enrich_archived_finals=True):
         from src.phase1.quality import write_report
 
         with (nullcontext() if already_locked else job_lock(self.settings.root)):
             self.collection_scope = None if collection_scope is None else set(collection_scope)
             self.correction_scope = set(correction_scope)
             self.injury_window = injury_window
+            self.pregame_scope = None if pregame_scope is None else set(pregame_scope)
+            self.prefer_scoreboard = prefer_scoreboard
+            self.enrich_archived_finals = enrich_archived_finals
             if isinstance(self.store, ParquetStore):
                 self.store.recover()
             if self.store.view().read("games").empty:

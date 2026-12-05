@@ -129,7 +129,7 @@ def fixture_history(now):
 
 
 def test_game_windows_simultaneous_midnight_delay_and_cancel(tmp_path):
-    settings = ServiceSettings.load(root=tmp_path)
+    settings = ServiceSettings.load(root=tmp_path).with_mode("detailed")
     together = [matchup(), matchup("0022600501")]
     now = timestamp(TIP) - timedelta(hours=3)
     assert select_jobs(together, {}, set(), now - timedelta(seconds=1), settings)[0] == ()
@@ -151,7 +151,7 @@ def test_game_windows_simultaneous_midnight_delay_and_cancel(tmp_path):
 
 
 def test_restart_retries_are_capped_and_completed_games_do_not_poll(tmp_path):
-    settings = replace(ServiceSettings.load(root=tmp_path), final_max_attempts=2)
+    settings = replace(ServiceSettings.load(root=tmp_path).with_mode("detailed"), final_max_attempts=2)
     journal = Journal(tmp_path)
     check = timestamp(TIP) + timedelta(minutes=150)
     game = matchup(status="in_progress")
@@ -168,7 +168,7 @@ def test_autonomous_game_lifecycle(tmp_path):
     from src.phase2.evaluation import write_report
 
     clock = Clock()
-    configuration = replace(ServiceSettings.load(root=tmp_path), environment="simulation")
+    configuration = replace(ServiceSettings.load(root=tmp_path).with_mode("detailed"), environment="simulation")
     # Feature updating is exercised independently against the original full data.
     configuration = replace(configuration, phase1=replace(configuration.phase1, correction_hours=1,
                             intervals=configuration.phase1.intervals | {"features": 0}))
@@ -287,7 +287,7 @@ def test_simultaneous_game_windows_share_a_single_collection_batch(tmp_path):
 
 def test_morning_reconciliation_observes_a_final_after_retry_cap(tmp_path):
     clock = Clock()
-    settings = replace(ServiceSettings.load(root=tmp_path), environment="simulation", final_max_attempts=1)
+    settings = replace(ServiceSettings.load(root=tmp_path).with_mode("detailed"), environment="simulation", final_max_attempts=1)
     nba, injury = FixtureNba(clock), FixtureInjuries(clock)
     pipeline = Pipeline(settings.phase1, nba, injury, now=clock, bootstrap=fixture_history)
     ledger = Ledger(tmp_path, now=clock, environment="simulation")

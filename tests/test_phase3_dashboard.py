@@ -27,7 +27,9 @@ def test_phase3_sections_render_with_empty_store(tmp_path):
 
 
 def test_preexisting_app_keeps_all_phase2_tabs():
-    app = AppTest.from_file(Path(__file__).resolve().parents[1] / "app.py").run()
+    app = AppTest.from_file(Path(__file__).resolve().parents[1] / "app.py")
+    app.query_params["view"] = "research"
+    app.run()
     assert not app.exception
     assert [tab.label for tab in app.tabs] == ["Overview", "Upcoming Games", "Player Prediction", "Model Comparison",
                                               "External Validation", "Reliability and Limitations", "Data Status",

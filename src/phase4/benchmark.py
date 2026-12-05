@@ -41,11 +41,34 @@ EVENTS = {
 }
 SELECTION_MENU = (("pts", ">=", 15), ("reb", ">=", 5), ("ast", ">=", 3), ("fg3m", ">=", 2),
                   ("tov", "<", 3.5), ("stl", ">=", 1))
+SELECTION_QUALITY = {"min_own_games": 10, "min_probability": .1,
+                     "max_donor_interval_width": .5, "max_combinations": 3}
 METHODS = (PHASE3_METHOD, "historical_joint", "independence", PHASE4_METHOD, "phase4_simulated")
 
 
 def _actual(row, legs):
     return int(all(OPERATORS[leg.operator](row[leg.stat], leg.line) for leg in legs))
+
+
+def selection_candidates(analysis):
+    """Reproduce the published fixed-menu selection rule before any labels are read."""
+    return analysis.generate(SELECTION_MENU, leg_counts=(2, 3, 4), **SELECTION_QUALITY)
+
+
+def replay_labels(history, start, end, cutoff, max_queries):
+    frame = history.loc[history.day.between(start, end) &
+                        (history.available_at.isna() | history.available_at.le(cutoff))]
+    total = len(frame)
+    if total > max_queries:
+        frame = frame.iloc[np.linspace(0, total - 1, max_queries, dtype=int)]
+    return frame, total
+
+
+def forecast_game(model, row):
+    # The prior archive embargo keeps same-day and not-yet-observed outcomes out of the model.
+    as_of = (row["day"] + pd.Timedelta(hours=LEGACY_FINAL_HOUR)).tz_localize(EASTERN).tz_convert("UTC")
+    pregame = {key: row.get(key) for key in ("home", "opponent_id", "opponent")}
+    return model.forecast(row["player_id"], cutoff=as_of, context=pregame)
 
 
 def _score_row(row, legs, result):
@@ -140,11 +163,7 @@ def benchmark_joint(history, *, start, end, cutoff, max_queries=1_200, simulatio
     if "played" in history:
         source_matches &= history.played.eq(True)
     labels = model._data if donor_history is None else _prepare(history)
-    labels = labels.loc[labels.day.between(start, end) &
-                        (labels.available_at.isna() | labels.available_at.le(model.cutoff))]
-    valid_outcomes = len(labels)
-    if valid_outcomes > max_queries:
-        labels = labels.iloc[np.linspace(0, len(labels) - 1, max_queries, dtype=int)]
+    labels, valid_outcomes = replay_labels(labels, start, end, model.cutoff, max_queries)
     convergence_indices = set(np.linspace(0, len(labels) - 1, min(24, len(labels)), dtype=int))
     fixed = {name: [] for name in recipes}
     selected = []
@@ -158,11 +177,8 @@ def benchmark_joint(history, *, start, end, cutoff, max_queries=1_200, simulatio
     failure_reasons = Counter()
     samples_elapsed = 0
     for index, row in enumerate(labels.to_dict("records")):
-        # The prior archive embargo prevents same-day and not-yet-observed outcomes entering the model.
-        as_of = (row["day"] + pd.Timedelta(hours=LEGACY_FINAL_HOUR)).tz_localize(EASTERN).tz_convert("UTC")
-        pregame = {key: row.get(key) for key in ("home", "opponent_id", "opponent")}
         try:
-            forecast = model.forecast(row["player_id"], cutoff=as_of, context=pregame)
+            forecast = forecast_game(model, row)
         except ValueError as error:
             if not str(error).startswith("Insufficient verified history"):
                 raise
@@ -171,7 +187,7 @@ def benchmark_joint(history, *, start, end, cutoff, max_queries=1_200, simulatio
         samples_began = perf_counter()
         analysis = JointAnalysis(forecast, game_id=row["game_id"], simulations=simulations, seed=seed)
         samples_elapsed += perf_counter() - samples_began
-        role_only = _draw_distribution(model.forecast(row["player_id"], cutoff=as_of), PHASE4_METHOD)
+        role_only = _draw_distribution(model.forecast(row["player_id"], cutoff=forecast.cutoff), PHASE4_METHOD)
         players[int(row["player_id"])] += 1
         forecast_days.add(row["day"])
         if index in convergence_indices:
@@ -197,8 +213,7 @@ def benchmark_joint(history, *, start, end, cutoff, max_queries=1_200, simulatio
             _record_projection(minutes["phase4_expansion_on_calibrated_subset"], row["minutes"], widened)
 
         if assess_selection:
-            for result in analysis.generate(SELECTION_MENU, leg_counts=(2, 3, 4), max_combinations=3,
-                                            min_own_games=10, min_probability=.1, max_donor_interval_width=.5):
+            for result in selection_candidates(analysis):
                 legs = tuple(PropLeg.parse(leg) for leg in result["legs"])
                 selected.append(_score_row(row, legs, result))
 
@@ -230,8 +245,7 @@ def benchmark_joint(history, *, start, end, cutoff, max_queries=1_200, simulatio
             "included": assess_selection, "n": len(selected),
             "player_games_with_selection": len({(row["day"], row["player_id"]) for row in selected}),
             "menu": [PropLeg.parse(leg).to_dict() for leg in SELECTION_MENU],
-            "quality_parameters": {"min_own_games": 10, "min_probability": .1,
-                                   "max_donor_interval_width": .5, "max_combinations": 3},
+            "quality_parameters": dict(SELECTION_QUALITY),
             "all": _metrics(selected),
             "by_leg_count": {str(n): _metrics([row for row in selected if row["legs"] == n]) for n in (2, 3, 4)},
         },

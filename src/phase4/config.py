@@ -7,6 +7,7 @@ import tomllib
 from src.phase4.joint import DEFAULT_SIMULATIONS, SIMULATION_COUNTS, PropLeg
 
 POLICY_VERSION = "phase4-paper-1"
+RECOMMENDATION_POLICY_VERSION = "phase4.1-recommendation-1"
 DEFAULT_LEGS = {
     "pts": (10.5, 19.5, 24.5), "reb": (3.5, 5.5, 8.5), "ast": (2.5, 4.5, 6.5),
     "fg3m": (0.5, 1.5, 2.5), "stl": (0.5, 1.5), "blk": (0.5, 1.5),
@@ -63,6 +64,51 @@ class PromotionPolicy:
 
 
 @dataclass(frozen=True)
+class RecommendationPolicy:
+    enabled: bool = True
+    min_history: int = 15
+    recent_games: int = 10
+    min_recent_games: int = 5
+    min_recent_hit_rate: float = .50
+    min_probability: float = .62
+    max_support_width: float = .48
+    max_calibration_error: float = .12
+    max_recent_minutes_cv: float = .55
+    empirical_research: bool = True
+    include_shadows: bool = True
+    require_availability_evidence: bool = False
+    max_candidates_per_player: int = 5
+    max_per_game: int = 100
+    calibration_days: int = 30
+    min_calibration_sample: int = 100
+    probability_weight: float = .25
+    recent_weight: float = .20
+    evidence_weight: float = .20
+    quality_weight: float = .20
+    support_weight: float = .15
+
+    def __post_init__(self):
+        counts = (self.min_history, self.min_recent_games, self.recent_games, self.max_candidates_per_player,
+                  self.max_per_game, self.calibration_days, self.min_calibration_sample)
+        if (any(type(value) is not int or value < 1 for value in counts)
+                or not 3 <= self.min_recent_games <= self.recent_games <= 20
+                or not 5 <= self.min_history <= 75 or self.min_calibration_sample < 2):
+            raise ValueError("Invalid recommendation sample or display limits")
+        proportions = (self.min_recent_hit_rate, self.min_probability, self.max_support_width,
+                       self.max_calibration_error, self.max_recent_minutes_cv)
+        if not all(type(value) in (int, float) and isfinite(value) and 0 <= value <= 1 for value in proportions):
+            raise ValueError("Recommendation gates must be fractions from zero through one")
+        if (not all(type(value) in (int, float) and isfinite(value) and value >= 0 for value in self.weights)
+                or not sum(self.weights) > 0):
+            raise ValueError("Recommendation score weights must be nonnegative and have positive total")
+
+    @property
+    def weights(self):
+        return (self.probability_weight, self.recent_weight, self.evidence_weight, self.quality_weight,
+                self.support_weight)
+
+
+@dataclass(frozen=True)
 class PropSettings:
     enabled: bool = True
     simulations: int = DEFAULT_SIMULATIONS
@@ -71,6 +117,7 @@ class PropSettings:
     promotion: PromotionPolicy = field(default_factory=PromotionPolicy)
     market: dict = field(default_factory=dict)
     thresholds: dict = field(default_factory=lambda: dict(DEFAULT_LEGS))
+    recommendations: RecommendationPolicy = field(default_factory=RecommendationPolicy)
 
     def __post_init__(self):
         if type(self.simulations) is not int or self.simulations not in SIMULATION_COUNTS:
@@ -99,4 +146,5 @@ class PropSettings:
             data = tomllib.load(handle)
         return cls(**data.get("analysis", {}), selection=SelectionPolicy(**data.get("selection", {})),
                    promotion=PromotionPolicy(**data.get("promotion", {})), market=data.get("market", {}),
-                   thresholds=dict(DEFAULT_LEGS) | data.get("thresholds", {}))
+                   thresholds=dict(DEFAULT_LEGS) | data.get("thresholds", {}),
+                   recommendations=RecommendationPolicy(**data.get("recommendations", {})))

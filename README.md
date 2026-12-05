@@ -18,6 +18,19 @@ python -m pip install -r requirements.txt
 
 On Windows PowerShell, create the environment with `py -3.14 -m venv .venv`, activate it with `.\.venv\Scripts\Activate.ps1`, then run the same pip command. If activation is unavailable, run `.\.venv\Scripts\python.exe` in place of `python` and launch the dashboard with `python -m streamlit run app.py` using the same interpreter. The project uses repository-relative paths. The academic dependencies were previously resolved for Windows x64 CPython 3.14. Phase 1 was executed on macOS. Windows runtime execution has yet to be verified.
 
+## CourtPredict dashboard and Economy mode
+
+From the project directory, start the worker and the Streamlit dashboard in separate terminals.
+
+```bash
+.venv/bin/python -m src.phase4 serve
+.venv/bin/python -m src.phase4 dashboard
+```
+
+If an earlier worker is already running, use `.venv/bin/python -m src.phase4 stop` and check `.venv/bin/python -m src.phase4 status` before starting the upgraded worker. The homepage loads today's saved matchups, automatic statistical predictions and single-player combinations. Player, game and threshold changes reuse local data. **Settings** contains API budgets, the mode selector, asset credits and the original research archive.
+
+Economy mode is the default. The service refreshes availability near 180 and 15 minutes before tipoff, saves its final forecast locally around five minutes before tipoff, and starts shared result checks around three hours after tipoff. Balanced and Detailed schedules are configurable in [phase1.toml](phase1.toml). The mode selector writes a local preference consumed by the worker. Authorized odds data has its own configuration and remains disabled by default. Statistical prices can be entered hypothetically in the combination builder. Player photos and team wordmarks come from the attributed local cache, with initials or abbreviations for missing media. [Dashboard configuration](court.toml) · [Phase 4.1 report](docs/phase41-report.md)
+
 ## Phase 4 player props and paper testing
 
 From the project directory with the virtual environment active, run the service and dashboard in separate terminals. If an earlier worker is running, use `python -m src.phase4 stop` and wait for `status` to show that it stopped before starting the upgraded worker.
@@ -27,7 +40,7 @@ python -m src.phase4 serve
 python -m src.phase4 dashboard
 ```
 
-The **Phase 4** tab shows saved player analyses, a two- to four-leg combination builder, historical profiles, distributions and correlations, paper selections and results, model validation and API usage. The single worker collects data, forecasts both rosters, locks eligible selections around five minutes before tipoff and checks official box scores afterward. It continues running with the dashboard closed. This is an analytical and nonmonetary paper-testing system.
+The **Settings → Research archive → Phase 4** tab preserves the original technical views for saved player analyses, distributions, correlations, joint results and model validation. The redesigned dashboard presents the same evidence in its basketball navigation. The worker continues running with the dashboard closed. This is an analytical and nonmonetary paper-testing system.
 
 ### Common commands
 
@@ -78,7 +91,7 @@ python -m src.phase3 serve
 python -m streamlit run app.py
 ```
 
-**Phase 3** in Streamlit shows saved player forecasts, historical player trends, model comparisons, training activity, controls, and experimental statistical simulations. A worker started before the upgrade must be restarted to load this version. Use `python -m src.phase3 stop` to request a graceful stop.
+**Settings → Research archive → Phase 3** in Streamlit shows saved player forecasts, historical player trends, model comparisons, training activity, controls, and experimental statistical simulations. A worker started before the upgrade must be restarted to load this version. Use `python -m src.phase3 stop` to request a graceful stop.
 
 The existing service keeps its game-aware collection windows. At 3 a.m. Central a CPU-limited worker prepares a versioned point-in-time dataset and fits candidates when sufficient verified outcomes are available. Monday runs broaden the comparison. The first day of the month uses the larger research budget. The production pointer advances only after chronological and prospective shadow evidence pass the configured gates. Forecasts retain the model version actually used. [Learning configuration](phase3.toml)
 
@@ -106,7 +119,7 @@ Stat projections and simulations are conditional on participation. The threshold
 
 ## Autonomous game-aware service
 
-Phase 2 uses the existing saved models to generate pregame probabilities for both rosters, retain scored inputs, evaluate validated results, and prepare labeled examples. Open **Autonomous Engine** to see prospective predictions, coverage, error analysis, API usage and daily learning reports. See the [Phase 2 implementation report](docs/phase2-report.md) for architecture, measured request counts, source limitations and complete file inventory.
+Phase 2 uses the existing saved models to generate pregame probabilities for both rosters, retain scored inputs, evaluate validated results, and prepare labeled examples. **Settings → Research archive → Autonomous Engine** preserves the technical coverage, error analysis, API usage and daily learning reports. See the [Phase 2 implementation report](docs/phase2-report.md) for architecture, measured request counts, source limitations and complete file inventory.
 
 From the project root with the virtual environment active:
 
@@ -129,7 +142,7 @@ python -m src.phase2 report
 python -m src.phase2 joint 2544 --target pts:20 --target reb:5 --games 20
 ```
 
-`cycle` runs one due game-aware cycle. `update` requests a full data refresh. `predict`, `evaluate`, `report`, and dashboard reads use local data. The scheduler refreshes the league schedule at 8 a.m. Central and batches pregame refreshes at three hours, two hours, one hour, 30 minutes, and 10 minutes before tipoff. It saves the official forecast around five minutes before tipoff from cached inputs. Results checks start 150 minutes after tipoff and only a validated final is evaluated. Configure the windows, retry caps, provider budgets and cache life in [phase1.toml](phase1.toml).
+`cycle` runs one due game-aware cycle. `update` requests a full data refresh. `predict`, `evaluate`, `report`, and dashboard reads use local data. The original three-hour, two-hour, one-hour, 30-minute and 10-minute refreshes and T+150 result checks are available in Detailed mode. Economy uses two pregame refreshes and starts collecting finals around T+180. Every mode saves the official forecast near T−5 using cached inputs. Configure windows, retry caps, provider budgets and cache life in [phase1.toml](phase1.toml).
 
 The default providers require no API keys or paid credits. The frozen models support 20+ points, 5+ rebounds, and 3+ assists. Configuring a different threshold registers the historical outcome definition and disables the unsupported probability. Review missing or stale inputs in the saved snapshot. The Phase 2 workflow prepares labeled data and measures performance. The current service also integrates the Phase 3 training worker and deployment gates.
 
