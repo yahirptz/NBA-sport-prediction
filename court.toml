@@ -1,0 +1,12 @@
+[dashboard]
+recommendations_per_page = 9
+overview_recommendations = 3
+overview_combinations = 3
+history_rows_per_page = 30
+upcoming_hours = 36
+teammate_min_games = 8
+media_cache = "data/phase1/media-cache"
+media_recheck_days = 30
+media_failure_hours = 24
+headshot_size = 256
+logo_size = 192

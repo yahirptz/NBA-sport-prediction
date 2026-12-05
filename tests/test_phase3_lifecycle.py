@@ -66,7 +66,7 @@ class RotationFixtureNba(FixtureNba):
 @pytest.mark.parametrize("require_shadow", [False, True], ids=["historical-policy", "prospective-shadow-policy"])
 def test_simulated_service_trains_promotes_serves_and_rolls_back(tmp_path, require_shadow):
     clock = Clock()
-    phase2 = replace(ServiceSettings.load(root=tmp_path), environment="simulation")
+    phase2 = replace(ServiceSettings.load(root=tmp_path).with_mode("detailed"), environment="simulation")
     if require_shadow:
         phase2 = replace(phase2, phase1=replace(phase2.phase1, intervals=phase2.phase1.intervals | {"features": 0}))
     training = LearningSettings(

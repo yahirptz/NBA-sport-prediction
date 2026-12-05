@@ -1,7 +1,7 @@
 """Game-relative scheduling and restart-safe job checkpoints."""
 from contextlib import closing
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 import sqlite3
 
@@ -16,6 +16,7 @@ PREGAME_COLLECTION = {
     "last_external": ("schedule", "injuries", "lineups"),
 }
 LIVE_GAME_STATUSES = {"scheduled", "in_progress", "final"}
+RECONCILE_EPOCH = date(1970, 1, 5)  # Monday slots for a seven-day interval.
 
 
 @dataclass(frozen=True)
@@ -90,7 +91,13 @@ def pregame_jobs(game, settings):
     tip = tipoff(game)
     key = timestamp(game["tipoff_at"]).isoformat()
     return [Job(game["game_id"], key, stage, (tip - timedelta(minutes=settings.windows[stage])).isoformat())
-            for stage in PREGAME]
+            for stage in PREGAME if stage in settings.windows]
+
+
+def collection_jobs(stage, mode):
+    """Economy and Balanced use morning schedule and roster work independently of injuries."""
+    jobs = PREGAME_COLLECTION[stage]
+    return jobs if mode == "detailed" else tuple(name for name in jobs if name not in {"schedule", "rosters"})
 
 
 def final_deadline(job, settings):
@@ -101,6 +108,12 @@ def select_jobs(games, checkpoints, collected, now, settings):
     """Choose one pregame window or one typed postgame check per matchup."""
     now = timestamp(now)
     pregame, expired, postgame, pending = [], [], [], []
+    latest_attempt = {}
+    for (game_id, schedule_key, stage), record in checkpoints.items():
+        if stage in PREGAME:
+            key = game_id, schedule_key
+            due_at = record["due_at"]
+            latest_attempt[key] = max(due_at, latest_attempt.get(key, due_at))
     for game in games:
         if not game.get("tipoff_at") or game["status"] not in LIVE_GAME_STATUSES:
             continue
@@ -112,17 +125,18 @@ def select_jobs(games, checkpoints, collected, now, settings):
             pending.extend(job for job in windows if job.key not in checkpoints and timestamp(job.due_at) > now)
             if due:
                 job = due[-1]
-                if job.key in checkpoints:
-                    continue
-                if job == final and now >= final_deadline(job, settings):
-                    expired.append(job)
-                else:
-                    pregame.append(job)
-            continue
+                earlier = latest_attempt.get((job.game_id, job.schedule_key))
+                newer_done = job.stage != "final" and earlier and timestamp(earlier) > timestamp(job.due_at)
+                if job.key not in checkpoints and not newer_done:
+                    if job == final and now >= final_deadline(job, settings):
+                        expired.append(job)
+                    else:
+                        pregame.append(job)
         if game["game_id"] in collected:
             continue
         schedule_key = timestamp(game["tipoff_at"]).isoformat()
-        start = timestamp(game.get("actual_tipoff_at") or game["tipoff_at"]) + timedelta(minutes=settings.final_check_minutes)
+        start_at = game["tipoff_at"] if settings.api_mode == "economy" else game.get("actual_tipoff_at") or game["tipoff_at"]
+        start = timestamp(start_at) + timedelta(minutes=settings.final_check_minutes)
         job = Job(game["game_id"], schedule_key, "postgame", start.isoformat())
         record = checkpoints.get(job.key)
         if record and (record["result"] == "done" or record["attempts"] >= settings.final_max_attempts):
@@ -137,10 +151,13 @@ def select_jobs(games, checkpoints, collected, now, settings):
     return tuple(sorted(pregame, key=sort_key)), tuple(expired), tuple(sorted(postgame, key=sort_key)), tuple(sorted(pending, key=sort_key))
 
 
-def daily_job(now, zone, hour, stage, *, initialize=False):
+def daily_job(now, zone, hour, stage, *, initialize=False, every_days=1, upcoming=False):
     local = timestamp(now).tz_convert(zone)
-    scheduled = local.normalize().tz_localize(None) + timedelta(hours=hour)
-    today = scheduled.tz_localize(zone, ambiguous=False, nonexistent="shift_forward").tz_convert("UTC")
-    if initialize or timestamp(now) >= today:
-        return Job("", local.date().isoformat(), stage, today.isoformat())
+    elapsed = (local.date() - RECONCILE_EPOCH).days % every_days
+    scheduled = local.normalize().tz_localize(None) + timedelta(hours=hour, days=-elapsed)
+    if upcoming and local.tz_localize(None) >= scheduled:
+        scheduled += timedelta(days=every_days)
+    due = scheduled.tz_localize(zone, ambiguous=False, nonexistent="shift_forward").tz_convert("UTC")
+    if upcoming or initialize or timestamp(now) >= due:
+        return Job("", scheduled.date().isoformat(), stage, due.isoformat())
     return None

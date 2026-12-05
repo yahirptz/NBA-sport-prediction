@@ -31,3 +31,26 @@ provider = "the_odds_api"
 api_key_env = "ODDS_API_KEY"
 regions = ["us"]
 max_age_minutes = 20
+
+[recommendations]
+enabled = true
+min_history = 15
+recent_games = 10
+min_recent_games = 5
+min_recent_hit_rate = 0.50
+min_probability = 0.62
+max_support_width = 0.48
+max_calibration_error = 0.12
+max_recent_minutes_cv = 0.55
+empirical_research = true
+include_shadows = true
+require_availability_evidence = false
+max_candidates_per_player = 5
+max_per_game = 100
+calibration_days = 30
+min_calibration_sample = 100
+probability_weight = 0.25
+recent_weight = 0.20
+evidence_weight = 0.20
+quality_weight = 0.20
+support_weight = 0.15

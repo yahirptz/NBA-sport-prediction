@@ -21,9 +21,10 @@ from src.phase4.joint import MODEL_VERSIONS, PHASE3_METHOD, PHASE4_METHOD, Joint
 from src.phase4.market_pricing import fair_decimal_odds, implied_probability, market_no_vig, quote_freshness, theoretical_ev
 from src.phase4.markets import MarketCollector, MarketStore
 from src.phase4.paper import PaperLedger
+from src.phase4.recommendations import RecommendationEvidence, assess_player, policy_record, select_recommendations, validated_projections
 from src.phase4.registry import JointRegistry
 
-MARKET_WINDOWS = {"initial", "one_hour", "lineups", "last_external"}
+MARKET_WINDOWS = {"initial", "two_hours", "one_hour", "lineups", "last_external"}
 UNAVAILABLE = {"confirmed_unavailable", "out"}
 EXCLUDED = {"ambiguous_roster_membership", "inactive_roster", "missing_player_identity"}
 
@@ -203,6 +204,9 @@ class PropEngine:
         self.paper = PaperLedger(root, environment=environment, now=now)
         self.markets = MarketStore(root, environment=environment, now=now)
         self.registry = JointRegistry(root, environment=environment, now=now, policy=settings.promotion)
+        self.recommendation_policy = policy_record(settings.recommendations)
+        self.recommendation_evidence = (RecommendationEvidence(root, environment, settings.recommendations)
+                                        if settings.recommendations.enabled else None)
         self.market_collector = market_collector
         self._history = None
         self._evaluation_key = None
@@ -251,7 +255,7 @@ class PropEngine:
             distribution.cutoff = cutoff
         return distribution
 
-    def _player(self, game, player, distribution, quotes, cutoff, method, team_freshness):
+    def _player(self, game, player, distribution, quotes, cutoff, method, team_freshness, *, freshness=None, recent=None):
         info = {key: player.get(key) for key in ("player_id", "player_name", "team", "team_id", "opponent", "opponent_id",
                                                 "home", "availability", "injury_status", "eligibility", "reason",
                                                 "data_warnings", "missing_inputs", "latest_appearance_date")}
@@ -272,8 +276,9 @@ class PropEngine:
             return info | {"state": "insufficient_support", "reason": str(error), "combinations": []}
         minutes = _minutes(player, forecast)
         features = ("recent_start_fraction", "recent_minutes_mean_10", "recent_appearances_last_7d",
-                    "recent_minutes_last_7d", "recent_team_change", "rest_days", "back_to_back",
-                    "confirmed_unavailable_teammate_ids", "uncertain_teammates", "lineup_status", "is_expected_starter")
+                    "recent_minutes_last_7d", "recent_team_change", "rest_days", "days_rest", "back_to_back",
+                    "confirmed_unavailable_teammate_ids", "uncertain_teammates", "lineup_status", "expected_starter",
+                    "opponent_points_allowed_10", "opponent_rebounds_allowed_10", "opponent_assists_allowed_10")
         context |= {key: source[key] for key in features if source.get(key) is not None}
         context |= {"availability": player.get("availability"), "availability_evidence": info["availability_evidence"],
                     "minutes_source": minutes["source"]}
@@ -297,10 +302,14 @@ class PropEngine:
         combinations = [self._annotate(result, matches, cutoff, info) for result in candidates]
         summary = joint.player_summary()
         correlations = json.loads(joint.correlations().to_json(double_precision=10))
-        return summary | info | {"state": "analyzed", "context": context, "seed": seed, "minutes_source": minutes,
-                                 "combinations": combinations,
-                                 "markets": _price_cards(matches, eligible_offers, cutoff, config.max_quote_age),
-                                 "correlations": correlations, "donors": _donors(forecast)}
+        record = summary | info | {"state": "analyzed", "context": context, "seed": seed, "minutes_source": minutes,
+                                   "validated_projections": validated_projections(player), "combinations": combinations,
+                                   "markets": _price_cards(matches, eligible_offers, cutoff, config.max_quote_age),
+                                   "correlations": correlations, "donors": _donors(forecast)}
+        record["individual_predictions"] = assess_player(record, player, forecast, game, cutoff, freshness or {},
+                                                         config.recommendations, config.thresholds,
+                                                         evidence=self.recommendation_evidence, recent=recent)
+        return record
 
     def _annotate(self, result, offers, cutoff, player):
         result |= describe_price(result, offers, self.markets, cutoff, self.settings.max_quote_age)
@@ -408,17 +417,20 @@ class PropEngine:
         method = PHASE4_METHOD
         players = []
         teams = batch.context.get("teams", {})
+        recent = self.recommendation_evidence.recent(cutoff) if self.recommendation_evidence else None
         for player in batch.players:
             if timestamp(self.now()) >= timestamp(deadline or game["tipoff_at"]):
                 raise ValueError("The player analysis exceeded its pregame deadline")
             players.append(self._player(game, player, distribution, offers[player["player_id"]], cutoff, method,
-                                        teams.get(str(player["team_id"]), {})))
+                                        teams.get(str(player["team_id"]), {}), freshness=batch.context, recent=recent))
         return {"game": game, "snapshot_id": snapshot_id, "stage": stage, "cutoff_at": cutoff.isoformat(),
                 "created_at": timestamp(self.now()).isoformat(), "environment": self.environment,
                 "method": method, "model_version": MODEL_VERSIONS[method], "champion": active,
                 "phase2_input_hash": batch.input_hash, "freshness": batch.context, "policy_version": self.policy_version,
                 "selection_policy": self.selection_config,
                 "simulations": self.settings.simulations, "players": players,
+                "recommendation_policy": self.recommendation_policy,
+                "recommendations": select_recommendations(players, self.settings.recommendations),
                 "market_collection": self.markets.collection_status(game["game_id"], cutoff=cutoff)}
 
     def _freeze(self, record, deadline):

@@ -9,7 +9,7 @@ import sys
 
 from src.phase1.pipeline import rows
 from src.phase1.storage import JobBusy, ParquetStore, job_lock, latest, latest_box, timestamp, utc_now
-from src.phase2.config import ServiceSettings
+from src.phase2.config import ServiceSettings, current_api_mode
 from src.phase4.analysis import PropEngine, describe_price, replay_player, roster_for_games
 from src.phase4.config import PropSettings
 from src.phase4.joint import SIMULATION_COUNTS, PropLeg
@@ -140,6 +140,7 @@ def _run(options):
         return simulate_phase4(options.output_dir)
 
     service = ServiceSettings.load(options.config, options.root)
+    service = service.with_mode(current_api_mode(service))
     root = service.phase1.root
     if service.environment == "simulation" and root.resolve() == Path("data/phase1").resolve():
         raise ValueError("Simulation requires a separate data directory")

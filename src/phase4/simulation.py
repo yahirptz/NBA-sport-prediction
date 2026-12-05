@@ -201,7 +201,7 @@ def _run(root):
 
     repository = Path(__file__).resolve().parents[2]
     config_file = repository / "phase1.toml"
-    service_config = replace(ServiceSettings.load(config_file, root=root), environment="simulation",
+    service_config = replace(ServiceSettings.load(config_file, root=root).with_mode("detailed"), environment="simulation",
                              model_directory=repository / "models")
     service_config = replace(service_config, phase1=replace(service_config.phase1, correction_hours=1))
     settings = PropSettings(

@@ -15,6 +15,7 @@ from src.phase1.venues import arena_coordinates
 from src.preprocess import STATS
 
 SCHEDULE_URL = "https://cdn.nba.com/static/json/staticData/scheduleLeagueV2.json"
+SCOREBOARD_URL = "https://cdn.nba.com/static/json/liveData/scoreboard/todaysScoreboard_00.json"
 BOXSCORE_URL = "https://cdn.nba.com/static/json/liveData/boxscore/boxscore_{game_id}.json"
 ARCHIVE_URL = "https://basketball-data.billmill.org/nba/stats/{dataset}/season={end_year}/data.parquet"
 EASTERN = "America/New_York"
@@ -146,6 +147,39 @@ def parse_official_schedule(payload, season: str, meta: dict) -> list[dict]:
                 game[f"{side}_score"] = team.get("score") if game["status"] == "final" else None
             games.append(game)
     return _check_schedule(games)
+
+
+def parse_official_scoreboard(payload, games, meta):
+    """Update only known matchups while retaining their schedule and venue context."""
+    scoreboard = payload["scoreboard"]
+    if str(scoreboard.get("leagueId")) not in {"00", "0"} or not isinstance(scoreboard["games"], list):
+        raise ValueError("NBA scoreboard is for a different league or malformed")
+    indexed = {game["game_id"]: game for game in games}
+    matched = {}
+    for record in scoreboard["games"]:
+        game = indexed.get(record.get("gameId"))
+        if game is None:
+            continue
+        home, away = record["homeTeam"], record["awayTeam"]
+        if int(home["teamId"]) != game["home_team_id"] or int(away["teamId"]) != game["away_team_id"]:
+            raise ValueError(f"Scoreboard participants disagree with game {game['game_id']}")
+        if game["game_id"] in matched:
+            raise ValueError(f"Duplicate game in NBA scoreboard: {game['game_id']}")
+        if utc_timestamp(record.get("gameTimeUTC")) != utc_timestamp(game["tipoff_at"]):
+            continue  # A changed start needs a new authoritative schedule row.
+        status_text = record.get("gameStatusText")
+        status = _official_status(record["gameStatus"], status_text)
+        if status not in {"in_progress", "final", "canceled", "postponed"}:
+            continue
+        updated = game | meta | {"status": status, "status_text": status_text}
+        if status == "final":
+            periods = record.get("period")
+            if type(periods) is not int or periods < 4 or any(type(team.get("score")) is not int for team in (home, away)):
+                raise ValueError(f"NBA scoreboard final is missing scores or periods for game {game['game_id']}")
+            updated |= {"home_score": home["score"], "away_score": away["score"],
+                        "overtime_periods": periods - 4, "game_minutes": 48 + 5 * (periods - 4)}
+        matched[game["game_id"]] = updated
+    return list(matched.values())
 
 
 def parse_archive_schedule(frame: pd.DataFrame, season: str, meta: dict) -> list[dict]:
@@ -337,6 +371,17 @@ class NbaSource:
         frame, meta = self._archive("schedule", season)
         return parse_archive_schedule(frame, season, meta)
 
+    def game_statuses(self, games):
+        """Query one league scoreboard for the batch of games due for settlement."""
+        if not self.prefer_official or self._cdn_denied:
+            return []
+        try:
+            payload, meta = self._nba(SCOREBOARD_URL)
+            return parse_official_scoreboard(payload, games, meta)
+        except SOURCE_ERRORS as error:
+            self._fallback(SCOREBOARD_URL, error)
+            return []
+
     def _names(self, season):
         if season not in self._identity_maps:
             frame, meta = self._archive("player_seasons", season)
@@ -401,7 +446,7 @@ class NbaSource:
             })
         return players, teams
 
-    def box_score(self, game: dict) -> tuple[list[dict], list[dict]]:
+    def box_score(self, game: dict, *, enrich_archived=True) -> tuple[list[dict], list[dict]]:
         if game["status"] != "final" or not _regular_id(game["game_id"], game["season"]):
             raise ValueError("Box score requested for a game that is not a regular-season final")
         # The official feed is the fastest path for today's final. Archived
@@ -414,6 +459,8 @@ class NbaSource:
             except SOURCE_ERRORS as error:
                 self._fallback(url, error)
                 return self._archive_boxscore(game)
+            if not enrich_archived:
+                return live_players, live_teams
             try:
                 archive_players, archive_teams = self._archive_boxscore(game)
                 _add_advanced(live_players, archive_players, "player_id")

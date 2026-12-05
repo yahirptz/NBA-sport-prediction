@@ -35,10 +35,8 @@ fg3m = [1, 2, 3, 4, 5]
 
 [service]
 # The coordinated scheduler runs local checks without contacting providers.
+api_mode = "economy"
 final_grace_seconds = 60
-final_check_minutes = 150
-final_retry_minutes = 20
-final_max_attempts = 8
 morning_retry_minutes = 60
 morning_max_attempts = 3
 poll_seconds = 10
@@ -49,7 +47,38 @@ injury_max_reports = 4
 schedule_future_hours = 48
 backup_directory = "backups"
 
-[service.pregame]
+[service.modes.economy]
+final_check_minutes = 180
+final_retry_minutes = 30
+final_max_attempts = 3
+reconcile_every_days = 7
+
+[service.modes.economy.pregame]
+initial = 180
+last_external = 15
+final = 5
+
+[service.modes.balanced]
+final_check_minutes = 180
+final_retry_minutes = 30
+final_max_attempts = 4
+reconcile_every_days = 3
+market_windows = ["last_external"]
+
+[service.modes.balanced.pregame]
+initial = 180
+one_hour = 60
+last_external = 15
+final = 5
+
+[service.modes.detailed]
+final_check_minutes = 150
+final_retry_minutes = 20
+final_max_attempts = 8
+reconcile_every_days = 1
+market_windows = ["initial", "one_hour", "lineups", "last_external"]
+
+[service.modes.detailed.pregame]
 initial = 180
 two_hours = 120
 one_hour = 60
@@ -63,6 +92,13 @@ nba_archive = 120
 nba_injury = 90
 nba_web = 300
 huggingface = 3600
+# Shared slate and archive responses serve staggered as well as simultaneous games.
+"https://cdn.nba.com/static/json/liveData/scoreboard/" = 600
+"https://basketball-data.billmill.org/nba/stats/schedule/" = 900
+"https://basketball-data.billmill.org/nba/stats/player_seasons/" = 86400
+"https://basketball-data.billmill.org/nba/stats/rosters_daily/" = 3600
+"https://www.nba.com/players/injury-report" = 600
+"https://ak-static.cms.nba.com/" = 3600
 "https://api.the-odds-api.com/v4/sports/basketball_nba/events" = 900
 "https://api.the-odds-api.com/v4/sports/basketball_nba/events/" = 90
 

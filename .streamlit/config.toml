@@ -1,9 +1,12 @@
 [theme]
-primaryColor = "#C54E28"
-backgroundColor = "#FAF7F2"
-secondaryBackgroundColor = "#F0E7DC"
-textColor = "#182734"
+base = "dark"
+primaryColor = "#91AFFF"
+backgroundColor = "#0B101B"
+secondaryBackgroundColor = "#141E30"
+textColor = "#F4F6FC"
 [server]
 headless = true
+[client]
+toolbarMode = "minimal"
 [browser]
 gatherUsageStats = false

@@ -141,7 +141,9 @@ def test_saved_prediction_and_dashboard():
         assert p[stat] == pytest.approx(saved, abs=1e-10)
     with pytest.raises(ValueError, match="after the validation"):
         predict_row(row.assign(game_date=pd.Timestamp("2025-04-13")), bundles)
-    app = AppTest.from_file(Path("app.py").resolve(), default_timeout=45).run()
+    app = AppTest.from_file(Path("app.py").resolve(), default_timeout=45)
+    app.query_params["view"] = "research"
+    app.run()
     assert not app.exception
     app.button[0].click().run()
     assert not app.exception
