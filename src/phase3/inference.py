@@ -11,7 +11,8 @@ import pandas as pd
 from src.phase1.features import LEGACY_FINAL_HOUR
 from src.phase1.storage import timestamp
 from src.phase2.prediction import ForecastBatch, _digest
-from src.phase3.dataset import FEATURE_SCHEMA, forecast_features, published_history
+from src.phase2.targets import SPECIALIZED_CLASSIFICATION_THRESHOLDS
+from src.phase3.dataset import FEATURE_SCHEMA, forecast_features, published_history, regular_box_coordinates
 from src.phase3.evidence import BINARY_BASELINE, RECENT_BASELINE, slot
 
 LOG = logging.getLogger(__name__)
@@ -96,13 +97,13 @@ class AdaptivePredictor:
         from src.phase3.dataset import CONTEXT_FEATURES, context_values, prepare_history
 
         commits = getattr(view, "commits", None)
-        marks = tuple(path / field for field in ("players.parquet", "box_versions.parquet")
+        marks = tuple(path / field for field in ("players.parquet", "box_versions.parquet", "games.parquet")
                       for path in commits if (path / field).exists()) if commits is not None else None
         eastern = cutoff.tz_convert("America/New_York")
         date = cutoff.tz_convert("America/Chicago").date()
         boundary = (eastern.tz_localize(None) - pd.Timedelta(hours=LEGACY_FINAL_HOUR)).date()
         if marks is None or self._history_key is None or self._history_key[0] != marks:
-            self._coordinates = (view.read("players"), view.read("box_versions"))
+            self._coordinates = regular_box_coordinates(view)
         key = marks, date, boundary
         if marks is None or key != self._history_key:
             self._history = published_history(view, cutoff, coordinates=self._coordinates)
@@ -197,6 +198,9 @@ class AdaptivePredictor:
     @staticmethod
     def _classification(players, manifest, role, frame, features, values, raw):
         key = manifest["target_key"]
+        target, threshold = manifest["target"], manifest["threshold"]
+        baseline_field = (f"ewm_{target}_10" if target in {"double_double", "triple_double"} and threshold == 1 else
+                          f"hit_{target}_10" if SPECIALIZED_CLASSIFICATION_THRESHOLDS.get(target) == threshold else None)
         for player, inputs, probability, uncalibrated in zip(players, features, values, raw, strict=True):
             existing = player["predictions"]
             match = next((row for row in existing if row.get("kind", "model") == "model" and
@@ -211,12 +215,12 @@ class AdaptivePredictor:
             if role == "champion" and match is not None:
                 record["baselines"] = match.get("baselines", {})
                 existing.remove(match)
-            elif (manifest["target"] in {"double_double", "triple_double"} and manifest["threshold"] == 1
-                  and not any(row["target"] == manifest["target"] and row.get("model_version") == BINARY_BASELINE
+            elif (baseline_field is not None and not any(row["target"] == target and row.get("threshold") == threshold
+                                                        and row.get("model_version") == BINARY_BASELINE
                               for row in existing)):
-                historical = frame.loc[player["player_id"]].get(f"ewm_{manifest['target']}_10")
+                historical = frame.loc[player["player_id"]].get(baseline_field)
                 if historical is not None and pd.notna(historical) and 0 <= historical <= 1:
-                    existing.append(dict(target=manifest["target"], threshold=1, probability=float(historical),
+                    existing.append(dict(target=target, threshold=threshold, probability=float(historical),
                                          kind="baseline", model_name="weighted historical hit rate",
                                          model_version=BINARY_BASELINE, classification_cutoff=.5,
                                          predicted_class=int(historical >= .5)))

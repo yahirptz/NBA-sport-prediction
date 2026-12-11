@@ -1,18 +1,20 @@
 """Verify primary navigation and mode changes through the local Streamlit app."""
 from pathlib import Path
 
+import pandas as pd
 import requests
 from streamlit.testing.v1 import AppTest
 
 from src.court.app import PAGES
+from src.phase1.storage import ParquetStore
 from src.phase2.config import ServiceSettings, current_api_mode
 
 
-def _app(root):
+def _app(root, *, now="2026-12-04T22:00:00Z"):
     return AppTest.from_string(
         "from src.court.app import render_app\n"
         "from src.phase2.config import ServiceSettings\n"
-        f"render_app(ServiceSettings.load(root={str(root)!r}), now='2026-12-04T22:00:00Z')\n",
+        f"render_app(ServiceSettings.load(root={str(root)!r}), now={now!r})\n",
         default_timeout=20,
     )
 
@@ -45,3 +47,32 @@ def test_default_entry_point_opens_basketball_overview():
     assert not app.exception
     assert app.title[0].value == "NBA Overview"
     assert "Research archive" not in app.radio(key="cp_navigation").options
+
+
+def test_cup_championship_appears_with_forecast_context(tmp_path, monkeypatch):
+    game = {"game_id": "0062600001", "home_team": "BOS", "away_team": "SAN", "status": "scheduled",
+            "tipoff_at": "2026-12-12T01:00:00Z", "venue_name": "Hinkle Fieldhouse", "game_type": "cup_final",
+            "neutral_site": True}
+    monkeypatch.setattr("src.court.data.cached_cup_finals", lambda root, season: [game])
+    app = _app(tmp_path, now="2026-12-11T23:00:00Z").run()
+    assert not app.exception
+    markup = " ".join(card.proto.body for card in app.get("html"))
+    assert "NBA Cup Championship" in markup
+    assert '<span>Games today</span><strong class="">1</strong>' in markup
+    assert "No games in today’s saved schedule" not in markup
+    assert "Awaiting analysis" in markup
+
+    app.query_params["view"] = "games"
+    app.query_params["game"] = game["game_id"]
+    app.run()
+    assert not app.exception
+    assert any("Hinkle Fieldhouse" in item.value for item in app.caption)
+    assert any("models validated on regular-season games" in item.value for item in app.caption)
+    assert any("nba.com/game/0062600001" in str(item.proto) for item in app.get("link_button"))
+
+    ParquetStore(tmp_path).append({"games": pd.DataFrame([game | {"status": "final", "home_score": 103, "away_score": 112}])})
+    app.run()
+    assert not app.exception
+    markup = " ".join(card.proto.body for card in app.get("html"))
+    assert '<strong class="cp-score-team">112</strong>' in markup
+    assert '<strong class="cp-score-team">103</strong>' in markup

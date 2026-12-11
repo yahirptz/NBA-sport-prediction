@@ -42,6 +42,7 @@ class ServiceSettings:
     model_directory: Path = Path("models")
     learning_config: Path = Path("phase3.toml")
     prop_config: Path = Path("phase4.toml")
+    intelligence_config: Path = Path("phase42.toml")
     environment: str = "production"
     providers: dict = field(default_factory=dict)
     cache_ttl: dict = field(default_factory=dict)
@@ -105,7 +106,7 @@ class ServiceSettings:
             if "market_windows" not in options:
                 profile["market_windows"] = tuple(name for name in profile["market_windows"] if name in profile["windows"])
             resolved[mode] = profile
-        for key in ("backup_directory", "model_directory", "learning_config", "prop_config"):
+        for key in ("backup_directory", "model_directory", "learning_config", "prop_config", "intelligence_config"):
             if key in values:
                 values[key] = Path(values[key])
         settings = cls(Settings.load(path, root), api_mode=default_mode, mode_profiles=resolved,

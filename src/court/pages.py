@@ -8,10 +8,11 @@ import pandas as pd
 import streamlit as st
 
 from src.court.components import (
-    AVAIL, ROLE, chip, combination_cards, empty, game_cards, initials, label, leg_label, link_to,
+    AVAIL, GAME_PHASES, ROLE, chip, combination_cards, empty, game_cards, initials, label, leg_label, link_to,
     metric_tiles, number, pct, prediction_cards, section, team_logo, time_label,
 )
 from src.court.data import STATS, TEAMS, combine_cards
+from src.court.full_slate import render_team_forecast, slate_cards, slate_feed, team_summary
 from src.court.media import manifest, media_html
 from src.phase1.pipeline import rows
 from src.phase1.storage import timestamp
@@ -74,6 +75,7 @@ def render_overview(data):
     upcoming = _upcoming(slate, data.now)
     recommendations = [row for row in _predictions(data, upcoming, records) if row.get("eligible")]
     combinations = combine_cards(records, upcoming)
+    multi = slate_feed(data)
     scored = _scored_results(data)
     learning = _training(data)
     last_fit = next((run for run in learning if run.get("status") == "completed"), {})
@@ -82,7 +84,7 @@ def render_overview(data):
     refreshed = quality.get("last_successful_update") or quality.get("generated_at")
     stamp = time_label(refreshed, data.zone, full=True) if refreshed else "Refresh unavailable"
     saved_count = sum(len(record.get("recommendations", [])) for record in records.values())
-    status = "Awaiting pregame analysis"
+    status = "Awaiting pregame analysis" if slate else "No games today"
     if records:
         noun = "game analysis" if len(records) == 1 else "game analyses"
         status = f"{len(records)} {noun} saved"
@@ -101,12 +103,13 @@ def render_overview(data):
     analyzed = sum(player.get("state") == "analyzed" for record in records.values() for player in record["players"])
     metric_tiles([("Games today", len(slate)), ("Players analyzed", analyzed),
                   ("Available predictions", len(recommendations) or saved_count),
-                  ("Experimental combinations", sum(row["validation_status"] == "shadow" for row in combinations)),
+                  ("Slate research candidates", len(multi)),
                   ("Official predictions evaluated", len(scored)),
                   ("Last completed training", time_label(last_fit.get("updated_at"), data.zone, full=True) if last_fit else "Pending")])
     section("Today’s matchups")
     if slate:
-        game_cards(slate, records, data.settings, data.zone, _injury_counts(data, slate))
+        game_cards(slate, records, data.settings, data.zone, _injury_counts(data, slate),
+                   {game["game_id"]: team_summary(data, game) for game in slate})
     else:
         empty("No games in today’s saved schedule", "The next schedule refresh will update the slate when data is available.")
     section("Top predictions", "Ranked from saved forecasts and recent appearances. Probabilities assume the player appears.")
@@ -115,8 +118,12 @@ def render_overview(data):
         st.html(link_to("Explore all predictions", "predictions"))
     else:
         empty("No qualifying predictions", _cutoff_message(data, upcoming))
-    section("Featured single-player combinations", "Experimental joint forecasts are shown as research candidates.")
-    if combinations:
+    section("Full-slate combination research", "Experimental joint forecasts across players, teams, and games.")
+    if multi:
+        slate_cards(multi[:data.settings.overview_combinations], data.settings, data.zone)
+        st.html(link_to("Explore combination research", "combinations"))
+    elif combinations:
+        st.caption("Previously saved same-player research")
         combination_cards(combinations[:data.settings.overview_combinations], data.settings, data.zone)
         st.html(link_to("Explore combinations", "combinations"))
     else:
@@ -144,27 +151,51 @@ def render_overview(data):
 
 
 def _matchup_label(game):
-    return f'{game["away_team"]} at {game["home_team"]}'
+    separator = "vs" if game.get("game_type") == "cup_final" and game.get("neutral_site") else "at"
+    return f'{game["away_team"]} {separator} {game["home_team"]}'
 
 
 def render_games(data, *, game_id=None):
     st.title("Today’s Games")
-    games = data.slate(today=True)
-    if game_id and game_id not in {game["game_id"] for game in games}:
-        frame = data.games()
-        if not frame.empty:
+    frame = data.games()
+    chosen = data.date
+    if game_id and not frame.empty:
+        match = frame.loc[frame.game_id.eq(game_id), "tipoff_at"].dropna()
+        if not match.empty:
+            chosen = timestamp(match.iloc[0]).tz_convert(data.zone).date()
+    selected_day = st.date_input("Slate date", value=chosen, key="p42_slate_date")
+    games = []
+    if not frame.empty:
+        schedule_dates = pd.to_datetime(frame.tipoff_at, utc=True, errors="coerce", format="mixed").dt.tz_convert(data.zone).dt.date
+        games = rows(frame.loc[schedule_dates.eq(selected_day)])
+        if game_id and game_id not in {game["game_id"] for game in games}:
             games.extend(rows(frame.loc[frame.game_id.eq(game_id)]))
     if not games:
         empty("No scheduled games", "The local NBA schedule has no matchup for this date.")
         return
     records = data.records(games)
-    game_cards(games, records, data.settings, data.zone, _injury_counts(data, games))
+    game_cards(games, records, data.settings, data.zone, _injury_counts(data, games),
+               {game["game_id"]: team_summary(data, game) for game in games})
     options = {game["game_id"]: game for game in games}
     gid = st.selectbox("Matchup details", list(options), index=list(options).index(game_id) if game_id in options else 0,
                        format_func=lambda key: f'{_matchup_label(options[key])} · {time_label(options[key]["tipoff_at"], data.zone)}',
                        key="cp_games_matchup")
     game = options[gid]
     section(_matchup_label(game), f'{label(game["status"])} · {time_label(game["tipoff_at"], data.zone, full=True)}')
+    if phase := GAME_PHASES.get(game.get("game_type")):
+        st.caption(" · ".join(filter(None, (phase, game.get("venue_name")))))
+        st.caption("Forecasts for this phase use models validated on regular-season games.")
+    if game.get("game_type") == "cup_final":
+        st.link_button("Open NBA Game Center", f"https://www.nba.com/game/{gid}")
+    render_team_forecast(data, game)
+    if st.toggle("Show advanced team comparison", key=f"p42_team_comparison_{gid}"):
+        from src.court.intelligence import render_team_efficiency
+
+        left, right = st.columns(2)
+        with left:
+            render_team_efficiency(data, game["away_team"], key=gid)
+        with right:
+            render_team_efficiency(data, game["home_team"], key=gid)
     injuries = data.injuries(gid)
     if not injuries.empty:
         visible = injuries.loc[injuries.player_id.notna()].drop_duplicates(["team_id", "player_id"], keep="last")
@@ -339,6 +370,29 @@ def render_performance(data):
     if data_.get("calibration"):
         st.dataframe(pd.DataFrame(data_["calibration"]), hide_index=True)
 
+    from src.phase42.ledger import SlateLedger
+
+    ledger = SlateLedger(data.root, environment=data.service.environment)
+    section("Full-slate calibration", "Prospective results from frozen inputs and verified final boxes")
+    view = st.segmented_control("Slate records", ["Shadow combinations", "Individual conditions"],
+                                default="Shadow combinations", key="p42_performance_mode")
+    slate = ledger.summary("individual" if view == "Individual conditions" else "shadow")
+    if not slate["scored"]:
+        empty("No scored full-slate records", "Calibration appears when official outcomes resolve these forecasts.")
+        return
+    metric_tiles([("Scored", slate["scored"]), ("Mean forecast", pct(slate["mean_probability"])),
+                  ("Observed rate", pct(slate["observed_rate"])), ("Brier score", number(slate["brier"], decimals=4))])
+    groups = []
+    for key, values in slate["groups"].items():
+        if not values["scored"]:
+            continue
+        kind, group = key.split(":", 1)
+        gap = values["observed_rate"] - values["mean_probability"]
+        groups.append({"Group": f"{group} legs" if kind == "length" else STATS.get(group, label(group)),
+                       "Scored": values["scored"], "Observed minus forecast (pp)": round(gap * 100, 1),
+                       "Brier score": round(values["brier"], 4)})
+    st.dataframe(pd.DataFrame(groups), hide_index=True, width="stretch")
+
 
 def render_learning(data):
     st.title("Learning Activity")
@@ -460,7 +514,8 @@ def render_settings(data):
     section("Local media")
     st.caption("Bundled Wikimedia Commons files load locally. Unavailable players and teams use initials or abbreviations.")
     with st.expander("Media sources and licenses"):
-        for key, asset in manifest().items():
+        assets = manifest() | manifest(Path(data.settings.media_cache) / "licenses.json")
+        for key, asset in assets.items():
             st.markdown(f'**{asset.get("name", key)}** · {asset.get("author", "Creator listed at source")} · '
                         f'[{asset["license"]}]({asset.get("license_url") or asset["source"]}) · [Source]({asset["source"]})'
                         + (f' · {asset["changes"]}' if asset.get("changes") else ""))

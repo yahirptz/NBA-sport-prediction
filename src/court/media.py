@@ -46,7 +46,8 @@ def _image_path(settings, key):
 def media_html(settings, kind, identity, label, abbreviated="", *, eager=False):
     """Embed cached bytes so browser navigation cannot contact any image provider."""
     key = f"{kind}-{identity}"
-    image = _image_path(settings, key) if key in manifest() else None
+    declared = key in manifest() or key in manifest(Path(settings.media_cache) / "licenses.json")
+    image = _image_path(settings, key) if declared else None
     style = "cp-headshot" if kind == "player" else "cp-logo"
     loading = "eager" if eager else "lazy"
     if image is not None:
@@ -64,7 +65,7 @@ def _download(source, size, kind, session):
     if url.scheme != "https" or url.hostname not in HOSTS or not source.get("license") or not source.get("source"):
         raise ValueError("Media refresh requires an attributed Wikimedia Commons HTTPS asset")
     with session.get(url.geturl(), timeout=(5, 15), stream=True, allow_redirects=False,
-                     headers={"User-Agent": "CourtPredict/4.1 (local Wikimedia media cache)"}) as response:
+                     headers={"User-Agent": "CourtPredict/4.2 (local Wikimedia media cache)"}) as response:
         response.raise_for_status()
         if response.status_code != 200 or not response.headers.get("Content-Type", "").lower().startswith("image/"):
             raise ValueError("Unexpected response from the image source")
@@ -76,9 +77,9 @@ def _download(source, size, kind, session):
     with Image.open(content) as original:
         if original.width * original.height > 31_000_000:
             raise ValueError("Media dimensions exceed the local cache limit")
-        image = ImageOps.exif_transpose(original).convert("RGBA" if kind == "team" else "RGB")
+        image = ImageOps.exif_transpose(original).convert("RGBA")
         if kind == "player":
-            image = ImageOps.fit(image, (size, size), Image.Resampling.LANCZOS, centering=(.5, .24))
+            image = ImageOps.pad(image, (size, size), Image.Resampling.LANCZOS, color=(0, 0, 0, 0))
         else:
             image.thumbnail((size, size), Image.Resampling.LANCZOS)
         result = BytesIO()
@@ -99,7 +100,10 @@ def refresh_media(settings, *, session, entries=None, now=None, force=False):
         image, state = root / f"{key}.webp", root / f"{key}.json"
         previous = json.loads(state.read_text(encoding="utf-8")) if state.is_file() else {}
         due = previous.get("next_check_at")
-        ready = previous.get("status") == "cached" and image.is_file()
+        try:
+            ready = previous.get("status") == "cached" and bool(_uri(image, image.stat().st_mtime_ns))
+        except (OSError, ValueError):
+            ready = False
         negative = previous.get("status") == "unavailable"
         if not force and due and timestamp(due) > now and (ready or negative):
             results[key] = "cache_hit" if ready else "negative_cache_hit"
@@ -117,15 +121,29 @@ def refresh_media(settings, *, session, entries=None, now=None, force=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["sync"])
+    parser.add_argument("action", choices=["sync", "discover"])
     parser.add_argument("--only", action="append", help="Refresh a listed identity, such as team-ATL")
     parser.add_argument("--force", action="store_true")
+    parser.add_argument("--root", type=Path, help="Local NBA data directory for roster discovery")
+    parser.add_argument("--limit", type=int, default=100, help="Maximum new portraits per explicit discovery run")
     args = parser.parse_args()
-    sources = manifest()
+    settings = DashboardSettings.load()
+    if args.action == "discover":
+        from src.court.portraits import discover_and_cache
+        from src.phase2.config import ServiceSettings
+
+        if args.limit < 1:
+            parser.error("--limit must be positive")
+        service = ServiceSettings.load(root=args.root)
+        with requests.Session() as session:
+            result = discover_and_cache(service.phase1.root, settings, session, limit=args.limit, force=args.force)
+        print(json.dumps(result, indent=2))
+        return
+    sources = manifest() | manifest(Path(settings.media_cache) / "licenses.json")
     if args.only and set(args.only) - sources.keys():
         parser.error("Select player or team identities from the attributed media manifest")
     with requests.Session() as session:
-        result = refresh_media(DashboardSettings.load(), session=session, force=args.force,
+        result = refresh_media(settings, session=session, force=args.force,
                                entries={key: sources[key] for key in args.only} if args.only else sources)
     print(json.dumps(result, indent=2))
 

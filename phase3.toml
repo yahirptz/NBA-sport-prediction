@@ -12,8 +12,8 @@ weekly_seconds = 900
 monthly_seconds = 1500
 nightly_algorithms = ["hist_gradient"]
 weekly_algorithms = ["hist_gradient", "extra_trees", "ridge", "logistic", "xgboost", "lightgbm", "catboost"]
-nightly_targets = ["regression:minutes", "classification:pts:20", "classification:reb:5", "classification:ast:3"]
-weekly_targets = ["regression:minutes", "regression:pts", "regression:reb", "regression:ast", "regression:fg3m", "regression:stl", "regression:blk", "regression:tov", "regression:fga", "regression:fta", "regression:pts_reb", "regression:pts_ast", "regression:reb_ast", "regression:pts_reb_ast", "regression:stl_blk", "classification:double_double:1", "classification:triple_double:1"]
+nightly_targets = ["regression:minutes", "regression:fta", "regression:ftm", "classification:pts:20", "classification:reb:5", "classification:ast:3"]
+weekly_targets = ["regression:minutes", "regression:pts", "regression:reb", "regression:oreb", "regression:dreb", "regression:ast", "regression:fg3m", "regression:fg3a", "regression:stl", "regression:blk", "regression:tov", "regression:fga", "regression:fgm", "regression:fta", "regression:ftm", "regression:ft_pct", "regression:pts_reb", "regression:pts_ast", "regression:reb_ast", "regression:pts_reb_ast", "regression:stl_blk", "classification:ftm:4", "classification:fta:5", "classification:double_double:1", "classification:triple_double:1"]
 recent_selection_days = 24
 calibration_dates = 7
 shadow_slots = 6
@@ -21,6 +21,8 @@ experimental_simulations = 10000
 
 [learning.nightly_overrides]
 "regression:minutes" = "ridge"
+"regression:fta" = "ridge"
+"regression:ftm" = "ridge"
 
 [promotion]
 min_rows = 300

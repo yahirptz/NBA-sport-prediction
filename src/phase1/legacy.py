@@ -2,7 +2,7 @@
 import pandas as pd
 
 from src.nba_data import CENTRAL
-from src.phase1.pipeline import current_rosters, rows
+from src.phase1.pipeline import current_rosters, regular_history, rows
 from src.phase1.storage import latest, latest_box, timestamp
 from src.preprocess import IDENTITY, STATS, TARGETS
 
@@ -33,6 +33,8 @@ def merge_phase1(view, schedule, rosters, history):
                     status={"scheduled": 1, "in_progress": 2, "final": 3}.get(status, 1),
                     status_text=row.get("status_text") or status, inactive=status in {"postponed", "canceled", "unknown"},
                     arena=row.get("venue_name") or (existing or {}).get("arena", ""), fetched_at=fetched)
+        game.update({field: row[field] for field in ("game_type", "regular_season", "neutral_site")
+                     if row.get(field) is not None})
         for side in ("home", "away"):
             name = ((existing or {}).get(side, {}).get("name")
                     if (existing or {}).get(side, {}).get("id") == row[f"{side}_team_id"] else None)
@@ -55,7 +57,8 @@ def merge_phase1(view, schedule, rosters, history):
                 fetched_at=last, source=group.source.iloc[0], provider_label="Phase 1 roster snapshot",
                 roster=[dict(player_id=row.player_id, player=row.player_name) for row in group.itertuples()],
             )
-    records = latest_box(view, "players")
+    history = regular_history(history)
+    records = regular_history(latest_box(view, "players"))
     if records.empty:
         return sorted(game_map.values(), key=lambda game: game["tipoff"]), extended_rosters, history
     # Limit the bridge to the current operational season plus verified historic

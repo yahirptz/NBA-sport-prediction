@@ -1,4 +1,15 @@
 {
+  "player-1626145": {
+    "author": "Frenchieinportland",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q16730417",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "Tyus Jones",
+    "nba_id": 1626145,
+    "source": "https://commons.wikimedia.org/wiki/File:Tyus_Jones_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Tyus_Jones_%28cropped%29.jpg/500px-Tyus_Jones_%28cropped%29.jpg"
+  },
   "player-1626164": {
     "author": "Clément Bardot",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -7,6 +18,83 @@
     "name": "Devin Booker",
     "source": "https://commons.wikimedia.org/wiki/File:Devin_Booker,_Olympic_Games_2024_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Devin_Booker%2C_Olympic_Games_2024_%28cropped%29.jpg/500px-Devin_Booker%2C_Olympic_Games_2024_%28cropped%29.jpg"
+  },
+  "player-1626172": {
+    "author": "Neon Tommy",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q18564189",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Kevon Looney",
+    "nba_id": 1626172,
+    "source": "https://commons.wikimedia.org/wiki/File:Kevon_Looney_against_USC_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Kevon_Looney_against_USC_%28cropped%29.jpg/500px-Kevon_Looney_against_USC_%28cropped%29.jpg"
+  },
+  "player-1626181": {
+    "author": "Neon Tommy",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q16661017",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Norman Powell",
+    "nba_id": 1626181,
+    "source": "https://commons.wikimedia.org/wiki/File:Norman_Powell_and_Malik_Marquetti_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Norman_Powell_and_Malik_Marquetti_%28cropped%29.jpg/500px-Norman_Powell_and_Malik_Marquetti_%28cropped%29.jpg"
+  },
+  "player-1626209": {
+    "author": "Zafer",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q2024753",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0",
+    "name": "Mario Hezonja",
+    "nba_id": 1626209,
+    "source": "https://commons.wikimedia.org/wiki/File:Mario_Hezonja_11_Real_Madrid_Baloncesto_Euroleague_20260409_(4)_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Mario_Hezonja_11_Real_Madrid_Baloncesto_Euroleague_20260409_%284%29_%28cropped%29.jpg/500px-Mario_Hezonja_11_Real_Madrid_Baloncesto_Euroleague_20260409_%284%29_%28cropped%29.jpg"
+  },
+  "player-1627739": {
+    "author": "Ken Jancef",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q6437162",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Kris Dunn",
+    "nba_id": 1627739,
+    "source": "https://commons.wikimedia.org/wiki/File:Kris_Dunn.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Kris_Dunn.jpg/500px-Kris_Dunn.jpg"
+  },
+  "player-1627741": {
+    "author": "ChristopherM01",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q19663167",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Buddy Hield",
+    "nba_id": 1627741,
+    "source": "https://commons.wikimedia.org/wiki/File:Buddy_Hield_crop.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Buddy_Hield_crop.jpg/500px-Buddy_Hield_crop.jpg"
+  },
+  "player-1627742": {
+    "author": "Erik Drost",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q19880865",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Brandon Ingram",
+    "nba_id": 1627742,
+    "source": "https://commons.wikimedia.org/wiki/File:Brandon_Ingram_2020.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Brandon_Ingram_2020.jpg/500px-Brandon_Ingram_2020.jpg"
+  },
+  "player-1627750": {
+    "author": "All-Pro Reels",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q20711111",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Jamal Murray",
+    "nba_id": 1627750,
+    "source": "https://commons.wikimedia.org/wiki/File:Jamal_Murray_free_throw_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Jamal_Murray_free_throw_%28cropped%29.jpg/500px-Jamal_Murray_free_throw_%28cropped%29.jpg"
   },
   "player-1627759": {
     "author": "Hameltion",
@@ -17,6 +105,28 @@
     "source": "https://commons.wikimedia.org/wiki/File:Celtics_at_Wizards_2024-12-015_(cropped)_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Celtics_at_Wizards_2024-12-015_%28cropped%29_%28cropped%29.jpg/500px-Celtics_at_Wizards_2024-12-015_%28cropped%29_%28cropped%29.jpg"
   },
+  "player-1627777": {
+    "author": "Max Goldberg",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q17466552",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Georges Niang",
+    "nba_id": 1627777,
+    "source": "https://commons.wikimedia.org/wiki/File:Big_12_Championship_(25772775155)_(cropped)_-_Georges_Niang.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Big_12_Championship_%2825772775155%29_%28cropped%29_-_Georges_Niang.jpg/500px-Big_12_Championship_%2825772775155%29_%28cropped%29_-_Georges_Niang.jpg"
+  },
+  "player-1627780": {
+    "author": "AlexanderJonesi",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q19979256",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Gary Payton II",
+    "nba_id": 1627780,
+    "source": "https://commons.wikimedia.org/wiki/File:Gary_Payton_II_Wizards_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Gary_Payton_II_Wizards_%28cropped%29.jpg/500px-Gary_Payton_II_Wizards_%28cropped%29.jpg"
+  },
   "player-1627827": {
     "author": "Erik Drost",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -25,6 +135,28 @@
     "name": "Dorian Finney-Smith",
     "source": "https://commons.wikimedia.org/wiki/File:Dorian_Finney-Smith_2021.jpg",
     "url": "https://upload.wikimedia.org/wikipedia/commons/0/0d/Dorian_Finney-Smith_2021.jpg"
+  },
+  "player-1627832": {
+    "author": "Erik Drost",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q16236628",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Fred VanVleet",
+    "nba_id": 1627832,
+    "source": "https://commons.wikimedia.org/wiki/File:Fred_VanVleet_(51915270294)_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Fred_VanVleet_%2851915270294%29_%28cropped%29.jpg/500px-Fred_VanVleet_%2851915270294%29_%28cropped%29.jpg"
+  },
+  "player-1627884": {
+    "author": "Joe Glorioso",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q27048881",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Derrick Jones Jr.",
+    "nba_id": 1627884,
+    "source": "https://commons.wikimedia.org/wiki/File:Derrick_Jones_Jr.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Derrick_Jones_Jr.jpg/500px-Derrick_Jones_Jr.jpg"
   },
   "player-1628368": {
     "author": "NewishIdeas",
@@ -53,6 +185,61 @@
     "source": "https://commons.wikimedia.org/wiki/File:Donovan_Mitchell_Pregame.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Donovan_Mitchell_Pregame.jpg/500px-Donovan_Mitchell_Pregame.jpg"
   },
+  "player-1628380": {
+    "author": "TonyTheTiger",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q23880401",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "Zach Collins",
+    "nba_id": 1628380,
+    "source": "https://commons.wikimedia.org/wiki/File:20160330_MCDAAG_Zach_Collins_J.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/20160330_MCDAAG_Zach_Collins_J.jpg/500px-20160330_MCDAAG_Zach_Collins_J.jpg"
+  },
+  "player-1628386": {
+    "author": "Erik Drost",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q29048308",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Jarrett Allen",
+    "nba_id": 1628386,
+    "source": "https://commons.wikimedia.org/wiki/File:Jarrett_Allen_2021.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Jarrett_Allen_2021.jpg/500px-Jarrett_Allen_2021.jpg"
+  },
+  "player-1628401": {
+    "author": "Boston Celtics",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q30122669",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0",
+    "name": "Derrick White",
+    "nba_id": 1628401,
+    "source": "https://commons.wikimedia.org/wiki/File:Derrick_White_2023.png",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/b5/Derrick_White_2023.png"
+  },
+  "player-1628418": {
+    "author": "Joe Glorioso",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q21260552",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Thomas Bryant",
+    "nba_id": 1628418,
+    "source": "https://commons.wikimedia.org/wiki/File:Thomas_Bryant_WSH_Wizards_2022.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Thomas_Bryant_WSH_Wizards_2022.jpg/500px-Thomas_Bryant_WSH_Wizards_2022.jpg"
+  },
+  "player-1628963": {
+    "author": "All-Pro Reels",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q28972128",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Marvin Bagley III",
+    "nba_id": 1628963,
+    "source": "https://commons.wikimedia.org/wiki/File:Marvin_Bagley_III_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Marvin_Bagley_III_%28cropped%29.jpg/500px-Marvin_Bagley_III_%28cropped%29.jpg"
+  },
   "player-1628973": {
     "author": "Erik Drost",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -62,6 +249,39 @@
     "source": "https://commons.wikimedia.org/wiki/File:Jalen_Brunson_2023_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Jalen_Brunson_2023_%28cropped%29.jpg/500px-Jalen_Brunson_2023_%28cropped%29.jpg"
   },
+  "player-1629001": {
+    "author": "Frenchieinportland",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q50874963",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "De'Anthony Melton",
+    "nba_id": 1629001,
+    "source": "https://commons.wikimedia.org/wiki/File:De%27Anthony_Melton_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/De%27Anthony_Melton_%28cropped%29.jpg/500px-De%27Anthony_Melton_%28cropped%29.jpg"
+  },
+  "player-1629011": {
+    "author": "TonyTheTiger",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q32123497",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "Mitchell Robinson",
+    "nba_id": 1629011,
+    "source": "https://commons.wikimedia.org/wiki/File:20170329_MCDAAG_Mitchell_Robinson_dunk_(4).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/20170329_MCDAAG_Mitchell_Robinson_dunk_%284%29.jpg/500px-20170329_MCDAAG_Mitchell_Robinson_dunk_%284%29.jpg"
+  },
+  "player-1629012": {
+    "author": "Erik Drost",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q29044421",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Collin Sexton",
+    "nba_id": 1629012,
+    "source": "https://commons.wikimedia.org/wiki/File:Collin_Sexton_2021.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/Collin_Sexton_2021.jpg/500px-Collin_Sexton_2021.jpg"
+  },
   "player-1629014": {
     "author": "Frenchieinportland",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -70,6 +290,17 @@
     "name": "Anfernee Simons",
     "source": "https://commons.wikimedia.org/wiki/File:AnferneeSimons_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/AnferneeSimons_%28cropped%29.jpg/500px-AnferneeSimons_%28cropped%29.jpg"
+  },
+  "player-1629020": {
+    "author": "TonyTheTiger",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q29045021",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "Jarred Vanderbilt",
+    "nba_id": 1629020,
+    "source": "https://commons.wikimedia.org/wiki/File:20170329_MCDAAG_Jarred_Vanderbilt_holds_the_ball.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/20170329_MCDAAG_Jarred_Vanderbilt_holds_the_ball.jpg/500px-20170329_MCDAAG_Jarred_Vanderbilt_holds_the_ball.jpg"
   },
   "player-1629023": {
     "author": "File:20170329 MCDAAG P. J. Washington Jr. listens to Kevin Knox II.jpg: TonyTheTiger\nderivative work: Shakeydeal33",
@@ -88,6 +319,17 @@
     "name": "Luka Dončić",
     "source": "https://commons.wikimedia.org/wiki/File:Luka_Don%C4%8Di%C4%87_and_Marines,_2026_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Luka_Don%C4%8Di%C4%87_and_Marines%2C_2026_%28cropped%29.jpg/500px-Luka_Don%C4%8Di%C4%87_and_Marines%2C_2026_%28cropped%29.jpg"
+  },
+  "player-1629060": {
+    "author": "All-Pro Reels from District of Columbia, USA",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q22959347",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Rui Hachimura",
+    "nba_id": 1629060,
+    "source": "https://commons.wikimedia.org/wiki/File:2019_Rui_Hachimura_dribble_(48824158846)_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/2019_Rui_Hachimura_dribble_%2848824158846%29_%28cropped%29.jpg/500px-2019_Rui_Hachimura_dribble_%2848824158846%29_%28cropped%29.jpg"
   },
   "player-1629111": {
     "author": "Ron Sellers",
@@ -116,6 +358,50 @@
     "source": "https://commons.wikimedia.org/wiki/File:Tacko_Fall_(51688247084).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Tacko_Fall_%2851688247084%29.jpg/500px-Tacko_Fall_%2851688247084%29.jpg"
   },
+  "player-1629622": {
+    "author": "Erik Drost",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q65952023",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Max Strus",
+    "nba_id": 1629622,
+    "source": "https://commons.wikimedia.org/wiki/File:Max_Strus_-_53368732580_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Max_Strus_-_53368732580_%28cropped%29.jpg/500px-Max_Strus_-_53368732580_%28cropped%29.jpg"
+  },
+  "player-1629627": {
+    "author": "Erik Drost",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q29165842",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Zion Williamson",
+    "nba_id": 1629627,
+    "source": "https://commons.wikimedia.org/wiki/File:Zion_Williamson_2020_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Zion_Williamson_2020_%28cropped%29.jpg/500px-Zion_Williamson_2020_%28cropped%29.jpg"
+  },
+  "player-1629636": {
+    "author": "Erik Drost",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q53397350",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Darius Garland",
+    "nba_id": 1629636,
+    "source": "https://commons.wikimedia.org/wiki/File:Darius_Garland_(48885374141).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Darius_Garland_%2848885374141%29.jpg/500px-Darius_Garland_%2848885374141%29.jpg"
+  },
+  "player-1629638": {
+    "author": "SneakinDeacon from New River Valley, Va, United States",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q56513207",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Nickeil Alexander-Walker",
+    "nba_id": 1629638,
+    "source": "https://commons.wikimedia.org/wiki/File:Nickeil_Alexander-Walker.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Nickeil_Alexander-Walker.jpg/500px-Nickeil_Alexander-Walker.jpg"
+  },
   "player-1629640": {
     "author": "Petsbikes",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -125,6 +411,39 @@
     "source": "https://commons.wikimedia.org/wiki/File:Keldon_Johnson_in_2026_Western_Conference_Finals.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Keldon_Johnson_in_2026_Western_Conference_Finals.jpg/500px-Keldon_Johnson_in_2026_Western_Conference_Finals.jpg"
   },
+  "player-1629646": {
+    "author": "Hoop District",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q55183425",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0",
+    "name": "Charles Bassey",
+    "nba_id": 1629646,
+    "source": "https://commons.wikimedia.org/wiki/File:Charles_Bassey.png",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Charles_Bassey.png/500px-Charles_Bassey.png"
+  },
+  "player-1629651": {
+    "author": "Erik Drost on Flickr",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q64010219",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Nic Claxton",
+    "nba_id": 1629651,
+    "source": "https://commons.wikimedia.org/wiki/File:Nicolas_Claxton_(49165813553)_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Nicolas_Claxton_%2849165813553%29_%28cropped%29.jpg/500px-Nicolas_Claxton_%2849165813553%29_%28cropped%29.jpg"
+  },
+  "player-1629652": {
+    "author": "The Hoosier from Bloomington, IN, United States",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q59209443",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Luguentz Dort",
+    "nba_id": 1629652,
+    "source": "https://commons.wikimedia.org/wiki/File:Luguentz_Dort.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Luguentz_Dort.jpg/500px-Luguentz_Dort.jpg"
+  },
   "player-1629655": {
     "author": "All-Pro Reels from District of Columbia, USA",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -133,6 +452,61 @@
     "name": "Daniel Gafford",
     "source": "https://commons.wikimedia.org/wiki/File:WizardsRaptors_35_(51589304503)_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/WizardsRaptors_35_%2851589304503%29_%28cropped%29.jpg/500px-WizardsRaptors_35_%2851589304503%29_%28cropped%29.jpg"
+  },
+  "player-1629656": {
+    "author": "Gamecock Central",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q55138272",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Quentin Grimes",
+    "nba_id": 1629656,
+    "source": "https://commons.wikimedia.org/wiki/File:Quentin_Grimes_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Quentin_Grimes_%28cropped%29.jpg/500px-Quentin_Grimes_%28cropped%29.jpg"
+  },
+  "player-1629661": {
+    "author": "Hayden Schiff",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q54860931",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Cameron Johnson",
+    "nba_id": 1629661,
+    "source": "https://commons.wikimedia.org/wiki/File:Cameron_Johnson.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Cameron_Johnson.jpg/500px-Cameron_Johnson.jpg"
+  },
+  "player-1629673": {
+    "author": "TonyTheTiger",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q50820763",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "Jordan Poole",
+    "nba_id": 1629673,
+    "source": "https://commons.wikimedia.org/wiki/File:20180206_UM-NW_Jordan_Poole_7DM26858.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/20180206_UM-NW_Jordan_Poole_7DM26858.jpg/500px-20180206_UM-NW_Jordan_Poole_7DM26858.jpg"
+  },
+  "player-1629674": {
+    "author": "GrantBess",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q62072476",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "Neemias Queta",
+    "nba_id": 1629674,
+    "source": "https://commons.wikimedia.org/wiki/File:Neemias_Queta_celebrates_successful_basket.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Neemias_Queta_celebrates_successful_basket.jpg/500px-Neemias_Queta_celebrates_successful_basket.jpg"
+  },
+  "player-1629680": {
+    "author": "All-Pro Reels",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q50938690",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Matisse Thybulle",
+    "nba_id": 1629680,
+    "source": "https://commons.wikimedia.org/wiki/File:Matisse_Thybulle_Sixers_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Matisse_Thybulle_Sixers_%28cropped%29.jpg/500px-Matisse_Thybulle_Sixers_%28cropped%29.jpg"
   },
   "player-1629731": {
     "author": "Erik Drost on Flickr",
@@ -161,6 +535,17 @@
     "source": "https://commons.wikimedia.org/wiki/File:Devin_Vassell_with_the_Spurs_in_2026_(cropped2).jpg",
     "url": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Devin_Vassell_with_the_Spurs_in_2026_%28cropped2%29.jpg"
   },
+  "player-1630171": {
+    "author": "Jason Caldwell",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q66309754",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "Isaac Okoro",
+    "nba_id": 1630171,
+    "source": "https://commons.wikimedia.org/wiki/File:Isaac_Okoro_(cropped)_2.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/Isaac_Okoro_%28cropped%29_2.jpg/500px-Isaac_Okoro_%28cropped%29_2.jpg"
+  },
   "player-1630178": {
     "author": "Chensiyuan",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -169,6 +554,105 @@
     "name": "Tyrese Maxey",
     "source": "https://commons.wikimedia.org/wiki/File:1_tyrese_maxey_2026_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/1_tyrese_maxey_2026_%28cropped%29.jpg/500px-1_tyrese_maxey_2026_%28cropped%29.jpg"
+  },
+  "player-1630180": {
+    "author": "All-Pro Reels",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q77445037",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Saddiq Bey",
+    "nba_id": 1630180,
+    "source": "https://commons.wikimedia.org/wiki/File:Saddiq_Bey_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Saddiq_Bey_%28cropped%29.jpg/500px-Saddiq_Bey_%28cropped%29.jpg"
+  },
+  "player-1630188": {
+    "author": "File:Jalen Smith at the line.jpg: Alexander Jonesi\nderivative work: Shakeydeal33",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q56250275",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Jalen Smith",
+    "nba_id": 1630188,
+    "source": "https://commons.wikimedia.org/wiki/File:Jalen_Smith_at_the_line_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Jalen_Smith_at_the_line_%28cropped%29.jpg/500px-Jalen_Smith_at_the_line_%28cropped%29.jpg"
+  },
+  "player-1630200": {
+    "author": "Keenan Hairston from Raleigh",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q61677596",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Tre Jones",
+    "nba_id": 1630200,
+    "source": "https://commons.wikimedia.org/wiki/File:Tre_Jones_-_Keenan_Hairston_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Tre_Jones_-_Keenan_Hairston_%28cropped%29.jpg/500px-Tre_Jones_-_Keenan_Hairston_%28cropped%29.jpg"
+  },
+  "player-1630202": {
+    "author": "Marc-Gregor Campredon",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q32318040",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Payton Pritchard",
+    "nba_id": 1630202,
+    "source": "https://commons.wikimedia.org/wiki/File:Payton_Pritchard_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Payton_Pritchard_%28cropped%29.jpg/500px-Payton_Pritchard_%28cropped%29.jpg"
+  },
+  "player-1630224": {
+    "author": "All-Pro Reels",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q58009130",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Jalen Green",
+    "nba_id": 1630224,
+    "source": "https://commons.wikimedia.org/wiki/File:Jalen_Green_2022_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Jalen_Green_2022_%28cropped%29.jpg/500px-Jalen_Green_2022_%28cropped%29.jpg"
+  },
+  "player-1630230": {
+    "author": "FOX Sports",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q75656968",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0",
+    "name": "Naji Marshall",
+    "nba_id": 1630230,
+    "source": "https://commons.wikimedia.org/wiki/File:Naji_Marshall.png",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/bd/Naji_Marshall.png"
+  },
+  "player-1630241": {
+    "author": "Erik Drost",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q62719191",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Sam Merrill",
+    "nba_id": 1630241,
+    "source": "https://commons.wikimedia.org/wiki/File:Sam_Merrill_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Sam_Merrill_%28cropped%29.jpg/500px-Sam_Merrill_%28cropped%29.jpg"
+  },
+  "player-1630256": {
+    "author": "Alexander Jonesi",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q54861489",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Jae'Sean Tate",
+    "nba_id": 1630256,
+    "source": "https://commons.wikimedia.org/wiki/File:Jae%27Sean_Tate_(2017).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Jae%27Sean_Tate_%282017%29.jpg/500px-Jae%27Sean_Tate_%282017%29.jpg"
+  },
+  "player-1630533": {
+    "author": "Erik Drost",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q65929905",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Ziaire Williams",
+    "nba_id": 1630533,
+    "source": "https://commons.wikimedia.org/wiki/File:Ziaire_Williams_(51814052094)_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Ziaire_Williams_%2851814052094%29_%28cropped%29.jpg/500px-Ziaire_Williams_%2851814052094%29_%28cropped%29.jpg"
   },
   "player-1630552": {
     "author": "Unknown authorUnknown author",
@@ -188,6 +672,50 @@
     "source": "https://commons.wikimedia.org/wiki/File:Corey_Kispert_2025_Washington_Wizards_Media_Day_55.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Corey_Kispert_2025_Washington_Wizards_Media_Day_55.jpg/500px-Corey_Kispert_2025_Washington_Wizards_Media_Day_55.jpg"
   },
+  "player-1630559": {
+    "author": "Kevin",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q100909225",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Austin Reaves",
+    "nba_id": 1630559,
+    "source": "https://commons.wikimedia.org/wiki/File:Austin_Reaves_Oklahoma_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Austin_Reaves_Oklahoma_%28cropped%29.jpg/500px-Austin_Reaves_Oklahoma_%28cropped%29.jpg"
+  },
+  "player-1630568": {
+    "author": "Marc-Grégor Campredon",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q79052337",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Luka Garza",
+    "nba_id": 1630568,
+    "source": "https://commons.wikimedia.org/wiki/File:Luka_Garza.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Luka_Garza.jpg/500px-Luka_Garza.jpg"
+  },
+  "player-1630570": {
+    "author": "The Hoosier from Bloomington, IN, United States",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q63199388",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Trendon Watford",
+    "nba_id": 1630570,
+    "source": "https://commons.wikimedia.org/wiki/File:Trendon_Watford_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Trendon_Watford_%28cropped%29.jpg/500px-Trendon_Watford_%28cropped%29.jpg"
+  },
+  "player-1630572": {
+    "author": "Thomas Savoja",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q84360117",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Sandro Mamukelashvili",
+    "nba_id": 1630572,
+    "source": "https://commons.wikimedia.org/wiki/File:Sandro_Mamukelashvili.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Sandro_Mamukelashvili.jpg/500px-Sandro_Mamukelashvili.jpg"
+  },
   "player-1630577": {
     "author": "Frenchieinportland",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -196,6 +724,17 @@
     "name": "Julian Champagnie",
     "source": "https://commons.wikimedia.org/wiki/File:Julian_Champagnie_San_Antonio_Spurs_2024.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Julian_Champagnie_San_Antonio_Spurs_2024.jpg/500px-Julian_Champagnie_San_Antonio_Spurs_2024.jpg"
+  },
+  "player-1630581": {
+    "author": "Erik Drost",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q89162230",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Josh Giddey",
+    "nba_id": 1630581,
+    "source": "https://commons.wikimedia.org/wiki/File:Josh_Giddey_2022.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Josh_Giddey_2022.jpg/500px-Josh_Giddey_2022.jpg"
   },
   "player-1630583": {
     "author": "Erik Drost",
@@ -224,6 +763,17 @@
     "source": "https://commons.wikimedia.org/wiki/File:1_cade_cunningham_2024.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/1_cade_cunningham_2024.jpg/500px-1_cade_cunningham_2024.jpg"
   },
+  "player-1630596": {
+    "author": "Erik Drost",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q64009534",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Evan Mobley",
+    "nba_id": 1630596,
+    "source": "https://commons.wikimedia.org/wiki/File:Evan_Mobley.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Evan_Mobley.jpg/500px-Evan_Mobley.jpg"
+  },
   "player-1630598": {
     "author": "SneakinDeacon",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -232,6 +782,17 @@
     "name": "Aaron Wiggins",
     "source": "https://commons.wikimedia.org/wiki/File:Aaron_Wiggins_vs._Michigan_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Aaron_Wiggins_vs._Michigan_%28cropped%29.jpg/500px-Aaron_Wiggins_vs._Michigan_%28cropped%29.jpg"
+  },
+  "player-1630611": {
+    "author": "Hoop District",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q107093740",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0",
+    "name": "Gui Santos",
+    "nba_id": 1630611,
+    "source": "https://commons.wikimedia.org/wiki/File:Gui_Santos.png",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Gui_Santos.png/500px-Gui_Santos.png"
   },
   "player-1630700": {
     "author": "404x404",
@@ -251,6 +812,39 @@
     "source": "https://commons.wikimedia.org/wiki/File:Paolo_Banchero.png",
     "url": "https://upload.wikimedia.org/wikipedia/commons/5/54/Paolo_Banchero.png"
   },
+  "player-1631095": {
+    "author": "Gamecock Central",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q100268254",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Jabari Smith Jr.",
+    "nba_id": 1631095,
+    "source": "https://commons.wikimedia.org/wiki/File:Jabari_Smith_Jr.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Jabari_Smith_Jr.jpg/500px-Jabari_Smith_Jr.jpg"
+  },
+  "player-1631097": {
+    "author": "MGoBlog",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q105013647",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Bennedict Mathurin",
+    "nba_id": 1631097,
+    "source": "https://commons.wikimedia.org/wiki/File:Bennedict_Mathurin_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Bennedict_Mathurin_%28cropped%29.jpg/500px-Bennedict_Mathurin_%28cropped%29.jpg"
+  },
+  "player-1631106": {
+    "author": "CCS Pictures",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q106818128",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Tari Eason",
+    "nba_id": 1631106,
+    "source": "https://commons.wikimedia.org/wiki/File:Tari_Eason_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Tari_Eason_%28cropped%29.jpg/500px-Tari_Eason_%28cropped%29.jpg"
+  },
   "player-1631108": {
     "author": "Erik Drost",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -259,6 +853,28 @@
     "name": "Max Christie",
     "source": "https://commons.wikimedia.org/wiki/File:Max_Christie_(53368718915)_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Max_Christie_%2853368718915%29_%28cropped%29.jpg/500px-Max_Christie_%2853368718915%29_%28cropped%29.jpg"
+  },
+  "player-1631121": {
+    "author": "MGoBlog",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q107369667",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Bryce McGowens",
+    "nba_id": 1631121,
+    "source": "https://commons.wikimedia.org/wiki/File:Bryce_McGowens.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Bryce_McGowens.jpg/500px-Bryce_McGowens.jpg"
+  },
+  "player-1631124": {
+    "author": "Steve Cheng, Bruin Report Online",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q106817954",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Julian Strawther",
+    "nba_id": 1631124,
+    "source": "https://commons.wikimedia.org/wiki/File:Julian_Strawther_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Julian_Strawther_%28cropped%29.jpg/500px-Julian_Strawther_%28cropped%29.jpg"
   },
   "player-1631126": {
     "author": "MGoBlog",
@@ -269,6 +885,17 @@
     "source": "https://commons.wikimedia.org/wiki/File:Caleb_Love_2.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Caleb_Love_2.jpg/500px-Caleb_Love_2.jpg"
   },
+  "player-1631131": {
+    "author": "Gamecock Central",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q65548561",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Oscar Tshiebwe",
+    "nba_id": 1631131,
+    "source": "https://commons.wikimedia.org/wiki/File:Oscar_Tshiebwe_Kentucky_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Oscar_Tshiebwe_Kentucky_%28cropped%29.jpg/500px-Oscar_Tshiebwe_Kentucky_%28cropped%29.jpg"
+  },
   "player-1631133": {
     "author": "Frenchieinportland",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -277,6 +904,17 @@
     "name": "Jabari Walker",
     "source": "https://commons.wikimedia.org/wiki/File:Jabari_Walker_2022_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Jabari_Walker_2022_%28cropped%29.jpg/500px-Jabari_Walker_2022_%28cropped%29.jpg"
+  },
+  "player-1631199": {
+    "author": "All-Pro Reels",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q100324395",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Ron Harper Jr.",
+    "nba_id": 1631199,
+    "source": "https://commons.wikimedia.org/wiki/File:Ron_Harper_Jr_2.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Ron_Harper_Jr_2.jpg/500px-Ron_Harper_Jr_2.jpg"
   },
   "player-1631204": {
     "author": "Gamecock Central",
@@ -287,6 +925,17 @@
     "source": "https://commons.wikimedia.org/wiki/File:Marcus_Sasser_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Marcus_Sasser_%28cropped%29.jpg/500px-Marcus_Sasser_%28cropped%29.jpg"
   },
+  "player-1631212": {
+    "author": "Steve Cheng, Bruin Report Online",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q106641631",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Peyton Watson",
+    "nba_id": 1631212,
+    "source": "https://commons.wikimedia.org/wiki/File:Peyton_Watson.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Peyton_Watson.jpg/500px-Peyton_Watson.jpg"
+  },
   "player-1631230": {
     "author": "Pikraken",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -295,6 +944,28 @@
     "name": "Dominick Barlow",
     "source": "https://commons.wikimedia.org/wiki/File:Dominick_Barlow_2025.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Dominick_Barlow_2025.jpg/500px-Dominick_Barlow_2025.jpg"
+  },
+  "player-1631248": {
+    "author": "Governor Eric Holcomb",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q100920277",
+    "license": "Public domain",
+    "license_url": "https://commons.wikimedia.org/wiki/File:Baylor_Scheierman_2024.jpg",
+    "name": "Baylor Scheierman",
+    "nba_id": 1631248,
+    "source": "https://commons.wikimedia.org/wiki/File:Baylor_Scheierman_2024.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Baylor_Scheierman_2024.jpg/500px-Baylor_Scheierman_2024.jpg"
+  },
+  "player-1631255": {
+    "author": "Rolandhino1",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q98216023",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "Karlo Matković",
+    "nba_id": 1631255,
+    "source": "https://commons.wikimedia.org/wiki/File:SWE-CRO_20220218_Karlo_Matkovic.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/SWE-CRO_20220218_Karlo_Matkovic.jpg/500px-SWE-CRO_20220218_Karlo_Matkovic.jpg"
   },
   "player-1641705": {
     "author": "Thomas S",
@@ -305,6 +976,28 @@
     "source": "https://commons.wikimedia.org/wiki/File:Victor_Wembanyama_NBA_Paris_Game.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Victor_Wembanyama_NBA_Paris_Game.jpg/500px-Victor_Wembanyama_NBA_Paris_Game.jpg"
   },
+  "player-1641715": {
+    "author": "Villanova Athletics",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q113240286",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "Cam Whitmore",
+    "nba_id": 1641715,
+    "source": "https://commons.wikimedia.org/wiki/File:Cam_Whitmore.png",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Cam_Whitmore.png/500px-Cam_Whitmore.png"
+  },
+  "player-1641722": {
+    "author": "All-Pro Reels",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q115492226",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Jordan Hawkins",
+    "nba_id": 1641722,
+    "source": "https://commons.wikimedia.org/wiki/File:Jordan_Hawkins.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Jordan_Hawkins.jpg/500px-Jordan_Hawkins.jpg"
+  },
   "player-1641724": {
     "author": "MGoBlog",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -314,6 +1007,149 @@
     "source": "https://commons.wikimedia.org/wiki/File:Jett_Howard_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Jett_Howard_%28cropped%29.jpg/500px-Jett_Howard_%28cropped%29.jpg"
   },
+  "player-1641747": {
+    "author": "SneakinDeacon",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q115492041",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "DaRon Holmes II",
+    "nba_id": 1641747,
+    "source": "https://commons.wikimedia.org/wiki/File:DaRon_Holmes_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/DaRon_Holmes_%28cropped%29.jpg/500px-DaRon_Holmes_%28cropped%29.jpg"
+  },
+  "player-1641772": {
+    "author": "Kansas State Wildcats on K-StateOnline",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q131672929",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0",
+    "name": "Nae'Qwan Tomlin",
+    "nba_id": 1641772,
+    "source": "https://commons.wikimedia.org/wiki/File:Nae%27Quan_Tomlin_Dec_2022.png",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Nae%27Quan_Tomlin_Dec_2022.png/500px-Nae%27Quan_Tomlin_Dec_2022.png"
+  },
+  "player-1641775": {
+    "author": "Gamecock Central",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q116763883",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Jordan Walsh",
+    "nba_id": 1641775,
+    "source": "https://commons.wikimedia.org/wiki/File:Jordan_Walsh_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Jordan_Walsh_%28cropped%29.jpg/500px-Jordan_Walsh_%28cropped%29.jpg"
+  },
+  "player-1641807": {
+    "author": "TigerNet.com",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q106818101",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Norchad Omier",
+    "nba_id": 1641807,
+    "source": "https://commons.wikimedia.org/wiki/File:Norchad_Omier.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Norchad_Omier.jpg/500px-Norchad_Omier.jpg"
+  },
+  "player-1641824": {
+    "author": "Brady Saylor",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q116407129",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "Matas Buzelis",
+    "nba_id": 1641824,
+    "source": "https://commons.wikimedia.org/wiki/File:Matas_Buzelis_Jan_14_2026.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Matas_Buzelis_Jan_14_2026.jpg/500px-Matas_Buzelis_Jan_14_2026.jpg"
+  },
+  "player-1641844": {
+    "author": "Zafer",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q64090032",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0",
+    "name": "Tarik Biberović",
+    "nba_id": 1641844,
+    "source": "https://commons.wikimedia.org/wiki/File:Tarik_Biberovic_13_Fenerbah%C3%A7e_Basketbol_Euroleague_20260409_(4)_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/Tarik_Biberovic_13_Fenerbah%C3%A7e_Basketbol_Euroleague_20260409_%284%29_%28cropped%29.jpg/500px-Tarik_Biberovic_13_Fenerbah%C3%A7e_Basketbol_Euroleague_20260409_%284%29_%28cropped%29.jpg"
+  },
+  "player-1641854": {
+    "author": "Erik Drost",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q119949059",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Craig Porter Jr.",
+    "nba_id": 1641854,
+    "source": "https://commons.wikimedia.org/wiki/File:Craig_Porter_Jr._(53368474868)_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Craig_Porter_Jr._%2853368474868%29_%28cropped%29.jpg/500px-Craig_Porter_Jr._%2853368474868%29_%28cropped%29.jpg"
+  },
+  "player-1642258": {
+    "author": "Yoann210",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q109669843",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0",
+    "name": "Zaccharie Risacher",
+    "nba_id": 1642258,
+    "source": "https://commons.wikimedia.org/wiki/File:Zaccharie_Risacher_All_Star_Game_(cropped).jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Zaccharie_Risacher_All_Star_Game_%28cropped%29.jpg"
+  },
+  "player-1642263": {
+    "author": "Brady Saylor",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q116408003",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "Reed Sheppard",
+    "nba_id": 1642263,
+    "source": "https://commons.wikimedia.org/wiki/File:Reed_Sheppard_Kentucky_v._Kansas.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Reed_Sheppard_Kentucky_v._Kansas.jpg/500px-Reed_Sheppard_Kentucky_v._Kansas.jpg"
+  },
+  "player-1642269": {
+    "author": "Gamecock Central",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q124795308",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Devin Carter",
+    "nba_id": 1642269,
+    "source": "https://commons.wikimedia.org/wiki/File:Devin_Carter.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Devin_Carter.jpg/500px-Devin_Carter.jpg"
+  },
+  "player-1642274": {
+    "author": "TigerNet.com",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q124370526",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Yves Missi",
+    "nba_id": 1642274,
+    "source": "https://commons.wikimedia.org/wiki/File:Yves_Missi.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Yves_Missi.jpg/500px-Yves_Missi.jpg"
+  },
+  "player-1642281": {
+    "author": "2C2K Photography",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q124545788",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Jaylon Tyson",
+    "nba_id": 1642281,
+    "source": "https://commons.wikimedia.org/wiki/File:Texas_Tech_vs_Jackson_State_12-17-22_(71).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Texas_Tech_vs_Jackson_State_12-17-22_%2871%29.jpg/500px-Texas_Tech_vs_Jackson_State_12-17-22_%2871%29.jpg"
+  },
+  "player-1642350": {
+    "author": "Gamecock Central",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q123575811",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Trevon Brazile",
+    "nba_id": 1642350,
+    "source": "https://commons.wikimedia.org/wiki/File:Trevon_Brazile.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Trevon_Brazile.jpg/500px-Trevon_Brazile.jpg"
+  },
   "player-1642383": {
     "author": "Tom Hagerty",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -322,6 +1158,28 @@
     "name": "Walter Clayton Jr.",
     "source": "https://commons.wikimedia.org/wiki/File:Walter_Clayton_Jr_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Walter_Clayton_Jr_%28cropped%29.jpg/500px-Walter_Clayton_Jr_%28cropped%29.jpg"
+  },
+  "player-1642394": {
+    "author": "TigerNet.com",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q110255266",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Baba Miller",
+    "nba_id": 1642394,
+    "source": "https://commons.wikimedia.org/wiki/File:Baba_Miller_2024.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/Baba_Miller_2024.jpg/500px-Baba_Miller_2024.jpg"
+  },
+  "player-1642484": {
+    "author": "MrJacon000",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q100777931",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "RayJ Dennis",
+    "nba_id": 1642484,
+    "source": "https://commons.wikimedia.org/wiki/File:RayJ_Dennis,_Toledo_Rockets_MBB,_December_2022.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/RayJ_Dennis%2C_Toledo_Rockets_MBB%2C_December_2022.jpg/500px-RayJ_Dennis%2C_Toledo_Rockets_MBB%2C_December_2022.jpg"
   },
   "player-1642843": {
     "author": "Hameltion",
@@ -350,6 +1208,171 @@
     "source": "https://commons.wikimedia.org/wiki/File:VJ_BAHAMAS_OQT_VALENCIA.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/VJ_BAHAMAS_OQT_VALENCIA.jpg/500px-VJ_BAHAMAS_OQT_VALENCIA.jpg"
   },
+  "player-1642847": {
+    "author": "Goldenshoppingbag",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q131344354",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "name": "Jeremiah Fears",
+    "nba_id": 1642847,
+    "source": "https://commons.wikimedia.org/wiki/File:Jeremiah_Fears_at_Oklahoma.png",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Jeremiah_Fears_at_Oklahoma.png/500px-Jeremiah_Fears_at_Oklahoma.png"
+  },
+  "player-1642852": {
+    "author": "Maryland GovPics",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q124655262",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Derik Queen",
+    "nba_id": 1642852,
+    "source": "https://commons.wikimedia.org/wiki/File:Derik_Queen_(54424016534)_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Derik_Queen_%2854424016534%29_%28cropped%29.jpg/500px-Derik_Queen_%2854424016534%29_%28cropped%29.jpg"
+  },
+  "player-1642854": {
+    "author": "TarheelBornBred",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q123455591",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "name": "Asa Newell",
+    "nba_id": 1642854,
+    "source": "https://commons.wikimedia.org/wiki/File:Asa_Newell.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Asa_Newell.jpg/500px-Asa_Newell.jpg"
+  },
+  "player-1642855": {
+    "author": "Sandro Halank, Wikimedia Commons",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q122943752",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "Noa Essengue",
+    "nba_id": 1642855,
+    "source": "https://commons.wikimedia.org/wiki/File:2024-11-09_ALBA_Berlin_gegen_ratiopharm_Ulm_(Basketball-Bundesliga_2024-25)_by_Sandro_Halank%E2%80%93055.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/2024-11-09_ALBA_Berlin_gegen_ratiopharm_Ulm_%28Basketball-Bundesliga_2024-25%29_by_Sandro_Halank%E2%80%93055.jpg/500px-2024-11-09_ALBA_Berlin_gegen_ratiopharm_Ulm_%28Basketball-Bundesliga_2024-25%29_by_Sandro_Halank%E2%80%93055.jpg"
+  },
+  "player-1642865": {
+    "author": "TonyTheTiger",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q131991030",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "name": "Yaxel Lendeborg",
+    "nba_id": 1642865,
+    "source": "https://commons.wikimedia.org/wiki/File:20260211_Yaxel_Lendeborg_13.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/20260211_Yaxel_Lendeborg_13.jpg/500px-20260211_Yaxel_Lendeborg_13.jpg"
+  },
+  "player-1642873": {
+    "author": "TigerNet.com",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q106817872",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Amari Williams",
+    "nba_id": 1642873,
+    "source": "https://commons.wikimedia.org/wiki/File:Amari_Williams.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Amari_Williams.jpg/500px-Amari_Williams.jpg"
+  },
+  "player-1642878": {
+    "author": "Hameltion",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q112913786",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "name": "Tyrese Proctor",
+    "nba_id": 1642878,
+    "source": "https://commons.wikimedia.org/wiki/File:Duke_at_UNC,_Mar_2025,_Proctor.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Duke_at_UNC%2C_Mar_2025%2C_Proctor.jpg/500px-Duke_at_UNC%2C_Mar_2025%2C_Proctor.jpg"
+  },
+  "player-1642882": {
+    "author": "Maryland GovPics",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q133203727",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Julian Reese",
+    "nba_id": 1642882,
+    "source": "https://commons.wikimedia.org/wiki/File:Julian_Reese_(54424016534)_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Julian_Reese_%2854424016534%29_%28cropped%29.jpg/500px-Julian_Reese_%2854424016534%29_%28cropped%29.jpg"
+  },
+  "player-1642920": {
+    "author": "Rileypaulson",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q106818762",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "Kobe Sanders",
+    "nba_id": 1642920,
+    "source": "https://commons.wikimedia.org/wiki/File:Kobesandersoceanside_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Kobesandersoceanside_%28cropped%29.jpg/500px-Kobesandersoceanside_%28cropped%29.jpg"
+  },
+  "player-1642954": {
+    "author": "SneakinDeacon",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q133189753",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "Will Richard",
+    "nba_id": 1642954,
+    "source": "https://commons.wikimedia.org/wiki/File:Will_Richard.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Will_Richard.jpg/500px-Will_Richard.jpg"
+  },
+  "player-1643413": {
+    "author": "Maybemintz",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q137424776",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "Keaton Wagler",
+    "nba_id": 1643413,
+    "source": "https://commons.wikimedia.org/wiki/File:JonathanMintzKeatonWagler.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/JonathanMintzKeatonWagler.jpg/500px-JonathanMintzKeatonWagler.jpg"
+  },
+  "player-1643516": {
+    "author": "TonyTheTiger",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q126956900",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "name": "Morez Johnson Jr.",
+    "nba_id": 1643516,
+    "source": "https://commons.wikimedia.org/wiki/File:20260211_Morez_Johnson_Jr._05.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/20260211_Morez_Johnson_Jr._05.jpg/500px-20260211_Morez_Johnson_Jr._05.jpg"
+  },
+  "player-1643544": {
+    "author": "Kevindudes",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q133280048",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "name": "Zuby Ejiofor",
+    "nba_id": 1643544,
+    "source": "https://commons.wikimedia.org/wiki/File:Zuby_Ejiofor.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/d0/Zuby_Ejiofor.jpg"
+  },
+  "player-1643547": {
+    "author": "Deriman Arca",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q118630678",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "name": "Sergio de Larrea",
+    "nba_id": 1643547,
+    "source": "https://commons.wikimedia.org/wiki/File:Sergio_de_Larrea_con_la_selecci%C3%B3n_espa%C3%B1ola.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Sergio_de_Larrea_con_la_selecci%C3%B3n_espa%C3%B1ola.jpg/500px-Sergio_de_Larrea_con_la_selecci%C3%B3n_espa%C3%B1ola.jpg"
+  },
+  "player-1643591": {
+    "author": "edwarddallas",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q133567052",
+    "license": "Public domain",
+    "license_url": "https://commons.wikimedia.org/wiki/File:Tobe_Awaka.jpg",
+    "name": "Tobe Awaka",
+    "nba_id": 1643591,
+    "source": "https://commons.wikimedia.org/wiki/File:Tobe_Awaka.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Tobe_Awaka.jpg/500px-Tobe_Awaka.jpg"
+  },
   "player-201142": {
     "author": "Clément Bardot",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -359,6 +1382,39 @@
     "source": "https://commons.wikimedia.org/wiki/File:Kevin_Durant,_Paris_2024_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Kevin_Durant%2C_Paris_2024_%28cropped%29.jpg/500px-Kevin_Durant%2C_Paris_2024_%28cropped%29.jpg"
   },
+  "player-201572": {
+    "author": "User:Zafer",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q460131",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "Brook Lopez",
+    "nba_id": 201572,
+    "source": "https://commons.wikimedia.org/wiki/File:Brook_Lopez_20260826_(4)_(cropped).JPG",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Brook_Lopez_20260826_%284%29_%28cropped%29.JPG/500px-Brook_Lopez_20260826_%284%29_%28cropped%29.JPG"
+  },
+  "player-201599": {
+    "author": "Keith Allison from Owings Mills, USA",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q60478",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "DeAndre Jordan",
+    "nba_id": 201599,
+    "source": "https://commons.wikimedia.org/wiki/File:DeAndre_Jordan.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/DeAndre_Jordan.jpg/500px-DeAndre_Jordan.jpg"
+  },
+  "player-201935": {
+    "author": "Erik Drost",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q136678",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "James Harden",
+    "nba_id": 201935,
+    "source": "https://commons.wikimedia.org/wiki/File:Harden_dribbling_midcourt,_Cavaliers_vs_Nets_on_January_17,_2022_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Harden_dribbling_midcourt%2C_Cavaliers_vs_Nets_on_January_17%2C_2022_%28cropped%29.jpg/500px-Harden_dribbling_midcourt%2C_Cavaliers_vs_Nets_on_January_17%2C_2022_%28cropped%29.jpg"
+  },
   "player-201939": {
     "author": "Clément Bardot",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -367,6 +1423,28 @@
     "name": "Stephen Curry",
     "source": "https://commons.wikimedia.org/wiki/File:Stephen_Curry,_Olympic_Games_2024_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Stephen_Curry%2C_Olympic_Games_2024_%28cropped%29.jpg/500px-Stephen_Curry%2C_Olympic_Games_2024_%28cropped%29.jpg"
+  },
+  "player-201942": {
+    "author": "Erik Drost",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q456374",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "DeMar DeRozan",
+    "nba_id": 201942,
+    "source": "https://commons.wikimedia.org/wiki/File:DeMar_DeRozan_2022.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/DeMar_DeRozan_2022.jpg/500px-DeMar_DeRozan_2022.jpg"
+  },
+  "player-202331": {
+    "author": "All-Pro Reels",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q973121",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Paul George",
+    "nba_id": 202331,
+    "source": "https://commons.wikimedia.org/wiki/File:Pacers_Paul_George_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Pacers_Paul_George_%28cropped%29.jpg/500px-Pacers_Paul_George_%28cropped%29.jpg"
   },
   "player-202681": {
     "author": "Erik Drost",
@@ -404,6 +1482,17 @@
     "source": "https://commons.wikimedia.org/wiki/File:Anthony_Davis_pre-game_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Anthony_Davis_pre-game_%28cropped%29.jpg/500px-Anthony_Davis_pre-game_%28cropped%29.jpg"
   },
+  "player-203078": {
+    "author": "All-Pro Reels",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q897000",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Bradley Beal",
+    "nba_id": 203078,
+    "source": "https://commons.wikimedia.org/wiki/File:Bradley_Beal_2020.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Bradley_Beal_2020.jpg/500px-Bradley_Beal_2020.jpg"
+  },
   "player-203084": {
     "author": "Frenchieinportland",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -412,6 +1501,17 @@
     "name": "Harrison Barnes",
     "source": "https://commons.wikimedia.org/wiki/File:Harrison_Barnes_in_2019_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Harrison_Barnes_in_2019_%28cropped%29.jpg/500px-Harrison_Barnes_in_2019_%28cropped%29.jpg"
+  },
+  "player-203110": {
+    "author": "Chensiyuan",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q2614593",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "Draymond Green",
+    "nba_id": 203110,
+    "source": "https://commons.wikimedia.org/wiki/File:Draymond_Green_2019.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/96/Draymond_Green_2019.jpg"
   },
   "player-203468": {
     "author": "All-Pro Reels",
@@ -431,6 +1531,17 @@
     "source": "https://commons.wikimedia.org/wiki/File:Kentavious_Caldwell_Pope_(51874793366)_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Kentavious_Caldwell_Pope_%2851874793366%29_%28cropped%29.jpg/500px-Kentavious_Caldwell_Pope_%2851874793366%29_%28cropped%29.jpg"
   },
+  "player-203500": {
+    "author": "Keith Allison from Hanover, MD, USA",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q7614435",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Steven Adams",
+    "nba_id": 203500,
+    "source": "https://commons.wikimedia.org/wiki/File:Steven_Adams_(32049572304).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Steven_Adams_%2832049572304%29.jpg/500px-Steven_Adams_%2832049572304%29.jpg"
+  },
   "player-203507": {
     "author": "Erik Drost",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -439,6 +1550,28 @@
     "name": "Giannis Antetokounmpo",
     "source": "https://commons.wikimedia.org/wiki/File:Giannis_Antetokounmpo_(51915153421)_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Giannis_Antetokounmpo_%2851915153421%29_%28cropped%29.jpg/500px-Giannis_Antetokounmpo_%2851915153421%29_%28cropped%29.jpg"
+  },
+  "player-203932": {
+    "author": "Reggie Hildred",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q12058834",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "name": "Aaron Gordon",
+    "nba_id": 203932,
+    "source": "https://commons.wikimedia.org/wiki/File:Aaron_Gordon_2019_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Aaron_Gordon_2019_%28cropped%29.jpg/500px-Aaron_Gordon_2019_%28cropped%29.jpg"
+  },
+  "player-203935": {
+    "author": "Erik Drost",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q6758454",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Marcus Smart",
+    "nba_id": 203935,
+    "source": "https://commons.wikimedia.org/wiki/File:MarcusSmart2021_(cropped).jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/MarcusSmart2021_%28cropped%29.jpg/500px-MarcusSmart2021_%28cropped%29.jpg"
   },
   "player-203954": {
     "author": "Keith Allison",
@@ -449,6 +1582,17 @@
     "source": "https://commons.wikimedia.org/wiki/File:Joel_Embiid_crop.jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Joel_Embiid_crop.jpg/500px-Joel_Embiid_crop.jpg"
   },
+  "player-203991": {
+    "author": "Erik Drost",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q2979330",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "name": "Clint Capela",
+    "nba_id": 203991,
+    "source": "https://commons.wikimedia.org/wiki/File:Clint_Capela_2016.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Clint_Capela_2016.jpg/500px-Clint_Capela_2016.jpg"
+  },
   "player-203999": {
     "author": "All-Pro Reels",
     "changes": "Cropped, resized, and encoded as WebP",
@@ -457,6 +1601,17 @@
     "name": "Nikola Jokić",
     "source": "https://commons.wikimedia.org/wiki/File:Nikola_Jokic_free_throw_(cropped).jpg",
     "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Nikola_Jokic_free_throw_%28cropped%29.jpg/500px-Nikola_Jokic_free_throw_%28cropped%29.jpg"
+  },
+  "player-204001": {
+    "author": "All-Pro Reels",
+    "changes": "Contained without cropping and encoded as WebP",
+    "entity": "Q14834367",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "name": "Kristaps Porziņģis",
+    "nba_id": 204001,
+    "source": "https://commons.wikimedia.org/wiki/File:Kristaps_Porzi%C5%86%C4%A3is_2022.jpg",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Kristaps_Porzi%C5%86%C4%A3is_2022.jpg/500px-Kristaps_Porzi%C5%86%C4%A3is_2022.jpg"
   },
   "player-2544": {
     "author": "Erik Drost",

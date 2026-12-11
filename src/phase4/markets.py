@@ -442,6 +442,7 @@ class MarketCollector:
                 or any(not re.fullmatch(r"[a-z0-9]+", str(region)) for region in regions)):
             raise ValueError("Configure at least one valid The Odds API region")
         self.markets = tuple(dict.fromkeys(markets))
+        self.team_receiver = None
         self.regions = tuple(sorted(set(regions)))
         self.match_tolerance_minutes = self.config.get("match_tolerance_minutes", 45)
         if not isinstance(self.match_tolerance_minutes, (int, float)) or not 0 <= self.match_tolerance_minutes <= 120:
@@ -466,7 +467,16 @@ class MarketCollector:
                     and timestamp(old["retrieved_at"]) < timestamp(retrieved_at)):
                 rows.append(old | {"status": "removed", "published_at": None, "retrieved_at": retrieved_at,
                                    "decimal_odds": None, "american_odds": None})
-        return len(self.store.save_many(rows))
+        count = len(self.store.save_many(rows))
+        if self.team_receiver is not None:
+            count += self.team_receiver.save_event(event, game, retrieved_at)
+        return count
+
+    def attach_team_receiver(self, receiver):
+        from src.phase42.markets import TEAM_MARKETS
+
+        self.team_receiver = receiver
+        self.markets = tuple(dict.fromkeys([*self.markets, *TEAM_MARKETS]))
 
     def refresh(self, games, roster=(), cutoff=None, *, stop_before=None):
         """Return provider status by game and persist quotes without replacing prior observations."""

@@ -28,7 +28,7 @@ _BINARIES = {"double_double", "triple_double"}
 _BOX_RELATIONS = (
     ("pts", "fg3m", 3), ("pts", "fgm", 2), ("pts", "ftm", 1), ("fgm", "fg3m", 1),
     ("fga", "fgm", 1), ("fga", "fg3a", 1), ("fga", "fg3m", 1), ("fg3a", "fg3m", 1),
-    ("fta", "ftm", 1), ("double_double", "triple_double", 1),
+    ("fta", "ftm", 1), ("reb", "oreb", 1), ("reb", "dreb", 1), ("double_double", "triple_double", 1),
 )
 
 
@@ -252,6 +252,8 @@ class JointAnalysis:
 
     def _masks(self, leg):
         if leg not in self._cache:
+            if leg.stat not in self.sample:
+                raise ValueError(f"Statistical target is unavailable: {leg.stat}")
             self._cache[leg] = tuple(leg.masks(frame[leg.stat].to_numpy(dtype=float))
                                      for frame in (self.forecast.draws, self.sample))
         return self._cache[leg]

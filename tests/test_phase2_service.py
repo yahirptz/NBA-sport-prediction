@@ -8,7 +8,8 @@ import pandas as pd
 import pytest
 
 from src.phase1.pipeline import Pipeline
-from src.phase1.storage import ParquetStore, timestamp
+from src.phase1.quality import report as quality_report
+from src.phase1.storage import ParquetStore, latest_box, timestamp
 from src.phase1.validation import TEAM_IDS
 from src.phase2.backup import backup, restore
 from src.phase2.config import ServiceSettings
@@ -307,3 +308,111 @@ def test_morning_reconciliation_observes_a_final_after_retry_cap(tmp_path):
     assert nba.calls.count("box") == 1
     assert GAME in set(pipeline.store.view().read("box_versions").game_id)
     assert not ledger.predictions(GAME)
+
+
+def test_startup_recovers_new_finals_and_exhausted_games_after_pregame_forecast(tmp_path, monkeypatch):
+    clock = Clock()
+    settings = replace(ServiceSettings.load(root=tmp_path).with_mode("detailed"), environment="simulation",
+                       final_max_attempts=1)
+    nba, injury = FixtureNba(clock), FixtureInjuries(clock)
+    known_id, discovered_id = "0022600498", "0022600499"
+    past_tip = TIP - timedelta(days=2)
+    past_day = timestamp(past_tip).tz_convert(settings.phase1.timezone).date().isoformat()
+    nba.games.append(matchup(known_id, tip=past_tip) | {"game_date": past_day})
+    pipeline = Pipeline(settings.phase1, nba, injury, now=clock, bootstrap=fixture_history)
+    ledger = Ledger(tmp_path, now=clock, environment="simulation")
+    predictor = Predictor()
+    service = Service(settings, pipeline, ledger, predictor)
+    service.journal.anchor(clock() - timedelta(days=3), settings.phase1.timezone)
+    service.tick()
+    service.tick()
+    assert any(row["game_id"] == known_id and row["result"] == "failed"
+               for row in service.journal.records().values())
+
+    # The morning schedule predates two finals. A successful fallback can be reported as partial.
+    nba.games[-1]["status"] = "final"
+    nba.games.append(matchup(discovered_id, tip=past_tip, status="final") | {"game_date": past_day})
+    schedule = nba.schedule
+    nba.http.failures = []
+
+    def fallback(season):
+        nba.http.failures.append({"source": SOURCE, "message": "Official schedule unavailable"})
+        return schedule(season)
+
+    monkeypatch.setattr(nba, "schedule", fallback)
+    nba.calls.clear()
+    clock.at(-179)
+    service = Service(settings, pipeline, ledger, predictor)
+    service.start_recovery()
+    first = service.tick()
+    assert first["collection"]["schedule"] == "partial"
+    assert first["saved"] == 1
+    assert "box" not in nba.calls
+
+    assert service.tick()["collection"]["completed"] == "ok"
+    assert {known_id, discovered_id} <= set(pipeline.store.view().read("box_versions").game_id)
+    assert nba.calls.count("schedule") == 1
+    assert nba.calls.count("box") == 2
+    service.tick()
+    assert nba.calls.count("box") == 2
+
+
+def test_startup_recovers_known_final_while_schedule_refresh_is_unavailable(tmp_path, monkeypatch):
+    clock = Clock()
+    settings = replace(ServiceSettings.load(root=tmp_path), environment="simulation")
+    nba = FixtureNba(clock)
+    pipeline = Pipeline(settings.phase1, nba, FixtureInjuries(clock), now=clock, bootstrap=fixture_history)
+    ledger = Ledger(tmp_path, now=clock, environment="simulation")
+    past_tip = TIP - timedelta(days=2)
+    past_day = timestamp(past_tip).tz_convert(settings.phase1.timezone).date().isoformat()
+    past = matchup(tip=past_tip, status="final") | nba.stamp() | {"game_date": past_day}
+    pipeline.store.append({"games": pd.DataFrame([past])})
+
+    def unavailable(_season):
+        nba.calls.append("schedule")
+        raise OSError("Schedule sources are unavailable")
+
+    monkeypatch.setattr(nba, "schedule", unavailable)
+    service = Service(settings, pipeline, ledger, Predictor())
+    service.start_recovery()
+    assert service.tick()["collection"]["schedule"] == "failed"
+    assert service.tick()["collection"]["completed"] == "ok"
+    assert GAME in set(pipeline.store.view().read("box_versions").game_id)
+    assert nba.calls == ["schedule", "box"]
+
+
+def test_cup_final_uses_game_windows_and_settles_outside_regular_season_coverage(tmp_path):
+    clock = Clock()
+    settings = replace(ServiceSettings.load(root=tmp_path), environment="simulation")
+    nba = FixtureNba(clock)
+    cup_id = "0062600001"
+    nba.games[0] = matchup(cup_id) | {"game_type": "cup_final", "regular_season": False, "neutral_site": True}
+    pipeline = Pipeline(settings.phase1, nba, FixtureInjuries(clock), now=clock, bootstrap=fixture_history)
+    ledger = Ledger(tmp_path, now=clock, environment="simulation")
+    service = Service(settings, pipeline, ledger, Predictor())
+
+    service.tick()
+    (game,) = pipeline.store.view().read("games").to_dict("records")
+    assert game["game_type"] == "cup_final" and not game["regular_season"]
+    check = pipeline.store.view().read("schedule_checks").iloc[-1]
+    assert check["count"] == 1 and check["regular_count"] == 0
+
+    clock.at(-180)
+    assert service.tick()["saved"] == 1
+    clock.at(-5)
+    assert service.tick()["saved"] == 1
+    assert ledger.games(cup_id)[0]["official_snapshot_id"] is not None
+    assert len([row for row in ledger.predictions(cup_id, official_only=True) if row["kind"] == "model"]) == 42
+
+    clock.at(180)
+    nba.games[0]["status"] = "final"
+    assert service.tick()["evaluated"] > 0
+    view = pipeline.store.view()
+    for table in ("players", "teams"):
+        boxes = latest_box(view, table).loc[lambda rows: rows.game_id.eq(cup_id)]
+        assert not boxes.empty and boxes.game_type.eq("cup_final").all()
+        assert boxes.regular_season.eq(False).all() and boxes.neutral_site.eq(True).all()
+    coverage = quality_report(view, "2026-27", clock())
+    assert "2026-27" not in coverage["seasons"]
+    assert coverage["latest_completed_game"]["game_id"] == cup_id
+    assert coverage["missing_games"] == []

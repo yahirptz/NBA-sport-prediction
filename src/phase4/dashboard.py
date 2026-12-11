@@ -241,14 +241,14 @@ def _historical_context(player):
             _table([{"Input": _label(key), "Value": str(value)} for key, value in context.items() if value is not None])
 
 
-def _legs(key, sizes=(2, 3, 4)):
+def _legs(key, sizes=(2, 3, 4), *, statistics=SUPPORTED_TARGETS):
     count = st.selectbox("Number of legs", sizes, key=f"{key}_count")
     conditions = []
     for index in range(count):
         left, middle, right = st.columns([2, 1, 1])
         default = ("pts", "reb", "ast", "fg3m")[index]
-        stat = left.selectbox(f"Statistic for leg {index + 1}", SUPPORTED_TARGETS,
-                              index=SUPPORTED_TARGETS.index(default), format_func=LABELS.get, key=f"{key}_{index}_stat")
+        stat = left.selectbox(f"Statistic for leg {index + 1}", statistics,
+                              index=statistics.index(default), format_func=LABELS.get, key=f"{key}_{index}_stat")
         operator = middle.selectbox(f"Direction for leg {index + 1}", (">", "<", ">=", "<="),
                                     key=f"{key}_{index}_op")
         line = right.number_input(f"Threshold for leg {index + 1}", min_value=0., value=LINES.get(stat, 1.5),
@@ -311,8 +311,8 @@ def _analyzer(engine, zone, now):
     if player is None:
         return
     _historical_context(player)
-    legs = _legs("p4_combination", tuple(engine.settings.selection.leg_counts))
     analysis = replay_player(record, player["player_id"])
+    legs = _legs("p4_combination", tuple(engine.settings.selection.leg_counts), statistics=analysis.forecast.available_targets)
     try:
         result = analysis.evaluate(legs)
     except ValueError as error:
@@ -439,8 +439,9 @@ def _distribution(engine, zone):
         return
     _historical_context(player)
     stat_col, count_col = st.columns(2)
-    stat = stat_col.selectbox("Statistic", SUPPORTED_TARGETS, format_func=LABELS.get, key="p4_distribution_stat",
-                              index=SUPPORTED_TARGETS.index("pts"))
+    statistics = tuple(stat for stat in SUPPORTED_TARGETS if stat in player["donors"]["columns"])
+    stat = stat_col.selectbox("Statistic", statistics, format_func=LABELS.get, key="p4_distribution_stat",
+                              index=statistics.index("pts"))
     count = count_col.selectbox("Simulation sample count", SIMULATION_COUNTS,
                                 index=SIMULATION_COUNTS.index(record["simulations"]), key="p4_distribution_count")
     analysis = replay_player(record, player["player_id"], simulations=count)

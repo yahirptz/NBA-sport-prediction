@@ -6,7 +6,7 @@ from src.court.data import DashboardData
 from src.phase2.config import ServiceSettings
 
 PAGES = {
-    "overview": "Overview", "predictions": "Top Predictions", "combinations": "Single-Player Combinations",
+    "overview": "Overview", "predictions": "Top Predictions", "combinations": "Combination Analyzer",
     "games": "Today’s Games", "players": "Player Explorer", "teams": "Team Analysis", "injuries": "Injury Report",
     "history": "Prediction History", "performance": "Model Performance", "learning": "Learning Activity", "settings": "Settings",
 }
@@ -71,12 +71,15 @@ def render_app(service=None, *, now=None):
         else:
             render_injuries(data)
     elif route in {"predictions", "combinations"}:
-        from src.court.discovery import render_combinations, render_predictions
-
         if route == "predictions":
+            from src.court.discovery import render_predictions
+
             render_predictions(data, game_id=game)
         else:
-            render_combinations(data, player_id=player, game_id=game, legs=st.query_params.get("legs"))
+            from src.court.full_slate import render_analyzer
+
+            render_analyzer(data, token=st.query_params.get("slate"), player_id=player, game_id=game,
+                            legs=st.query_params.get("legs"))
     else:
         from src.court.pages import (
             render_games, render_history, render_learning, render_overview, render_performance, render_settings,

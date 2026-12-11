@@ -41,6 +41,7 @@ class Batch:
     game_count: int = 1
     priority: str = "normal"
     force: bool = False
+    deadline: datetime | None = None
     reused: set = field(default_factory=set)
     responses: set = field(default_factory=set)
 
@@ -73,11 +74,11 @@ class Collector:
         self.session.close()
 
     @contextmanager
-    def batch(self, game_count=1, priority="normal", force=False):
+    def batch(self, game_count=1, priority="normal", force=False, *, deadline=None):
         """Consolidate equivalent requests made while processing one queue batch."""
         if type(game_count) is not int or game_count < 1 or priority not in PRIORITIES:
             raise ValueError("Invalid batch size or request priority")
-        token = self._batch.set(Batch(game_count, priority, force))
+        token = self._batch.set(Batch(game_count, priority, force, deadline))
         try:
             yield self
         finally:
@@ -179,6 +180,22 @@ class Collector:
         response.served_from_cache = True
         return response
 
+    @classmethod
+    def read_cached(cls, root, url):
+        """Read a stored response without contacting a provider or updating the cache."""
+        raw = Path(root) / "raw"
+        cache_key = cls._cache_key(url, {})
+        try:
+            meta = json.loads((raw / "index" / f"{cache_key}.json").read_text(encoding="utf-8"))
+            digest = meta["sha256"]
+            if (meta["source"] != endpoint_url(url) or not isinstance(digest, str) or len(digest) != 64
+                    or any(char not in "0123456789abcdef" for char in digest)):
+                return None
+            response = cls._cached_response(meta, raw / "objects" / digest)
+            return response if sha256(response.content).hexdigest() == digest else None
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return None
+
     def get(self, url, headers=None, *, force=False, shared=None, estimated_credits=None, deadline=None,
             follow_redirects=True):
         """Use the managed cache and request budget to retrieve a response."""
@@ -188,13 +205,15 @@ class Collector:
 
     def _get(self, url, headers, *, force, shared, estimated_credits, deadline, follow_redirects):
         self._check_shutdown()
+        batch = self._batch.get() or Batch()
+        if batch.deadline is not None:
+            deadline = min(deadline, batch.deadline) if deadline is not None else batch.deadline
         self._seconds_before(deadline)
         hostname = urlsplit(url).hostname
         if not hostname:
             raise ValueError("HTTP source must include a hostname")
         public_url = endpoint_url(url)
         headers = {"User-Agent": USER_AGENT} | (headers or {})
-        batch = self._batch.get() or Batch()
         priority = batch.priority
         cache_key = self._cache_key(url, headers)
         index_path = self.root / "index" / f"{cache_key}.json"

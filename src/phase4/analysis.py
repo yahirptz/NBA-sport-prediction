@@ -76,7 +76,7 @@ class AnalysisStore:
 
 
 def _donors(forecast):
-    cols = [*SUPPORTED_TARGETS, "day", "available_at"]
+    cols = [*forecast.available_targets, "game_id", "day", "available_at"]
     draws = forecast.draws.reindex(columns=cols)
     return {"columns": cols, "data": json.loads(draws.to_json(
                 orient="values", date_format="iso", date_unit="ns", double_precision=15)),

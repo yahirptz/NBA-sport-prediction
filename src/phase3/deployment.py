@@ -16,6 +16,7 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score
 from threadpoolctl import threadpool_limits
 
+from src.phase1.pipeline import regular_history
 from src.phase1.storage import atomic_bytes, job_lock, timestamp, utc_now
 from src.phase2.ledger import _json
 
@@ -332,6 +333,13 @@ def _training_end(manifest):
     return end
 
 
+def _regular_pairs(rows):
+    if rows is None:
+        return None
+    frame = pd.DataFrame(rows)
+    return regular_history(frame) if "game_id" in frame else frame
+
+
 def _check_shadow(frame, manifest, champion_version, now, environment):
     required = {"created_at", "tipoff_at", "evaluated_at", "environment", "candidate_version"}
     if frame is None or len(frame) == 0:
@@ -515,7 +523,7 @@ class ModelStore:
         now = timestamp(self.now())
         end = min(_day(manifest["validation_end"]), now.date()) if manifest.get("validation_end") else now.date()
         start = _day(manifest["validation_start"]) if manifest.get("validation_start") else None
-        historical, reasons = _paired_evidence(paired_frame, task, _training_end(manifest), end, policy=policy,
+        historical, reasons = _paired_evidence(_regular_pairs(paired_frame), task, _training_end(manifest), end, policy=policy,
                                                min_rows=policy.min_rows, min_dates=policy.min_dates, starts=start)
         if active is not None and compared != active:
             reasons.append("The comparison does not use the currently deployed champion")
@@ -532,6 +540,7 @@ class ModelStore:
             self.load(version)
         except (ModelError, OSError) as error:
             reasons.append(f"Candidate failed artifact validation: {error}")
+        shadow_frame = _regular_pairs(shadow_frame)
         shadow_error = _check_shadow(shadow_frame, manifest, compared, now, self.environment)
         if shadow_error:
             shadow, shadow_reasons = {"n": 0, "dates": 0, "coverage": 0.}, [shadow_error]

@@ -12,7 +12,7 @@ import requests
 
 from src.phase1.__main__ import due_jobs, serve
 from src.phase1.config import JOBS, Settings
-from src.phase1.http import CollectionStopped, Collector, ProviderCooldown
+from src.phase1.http import CollectionDeadline, CollectionStopped, Collector, ProviderCooldown
 from src.phase1.storage import JobBusy, ParquetStore, job_lock
 
 
@@ -199,6 +199,19 @@ def test_http_retries_transient_failures_with_exponential_backoff(tmp_path):
     assert clock.delays == [1, 2]
     assert len(session.calls) == 3
     assert not collector.failures
+
+
+def test_http_batch_deadline_limits_retries_without_affecting_later_work(tmp_path):
+    clock = MockClock()
+    collector, session = _collector(tmp_path, clock, [(503, {}, b""), (200, {}, b"restored")])
+    url = "https://nba.example/fixture"
+    with collector.batch(deadline=clock.now() + timedelta(seconds=1)):
+        with pytest.raises(CollectionDeadline):
+            collector.get(url, deadline=clock.now() + timedelta(seconds=4))
+    assert [call[2] for call in session.calls] == [(0.5, 0.5)]
+    assert not clock.delays
+    assert collector.get(url).content == b"restored"
+    assert len(session.calls) == 2
 
 
 def test_http_long_provider_cooldown_is_reported_without_immediate_wait(tmp_path):

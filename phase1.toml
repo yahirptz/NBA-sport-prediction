@@ -101,6 +101,7 @@ huggingface = 3600
 "https://ak-static.cms.nba.com/" = 3600
 "https://api.the-odds-api.com/v4/sports/basketball_nba/events" = 900
 "https://api.the-odds-api.com/v4/sports/basketball_nba/events/" = 90
+"https://github.com/jsierrahoopshype/nba-data-archive/releases/download/" = 2592000
 
 [providers.nba_cdn]
 daily_requests = 150
@@ -126,6 +127,14 @@ credits_per_request = 0
 daily_requests = 30
 monthly_requests = 250
 credits_per_request = 0
+
+[providers.advanced_archive]
+# One explicit season backfill needs up to six requests including asset redirects.
+hosts = ["github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"]
+daily_requests = 12
+monthly_requests = 72
+credits_per_request = 0
+min_interval = 0.35
 
 [providers.the_odds_api]
 hosts = ["api.the-odds-api.com"]

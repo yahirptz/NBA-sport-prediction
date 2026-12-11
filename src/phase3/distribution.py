@@ -10,15 +10,17 @@ from src.evaluate import bootstrap
 from src.phase1.features import LEGACY_FINAL_HOUR
 from src.phase1.storage import timestamp
 from src.phase2.targets import DOUBLE_FIELDS, OPERATORS
+from src.phase3.dataset import regular_box_coordinates
 
 EASTERN = "America/New_York"
 BOX_COLUMNS = ("minutes", "pts", "reb", "ast", "fg3m", "stl", "blk", "tov",
                "fgm", "fga", "fg3a", "ftm", "fta")
+REBOUND_COMPONENTS = ("oreb", "dreb")
 COMBINATIONS = {
     "pts_reb": ("pts", "reb"), "pts_ast": ("pts", "ast"), "reb_ast": ("reb", "ast"),
     "pts_reb_ast": ("pts", "reb", "ast"), "stl_blk": ("stl", "blk"),
 }
-SUPPORTED_TARGETS = (*BOX_COLUMNS, *COMBINATIONS, "double_double", "triple_double")
+SUPPORTED_TARGETS = (*BOX_COLUMNS, *REBOUND_COMPONENTS, *COMBINATIONS, "double_double", "triple_double")
 CORRELATION_STATS = ("minutes", "pts", "reb", "ast", "fg3m", "stl", "blk", "tov")
 DEFAULT_EVENTS = {
     "pts20_reb5": (("pts", ">=", 20), ("reb", ">=", 5)),
@@ -43,7 +45,7 @@ def _local_day(cutoff):
 def history_from_view(view, cutoff):
     """Use only the most recent complete box revision known by this cutoff."""
     cutoff = timestamp(cutoff)
-    players, versions = view.read("players"), view.read("box_versions")
+    players, versions = regular_box_coordinates(view)
     if players.empty or versions.empty:
         return players
     available = versions.loc[versions.revision.eq("seed") | _stamp_series(versions.retrieved_at).le(cutoff)]
@@ -55,7 +57,7 @@ def _prepare(history):
     required = {"game_id", "game_date", "player_id", *BOX_COLUMNS}
     if missing := sorted(required - set(history.columns)):
         raise ValueError(f"Joint box score columns are unavailable: {', '.join(missing)}")
-    optional = ("home", "opponent_id", "opponent", "played", "observed_at", "completed_at", "published_at")
+    optional = (*REBOUND_COMPONENTS, "home", "opponent_id", "opponent", "played", "observed_at", "completed_at", "published_at")
     columns = ["game_id", "game_date", "player_id", *BOX_COLUMNS, *(col for col in optional if col in history)]
     data = history.loc[:, columns].copy()
     if "played" in data:
@@ -82,6 +84,12 @@ def _prepare(history):
         raise ValueError("Select exactly one verified box score revision before fitting a joint distribution")
     for name, fields in COMBINATIONS.items():
         data[name] = data[list(fields)].sum(axis=1)
+    if set(REBOUND_COMPONENTS) <= set(data):
+        rebounds = data[list(REBOUND_COMPONENTS)].apply(pd.to_numeric, errors="coerce")
+        known = np.isfinite(rebounds).all(axis=1) & rebounds.ge(0).all(axis=1) & rebounds.mod(1).eq(0).all(axis=1)
+        data[list(REBOUND_COMPONENTS)] = rebounds.where(known & rebounds.sum(axis=1).eq(data.reb), np.nan)
+    else:
+        data[list(REBOUND_COMPONENTS)] = np.nan
     counts = data[list(DOUBLE_FIELDS)].ge(10).sum(axis=1)
     data["double_double"], data["triple_double"] = counts.ge(2).astype("int8"), counts.ge(3).astype("int8")
     return data
@@ -124,8 +132,13 @@ class JointForecast:
                 "effective_sample_size": self.effective_sample_size,
                 "method": "weighted_observed_box_scores", "conditional_on_participation": True}
 
+    @property
+    def available_targets(self):
+        return tuple(name for name in SUPPORTED_TARGETS if name in self.draws and
+                     (name not in REBOUND_COMPONENTS or self.draws[name].notna().all()))
+
     def _array(self, statistic):
-        if statistic not in SUPPORTED_TARGETS:
+        if statistic not in self.available_targets:
             raise ValueError(f"Statistical target is unavailable: {statistic}")
         return self.draws[statistic].to_numpy(dtype=float)
 
@@ -148,7 +161,7 @@ class JointForecast:
         if not 0 < interval < 1:
             raise ValueError("Interval mass must be strictly between zero and one")
         if stat is None:
-            return {name: self.summary(name, interval=interval) for name in SUPPORTED_TARGETS}
+            return {name: self.summary(name, interval=interval) for name in self.available_targets}
         values = self._array(stat)
         order = values.argsort(kind="stable")
         mass = self.weights[order].cumsum()
@@ -182,7 +195,7 @@ class JointForecast:
         if isinstance(n, bool) or not isinstance(n, Integral) or not 1 <= n <= 100_000:
             raise ValueError("Choose between 1 and 100,000 simulations")
         sampled = np.random.default_rng(seed).choice(len(self.draws), size=n, p=self.weights)
-        return self.draws.iloc[sampled][list(SUPPORTED_TARGETS)].reset_index(drop=True)
+        return self.draws.iloc[sampled][list(self.available_targets)].reset_index(drop=True)
 
 
 class OutcomeDistribution:

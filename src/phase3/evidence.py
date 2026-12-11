@@ -25,11 +25,12 @@ def parse_slot(value):
     raise ValueError(f"Invalid target slot {value!r}")
 
 
-def prospective_examples(ledger):
+def prospective_examples(ledger, *, exclude_games=()):
     """Keep probabilities, forecast times and regression projections on one matched appearance."""
-    rows = [row for row in ledger.evaluations(official_only=True) if row["evaluation_status"] == "evaluated"]
     games = {}
-    for row in rows:
+    for row in ledger.evaluations(official_only=True):
+        if row["evaluation_status"] != "evaluated" or row["game_id"] in exclude_games:
+            continue
         key = row["game_id"], row["player_id"]
         if key not in games:
             games[key] = {"row": row, "classifications": defaultdict(list)}

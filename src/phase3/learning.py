@@ -11,10 +11,12 @@ import numpy as np
 import pandas as pd
 from threadpoolctl import threadpool_limits
 
+from src.phase1.pipeline import regular_history
 from src.phase1.storage import ParquetStore, atomic_bytes, job_lock, latest, timestamp, utc_now
 from src.phase2.evaluation import training_rows
 from src.phase2.ledger import Ledger
-from src.phase3.dataset import FEATURE_SCHEMA, build_dataset, select_features
+from src.phase2.targets import SPECIALIZED_CLASSIFICATION_THRESHOLDS
+from src.phase3.dataset import FEATURE_SCHEMA, build_dataset, nonregular_game_ids, select_features
 from src.phase3.deployment import DriftPolicy, ModelStore, PromotionPolicy
 from src.phase3.evidence import BINARY_BASELINE, RECENT_BASELINE, parse_slot, production_series, prospective_examples, shadow_pairs
 from src.phase3.jobs import TrainingJournal, phase3_root, read_json, write_json
@@ -27,7 +29,7 @@ def readiness(view, journal, settings, as_of):
     """Count complete final revisions newer than the last actual training watermark."""
     as_of = timestamp(as_of)
     versions = view.read("box_versions")
-    games = latest(view.read("games"), ["game_id"])
+    games = regular_history(latest(view.read("games"), ["game_id"]))
     previous = journal.last_trained()
     if versions.empty or games.empty:
         return dict(ready=False, reason="No verified final box scores", games=0, new_games=0, new_appearances=0,
@@ -74,6 +76,8 @@ def _comparator(store, key, task, target, threshold, directory):
         return recent, RECENT_BASELINE
     if target in {"double_double", "triple_double"} and threshold == 1:
         return lambda frame: frame[f"ewm_{target}_10"].to_numpy(dtype=float), BINARY_BASELINE
+    if SPECIALIZED_CLASSIFICATION_THRESHOLDS.get(target) == threshold:
+        return lambda frame: frame[f"hit_{target}_10"].to_numpy(dtype=float), BINARY_BASELINE
     academic = _reference_bundles(Path(directory)).get(target)
     original_thresholds = {"pts": 20, "reb": 5, "ast": 3}
     if academic is None or original_thresholds.get(target) != threshold:
@@ -236,7 +240,8 @@ def run_training(service_settings, settings, slot, *, now=utc_now, force=False, 
             ledger = Ledger(root, now=now, environment=service_settings.environment)
             proof = readiness(view, journal, settings, start)
             policy = _promotion_policy(settings, seconds)
-            examples = list(prospective_examples(ledger))
+            excluded = nonregular_game_ids(view)
+            examples = list(prospective_examples(ledger, exclude_games=excluded))
             reviews = _review_existing(store, examples, policy)
             drift = monitor(store, examples, settings, start)
             if (not proof["ready"] and not force and cadence == "nightly") or not proof["games"]:
@@ -253,9 +258,20 @@ def run_training(service_settings, settings, slot, *, now=utc_now, force=False, 
                 config_context = {"selection_from": selection.isoformat(), "calibration_dates": settings.calibration_dates}
             with threadpool_limits(limits=settings.threads):
                 options = {"feature_cache": store.root / "dataset-cache"} if factory is build_dataset else {}
-                dataset = factory(view, start, prospective=training_rows(ledger, start), **options)
+                captures = [row for row in training_rows(ledger, start) if row["game_id"] not in excluded]
+                dataset = factory(view, start, prospective=captures, **options)
                 dataset_path = _dataset_manifest(store.root, dataset, view, slot)
                 candidates, rejected = [], []
+                team_candidate = None
+                if requests is None and factory is build_dataset and deadline - wall() >= 5:
+                    from src.phase42.config import IntelligenceSettings
+                    from src.phase42.models import train_team_candidate
+
+                    try:
+                        if IntelligenceSettings.load(service_settings.intelligence_config).enabled:
+                            team_candidate = train_team_candidate(view, start, store.root / "team-candidates")
+                    except (ValueError, OSError) as error:
+                        team_candidate = {"status": "unavailable", "reason": str(error)}
                 tasks = _target_slate(cadence, settings, requests)
                 hypotheses = recurring_experiments(root) if cadence != "nightly" and requests is None else {}
                 families = {row["algorithm"]: row for row in model_registry()}
@@ -306,6 +322,7 @@ def run_training(service_settings, settings, slot, *, now=utc_now, force=False, 
             status = "completed" if candidates else "failed"
             return journal.record(slot, status, **(proof | {"reason": None if candidates else "No candidate fit and validated"}),
                                   dataset_version=dataset.version, dataset_manifest=dataset_path, candidates=candidates,
+                                  team_candidate=team_candidate,
                                   rejected=rejected, reviews=reviews, drift=drift,
                                   hypotheses=list(hypotheses.values()), benchmark=str(research) if research else None,
                                   training_elapsed=seconds - max(0, deadline - wall()))

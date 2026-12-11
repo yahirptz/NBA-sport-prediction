@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from hashlib import sha256
 from io import BytesIO
 import json
 
@@ -12,10 +13,13 @@ from src.phase1.sources import (
     SCHEDULE_URL,
     TEAM_CODES,
     NbaSource,
+    cached_cup_finals,
+    parse_archive_schedule,
     parse_official_boxscore,
     parse_official_schedule,
     validate_lineups,
 )
+from src.phase1.validation import game_type_for_id, validate_game
 
 SEASON = "2026-27"
 NOW = datetime(2026, 12, 3, 20, tzinfo=timezone.utc)
@@ -126,6 +130,89 @@ def test_official_schedule_filters_nonregular_and_normalizes_status():
     assert games[0]["venue_timezone"] == "America/New_York"
     assert games[0]["completed_at"] is None
     assert games[3]["home_score"] is None
+
+
+@pytest.mark.parametrize("provider", ("official", "archive"))
+def test_cached_cup_final_preserves_source_and_competition(tmp_path, provider):
+    cup_id = "0062600001"
+    if provider == "official":
+        url = SCHEDULE_URL
+        records = [official_game(), official_game(gameId=cup_id, gameStatus=1, gameStatusText="8:00 pm ET")]
+        schedule = {"leagueSchedule": {"seasonYear": SEASON, "leagueId": "00",
+                                       "gameDates": [{"gameDate": "12/02/2026", "games": records}]}}
+        regular_only = parse_official_schedule(schedule, SEASON, META)
+    else:
+        url = archive_url("schedule")
+        regular = regular_schedule_rows()
+        cup = regular[0] | {"game_id": cup_id, "game_type": "cup_final", "status": "scheduled", "status_text": "8:00 pm ET"}
+        schedule = pd.DataFrame([*regular, cup])
+        regular_only = parse_archive_schedule(schedule, SEASON, META)
+    http = MockHttp({url: schedule})
+    response = http.get(url)
+    digest = sha256(response.content).hexdigest()
+    raw = tmp_path / "raw"
+    raw.joinpath("objects").mkdir(parents=True)
+    raw.joinpath("index").mkdir()
+    body = raw / "objects" / digest
+    body.write_bytes(response.content)
+    index = raw / "index" / f"{sha256(url.encode()).hexdigest()}.json"
+    index.write_text(json.dumps(dict(source=url, response_url=url, sha256=digest, retrieved_at=NOW.isoformat())), encoding="utf-8")
+
+    assert [game["game_id"] for game in regular_only] == [GAME_ID]
+    source = NbaSource(http, now=lambda: NOW, prefer_official=provider == "official")
+    assert {game["game_id"] for game in source.schedule(SEASON)} == {GAME_ID, cup_id}
+    (cup,) = cached_cup_finals(tmp_path, SEASON)
+    assert cup["game_id"] == cup_id
+    assert cup["game_type"] == "cup_final" and cup["regular_season"] is False
+    assert (cup["home_team_id"], cup["away_team_id"]) == (HOME, AWAY)
+    assert (cup["tipoff_at"], cup["status"], cup["source"]) == ("2026-12-03T01:00:00+00:00", "scheduled", url)
+
+    body.write_bytes(b"invalid cache content")
+    assert cached_cup_finals(tmp_path, SEASON) == []
+
+
+@pytest.mark.parametrize("provider", ("official", "archive"))
+def test_source_schedule_accepts_only_two_nba_franchises_in_supported_competitions(provider):
+    phases = {"0012600001": "preseason", GAME_ID: "regular_season", "0042600001": "playoffs",
+              "0052600001": "play_in", "0062600001": "cup_final"}
+    if provider == "official":
+        url = SCHEDULE_URL
+        records = [official_game(gameId=gid) for gid in (*phases, "0032600001")]
+        records.append(official_game(gameId="0012600002", awayTeam={"teamId": 50015, "score": 2}))
+        schedule = {"leagueSchedule": {"seasonYear": SEASON, "leagueId": "00",
+                                       "gameDates": [{"gameDate": "12/02/2026", "games": records}]}}
+    else:
+        url = archive_url("schedule")
+        sample = regular_schedule_rows()[0]
+        records = [sample | {"game_id": gid, "game_type": phase} for gid, phase in phases.items()]
+        records += [sample | {"game_id": "0032600001", "game_type": "all_star"},
+                    sample | {"game_id": "0012600002", "game_type": "preseason", "away_team_id": "50015"}]
+        schedule = pd.DataFrame(records)
+
+    source = NbaSource(MockHttp({url: schedule}), now=lambda: NOW, prefer_official=provider == "official")
+    results = source.schedule(SEASON)
+    assert {game["game_id"]: game["game_type"] for game in results} == phases
+    for game in results:
+        validate_game(game)
+        assert game["regular_season"] == (game["game_id"] == GAME_ID)
+    cup = next(game for game in results if game["game_type"] == "cup_final")
+    with pytest.raises(ValueError, match="Game type conflicts"):
+        validate_game(cup | {"regular_season": True})
+    assert game_type_for_id("0032600001", SEASON) is None
+    assert game_type_for_id(cup["game_id"], "2025-26") is None
+
+
+@pytest.mark.parametrize(("game_id", "game_type"), (("0012600001", "preseason"), ("0042600001", "playoffs"),
+                                                     ("0052600001", "play_in"), ("0062600001", "cup_final")))
+def test_archive_box_score_retains_game_phase(game_id, game_type):
+    cached = archive_response()
+    for dataset in ("player_game_logs", "team_game_logs", "player_game_status"):
+        cached[archive_url(dataset)]["game_id"] = game_id
+    game = {"game_id": game_id, "season": SEASON, "home_team_id": HOME, "away_team_id": AWAY, "status": "final"}
+    source = NbaSource(MockHttp(cached), now=lambda: NOW, prefer_official=False)
+    players, teams = source.box_score(game)
+    assert len(players) == 4 and len(teams) == 2
+    assert all(row["game_type"] == game_type and row["regular_season"] is False for row in [*players, *teams])
 
 
 def test_live_box_accepts_final_only_records_dnp_and_actual_starters():
