@@ -79,7 +79,7 @@
 .cp-chip.warn { color: var(--cp-amber); border-color: #725630; background: #37291e; }
 .cp-chip.experiment { color: #c5c0ff; background: #2b2951; border-color: #545184; }
 .cp-headshot, .cp-logo { display: inline-block; box-sizing: border-box; width: 48px; height: 48px; border-radius: 9px; object-fit: cover; flex: 0 0 auto; }
-.cp-headshot { background: #243655; border: 1px solid #3c4f70; }
+.cp-headshot { object-fit: contain; object-position: center; background: #202e48; border: 1px solid #3c4f70; }
 .cp-logo { width: 33px; height: 33px; object-fit: contain; padding: 3px; background: #e8edf6; border-radius: 7px; }
 .cp-team .cp-logo { width: 37px; height: 37px; }
 .cp-placeholder { display: inline-grid; place-items: center; font-size: .73rem; font-weight: 785; color: #c7d7f6; background: #263955; text-align: center; }

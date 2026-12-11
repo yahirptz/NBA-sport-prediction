@@ -27,7 +27,8 @@ class Target:
 STATS = {
     "pts": ("pts",), "reb": ("reb",), "ast": ("ast",), "fg3m": ("fg3m",),
     "stl": ("stl",), "blk": ("blk",), "tov": ("tov",), "minutes": ("minutes",),
-    "fga": ("fga",), "fta": ("fta",), "stl_blk": ("stl", "blk"),
+    "fgm": ("fgm",), "fga": ("fga",), "fg3a": ("fg3a",), "ftm": ("ftm",), "fta": ("fta",),
+    "ft_pct": ("ftm", "fta"), "oreb": ("oreb",), "dreb": ("dreb",), "stl_blk": ("stl", "blk"),
     "pts_reb": ("pts", "reb"), "pts_ast": ("pts", "ast"), "reb_ast": ("reb", "ast"),
     "pts_reb_ast": ("pts", "reb", "ast"), "double_double": DOUBLE_FIELDS, "triple_double": DOUBLE_FIELDS,
 }
@@ -35,6 +36,7 @@ DEFAULT_THRESHOLDS = ACADEMIC_TARGETS | {
     "fg3m": 2, "stl": 1, "blk": 1, "tov": 2, "minutes": 25, "fga": 12, "fta": 4, "stl_blk": 2,
     "pts_reb": 25, "pts_ast": 23, "reb_ast": 8, "pts_reb_ast": 28, "double_double": 1, "triple_double": 1,
 }
+SPECIALIZED_CLASSIFICATION_THRESHOLDS = {"ftm": 4, "fta": 5}
 
 
 def target_registry(overrides=None):
@@ -72,6 +74,8 @@ def target_value(statistic, player):
         if hits >= required:
             return 1
         return 0 if hits + len(values) - len(known) < required else None
+    if statistic == "ft_pct":
+        return values[0] / values[1] if len(known) == 2 and 0 <= values[0] <= values[1] and values[1] > 0 else None
     return sum(known) if len(known) == len(values) else None
 
 

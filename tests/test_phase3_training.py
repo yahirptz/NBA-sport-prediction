@@ -1,12 +1,16 @@
 """Tests for chronological candidate estimation and its point-in-time input contract."""
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pytest
 
 from src.phase3.dataset import (FEATURE_SCHEMA, TrainingDataset, build_dataset, build_features, forecast_features,
-                                prepare_history, published_history, select_features)
+                                nonregular_game_ids, prepare_history, published_history, select_features)
+from src.phase3.distribution import history_from_view
+from src.phase3.evidence import prospective_examples
+from src.phase3.learning import readiness
 from src.phase3.training import (TrainingConfig, TrainingUnavailable, chronological_split, fit_candidate,
                                  model_registry, oof_minutes, predict_bundle, probability_metrics, projection,
                                  reference_regression, walk_forward)
@@ -40,7 +44,7 @@ def test_strict_prior_date_and_workload_windows_exclude_same_day():
 
 def test_model_feature_context_requires_timestamp_vetted_roles():
     history = pd.DataFrame([player("g1", "2026-11-01")])
-    game = dict(game_id="g2", tipoff_at="2026-11-03T01:00:00Z", season="2026-27",
+    game = dict(game_id="0062600001", tipoff_at="2026-11-03T01:00:00Z", season="2026-27", regular_season=False,
                 home_team="AAA", away_team="BBB")
     roster = [dict(player_id=1, availability="missing", context_features={"lineup_status": "actual",
                                                                         "expected_starter": True})]
@@ -86,6 +90,34 @@ def test_current_labels_use_verified_outcomes_and_cutoff(tmp_path):
     assert after.latest_games == 2 and after.prospective_games == 1
     assert row["actual_pts"] == 26 and row["last_pts"] == 17 and row["injury_uncertain"] == 1
     assert "g3" not in set(after.frame.game_id)
+
+
+def test_nonregular_boxes_and_evaluations_do_not_enter_model_evidence():
+    regular = player("0022600001", "2026-12-10", points=17, revision="regular", played=True,
+                     retrieved_at="2026-12-11T05:00:00Z")
+    cup = player("0062600001", "2026-12-11", points=35, revision="cup", played=True,
+                 retrieved_at="2026-12-12T05:00:00Z")
+    versions = pd.DataFrame([{key: row[key] for key in ("game_id", "revision", "retrieved_at")}
+                             for row in (regular, cup)])
+    schedule = pd.DataFrame([dict(game_id=regular["game_id"], status="final", regular_season=True,
+                                  tipoff_at="2026-12-11T01:00:00Z", retrieved_at=regular["retrieved_at"]),
+                             dict(game_id=cup["game_id"], status="final", regular_season=False,
+                                  tipoff_at="2026-12-12T01:00:00Z", retrieved_at=cup["retrieved_at"])])
+    view = View({"players": pd.DataFrame([regular, cup]), "box_versions": versions, "games": schedule})
+    cutoff = "2026-12-12T12:00:00Z"
+    assert published_history(view, cutoff).game_id.tolist() == [regular["game_id"]]
+    assert history_from_view(view, cutoff).game_id.tolist() == [regular["game_id"]]
+    assert build_dataset(view, cutoff).frame.game_id.tolist() == [regular["game_id"]]
+    journal = SimpleNamespace(last_trained=lambda: {"latest_observed": regular["retrieved_at"]})
+    settings = SimpleNamespace(minimum_new_games=1, minimum_new_appearances=1)
+    check = readiness(view, journal, settings, cutoff)
+    assert (check["ready"], check["games"], check["new_games"], check["new_appearances"]) == (False, 1, 0, 0)
+    evaluations = [dict(game_id=row["game_id"], player_id=1, evaluation_status="evaluated",
+                       kind="model", target="pts", threshold=20) for row in (regular, cup)]
+    ledger = SimpleNamespace(evaluations=lambda *, official_only: evaluations)
+    assert len(prospective_examples(ledger)) == 2
+    examples = prospective_examples(ledger, exclude_games=nonregular_game_ids(view))
+    assert [item["row"]["game_id"] for item in examples] == [regular["game_id"]]
 
 
 def fixture_dataset():

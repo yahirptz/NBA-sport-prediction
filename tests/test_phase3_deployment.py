@@ -99,6 +99,22 @@ def test_classifier_cannot_promote_before_prospective_evidence(registered):
     assert len(store.decisions(SLOT)) == 2
 
 
+def test_nonregular_games_cannot_satisfy_promotion_sample_requirements(registered):
+    version = model(registered)["version"]
+    ids = np.repeat([f"002260{number:04d}" for number in range(6)], 4)
+    validation = historical().assign(game_id=ids)
+    validation.loc[:3, "game_id"] = "0062600001"
+    prospective = shadow(registered, version).assign(game_id=ids)
+    prospective.loc[:3, "game_id"] = "0062600001"
+    prospective.loc[4:7, "game_id"] = "0042600001"
+
+    decision = registered.evaluate_candidate(version, validation, POLICY, prospective)
+
+    assert decision["historical"]["n"] == 20
+    assert decision["shadow"]["n"] == 16
+    assert not decision["qualified"]
+
+
 @pytest.mark.parametrize("problem", ("old_date", "invalid_probability", "poor_coverage", "poor_model"))
 def test_historical_gate_rejects_bad_evidence(registered, problem):
     item = model(registered)

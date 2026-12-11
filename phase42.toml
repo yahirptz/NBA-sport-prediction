@@ -1,0 +1,19 @@
+[intelligence]
+enabled = true
+samples = 5000
+seed = 2026
+max_slate_games = 15
+max_candidates = 24
+max_evaluations = 180
+max_saved_combinations = 12
+min_player_games = 12
+min_joint_probability = 0.12
+max_joint_probability = 0.80
+# The official play-by-play transport was refused in local probes.
+auto_collect_advanced = false
+collect_team_markets = false
+advanced_games_per_cycle = 2
+
+[player_lines]
+ftm = [0.5, 1.5, 2.5, 3.5, 4.5, 5.5]
+fta = [1.5, 3.5, 5.5]

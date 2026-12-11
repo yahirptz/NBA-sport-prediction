@@ -67,6 +67,7 @@ def serve_foreground(service, shutdown):
         write_json(root / SERVICE_FILE, metadata)
         LOG.info("Game-aware service started")
         try:
+            service.start_recovery()
             while not shutdown.is_set():
                 if read_json(root / STOP_FILE).get("run_id") == run_id:
                     shutdown.set()
@@ -193,7 +194,26 @@ def main(argv=None):
                 LOG.warning("Phase 4 market configuration is unavailable. Local analytics will continue: %s", error)
     except (OSError, ValueError) as error:
         LOG.warning("Phase 4 configuration is unavailable. Earlier forecasts will continue: %s", error)
-    service = Service(settings, pipeline, ledger, predictor, report_writer=report, learning=learner, props=props)
+    intelligence = None
+    try:
+        from src.phase42.config import IntelligenceSettings
+        from src.phase42.service import IntelligenceEngine
+
+        intelligence_settings = IntelligenceSettings.load(settings.intelligence_config)
+        if intelligence_settings.enabled:
+            advanced = None
+            if intelligence_settings.auto_collect_advanced:
+                from src.phase42.advanced import AdvancedCollector
+
+                advanced = AdvancedCollector(collector, pipeline.store, now=pipeline.now)
+            intelligence = IntelligenceEngine(root, intelligence_settings, environment=settings.environment,
+                                              now=pipeline.now, advanced=advanced)
+            if intelligence_settings.collect_team_markets and props is not None and props.market_collector is not None:
+                props.market_collector.attach_team_receiver(intelligence.odds)
+    except (OSError, ValueError) as error:
+        LOG.warning("Phase 4.2 configuration is unavailable. Earlier forecasts will continue: %s", error)
+    service = Service(settings, pipeline, ledger, predictor, report_writer=report, learning=learner, props=props,
+                      intelligence=intelligence)
     try:
         if options.command == "serve":
             serve_foreground(service, shutdown)
@@ -210,6 +230,8 @@ def main(argv=None):
             result = {"evaluated": service.evaluate()}
             if props is not None:
                 result["prop_evaluated"] = service.last_prop_evaluated
+            if intelligence is not None:
+                result["slate_evaluated"] = service.last_slate_evaluated
         else:
             with job_lock(root):
                 result = report(ledger, pipeline.store.view(), pipeline.now())

@@ -12,9 +12,10 @@ import requests
 
 from src.phase1.bootstrap import EASTERN, seed
 from src.phase1.config import season_for
+from src.phase1.http import CollectionDeadline
 from src.phase1.sources import NbaSource
 from src.phase1.storage import JobBusy, ParquetStore, job_lock, latest, latest_box, timestamp, utc_now
-from src.phase1.validation import derived_stats, player_id, team_id, validate_box, validate_game, validate_times
+from src.phase1.validation import GAME_TYPES_BY_PREFIX, derived_stats, player_id, team_id, validate_box, validate_game, validate_times
 
 LOG = logging.getLogger(__name__)
 SOURCE_ERRORS = (requests.RequestException, OSError, ValueError, KeyError, TypeError, RuntimeError)
@@ -40,6 +41,23 @@ def fingerprint(records, ignore=()):
 
 def _keys(frame, key):
     return set(frame[key].dropna()) if not frame.empty else set()
+
+
+def regular_history(frame):
+    """Exclude nonregular NBA games from existing regular-season model evidence."""
+    if frame.empty:
+        return frame
+    nonregular = frame.game_id.astype("string").str.zfill(10).str.fullmatch(r"00[13456][0-9]{7}", na=False)
+    if "regular_season" in frame:
+        nonregular |= frame.regular_season.eq(False).fillna(False)
+    if "game_type" in frame:
+        nonregular |= frame.game_type.notna() & frame.game_type.ne("regular_season")
+    return frame.loc[~nonregular]
+
+
+def _game_phase(game_id):
+    game_type = GAME_TYPES_BY_PREFIX[game_id[:3]]
+    return {"game_type": game_type, "regular_season": game_type == "regular_season"}
 
 
 def current_rosters(frame):
@@ -73,6 +91,11 @@ class Pipeline:
         self.pregame_scope = None
         self.prefer_scoreboard = False
         self.enrich_archived_finals = True
+        self.startup_recovery = False
+        self.startup_deadline = None
+        self.startup_recovery_interrupted = False
+        self.startup_missing_games = set()
+        self.startup_recovered_games = set()
 
     @property
     def season(self):
@@ -96,6 +119,7 @@ class Pipeline:
             raise ValueError("Schedule is empty or contains duplicate IDs")
         changed = []
         invalid = 0
+        regular_count = 0
         for row in incoming:
             try:
                 validate_game(row)
@@ -105,6 +129,8 @@ class Pipeline:
                 self._issue(row.get("source", "schedule"), error, kind="validation", game_id=row.get("game_id"))
                 invalid += 1
                 continue
+            row = row | _game_phase(row["game_id"])
+            regular_count += row["regular_season"]
             previous = existing.get(row["game_id"])
             if previous and previous["status"] == "final" and row["status"] != "final":
                 self._issue(row["source"], "Ignored a schedule downgrade from verified final",
@@ -115,7 +141,7 @@ class Pipeline:
         if invalid == len(incoming):
             raise ValueError("No valid schedule records")
         self._append(games=changed, schedule_checks=[dict(
-            season=season, count=len(incoming) - invalid, invalid=invalid,
+            season=season, count=len(incoming) - invalid, regular_count=regular_count, invalid=invalid,
             retrieved_at=max(row["retrieved_at"] for row in incoming), checked_at=self.now().isoformat(),
             source=incoming[0]["source"])])
         LOG.info("%s schedule: %s records, %s changes", season, len(incoming), len(changed))
@@ -127,7 +153,7 @@ class Pipeline:
 
     def _ingest(self, games):
         if not games:
-            return
+            return set()
         view = self.store.view()
         versions = {row["game_id"]: row for row in rows(latest(view.read("box_versions"), ["game_id"]))}
         wanted = {game["game_id"] for game in games}
@@ -135,23 +161,31 @@ class Pipeline:
         previous_players = defaultdict(list)
         if not player_frame.empty:
             for row in rows(player_frame.loc[player_frame.game_id.isin(wanted)]):
-                if row["revision"] == versions[row["game_id"]]["revision"]:
+                version = versions.get(row["game_id"])
+                if version and row["revision"] == version["revision"]:
                     previous_players[row["game_id"]].append(row)
         tables = defaultdict(list)
         for game in games:
             if self.stop():
                 break
+            if self.startup_deadline is not None and timestamp(self.now()) >= self.startup_deadline:
+                self.startup_recovery_interrupted = True
+                break
             gid = game["game_id"]
             observed = self.now().isoformat()
             try:
                 if isinstance(self.nba, NbaSource):
-                    players, teams = self.nba.box_score(game, enrich_archived=self.enrich_archived_finals or gid in versions)
+                    enrich = self.enrich_archived_finals or (gid in versions and gid not in self.startup_missing_games)
+                    players, teams = self.nba.box_score(game, enrich_archived=enrich)
                 else:
                     players, teams = self.nba.box_score(game)
                 observed = self.now().isoformat()
                 players = [derived_stats(row) for row in players]
                 teams = [derived_stats(row) for row in teams]
                 validate_box(game, players, teams)
+            except CollectionDeadline:
+                self.startup_recovery_interrupted = True
+                break
             except SOURCE_ERRORS as error:
                 kind = "validation" if isinstance(error, (ValueError, TypeError, KeyError)) else "source"
                 self._issue("final box score", error, kind=kind, game_id=gid)
@@ -163,14 +197,14 @@ class Pipeline:
             digest = fingerprint([*players, *teams], PROVENANCE)
             previous = versions.get(gid)
             tables["box_checks"].append(dict(game_id=gid, success=True, attempted_at=observed, message=None))
-            if previous and digest == previous.get("digest"):
+            if previous and digest == previous.get("digest") and gid not in self.startup_missing_games:
                 continue
             revision = fingerprint([dict(game_id=gid, observed_at=observed, digest=digest,
                                          parent=previous["revision"] if previous else None)])
             match_context = {key: game.get(key) for key in (
                 "game_date", "season", "tipoff_at", "completed_at", "venue_name", "venue_latitude",
-                "venue_longitude", "venue_timezone", "game_minutes", "overtime_periods",
-            ) if game.get(key) is not None}
+                "venue_longitude", "venue_timezone", "game_minutes", "overtime_periods", "neutral_site",
+            ) if game.get(key) is not None} | _game_phase(gid)
             for name, group in (("players", players), ("teams", teams)):
                 tables[name].extend(match_context | row | {"revision": revision, "observed_at": observed}
                                     for row in group)
@@ -187,6 +221,7 @@ class Pipeline:
         self._append(**tables)
         if tables["box_versions"]:
             LOG.info("Stored %s new or revised final box scores", len(tables["box_versions"]))
+        return {row["game_id"] for row in tables["box_versions"]}
 
     def _candidates(self, *, historical):
         view = self.store.view()
@@ -195,7 +230,8 @@ class Pipeline:
             return []
         candidates = games.loc[games.status.eq("final") & (games.season.ne(self.season) if historical else
                                                           games.season.eq(self.season))]
-        if self.collection_scope is not None and not historical:
+        startup = self.startup_recovery and not historical
+        if self.collection_scope is not None and not historical and not startup:
             candidates = candidates.loc[candidates.game_id.isin(self.collection_scope | self.correction_scope)]
         if candidates.empty:
             return []
@@ -207,6 +243,13 @@ class Pipeline:
                              .team_id.nunique().loc[lambda counts: counts.eq(2)].index)
                          if not stored_players.empty else set())
         previous = team_groups & player_groups
+        if startup and previous:
+            versions = latest(view.read("box_versions"), ["game_id"])
+            previous &= set(candidates.game_id) & _keys(versions, "game_id")
+            if "player_count" in versions:
+                recorded_counts = versions.loc[versions.game_id.isin(previous)].set_index("game_id").player_count.dropna()
+                player_counts = stored_players.loc[stored_players.game_id.isin(previous)].groupby("game_id").player_id.nunique()
+                previous -= set(recorded_counts.loc[recorded_counts.ne(player_counts.reindex(recorded_counts.index))].index)
         checks = {row["game_id"]: row for row in rows(latest(view.read("box_checks"), ["game_id"]))}
         now = timestamp(self.now())
         day = now.tz_convert(EASTERN).date()
@@ -219,16 +262,20 @@ class Pipeline:
                 continue
             gid, recent = game["game_id"], game_date >= day - timedelta(days=self.settings.correction_days)
             missing = gid not in previous
+            if startup and missing:
+                self.startup_missing_games.add(gid)
             if self.collection_scope is not None and not historical:
                 allowed = self.collection_scope if missing else self.correction_scope
-                if gid not in allowed:
+                if gid not in allowed and not (startup and missing):
                     continue
             if not missing and (historical or (self.collection_scope is None and not recent)):
                 continue
             check = checks.get(gid)
             cooldown = timedelta(hours=self.settings.correction_hours) if check and check["success"] else timedelta(minutes=30)
-            if (historical or self.collection_scope is None or not missing) and check and now - timestamp(check["attempted_at"]) < cooldown:
-                continue
+            startup_retry = startup and check and not check["success"] and gid not in (self.collection_scope or ())
+            if check and (historical or self.collection_scope is None or not missing or startup_retry):
+                if now - timestamp(check["attempted_at"]) < cooldown:
+                    continue
             selected.append((not missing, -game_date.toordinal(), gid, game))
         return [entry[-1] for entry in sorted(selected)[:self.settings.max_games_per_run]]
 
@@ -240,7 +287,9 @@ class Pipeline:
                 self.schedule()
         except SOURCE_ERRORS as error:
             self._issue("current schedule", error)
-        self._ingest(self._candidates(historical=False))
+        recovered = self._ingest(self._candidates(historical=False))
+        self.startup_recovered_games = self.startup_missing_games & recovered
+        self.startup_missing_games -= self.startup_recovered_games
 
     def _refresh_completed_statuses(self):
         if self.current_schedule_checked or not self.collection_scope:
@@ -263,7 +312,7 @@ class Pipeline:
             except (ValueError, TypeError, KeyError) as error:
                 self._issue("NBA daily scoreboard", error, kind="validation", game_id=game.get("game_id"))
                 continue
-            observed.append(game)
+            observed.append(game | _game_phase(game["game_id"]))
         self._append(games=observed)
         if len(observed) < len(open_games):
             self.schedule()  # A delayed or previous-day game may be absent from today's scoreboard.
@@ -278,8 +327,10 @@ class Pipeline:
                 return
             season = f"{year}-{(year + 1) % 100:02d}"
             row = checks.get(season)
-            if row and row["count"] == 1230 and not row["invalid"] and now - timestamp(row["retrieved_at"]) < timedelta(days=30):
-                continue
+            if row and not row["invalid"] and now - timestamp(row["retrieved_at"]) < timedelta(days=30):
+                regular_count = row.get("regular_count")
+                if (row["count"] if regular_count is None else regular_count) == 1230:
+                    continue
             try:
                 self._schedule(season)
             except SOURCE_ERRORS as error:
@@ -463,8 +514,8 @@ class Pipeline:
             return
         previous = {row["game_id"]: row["inputs"] for row in rows(latest(view.read("feature_runs"), ["game_id"]))}
         injuries, lineups = view.read("injuries"), view.read("lineups")
-        players = pd.concat([view.read("players"), view.read("player_removals")], ignore_index=True)
-        teams = pd.concat([view.read("teams"), view.read("team_enrichment")], ignore_index=True)
+        players = regular_history(pd.concat([view.read("players"), view.read("player_removals")], ignore_index=True))
+        teams = regular_history(pd.concat([view.read("teams"), view.read("team_enrichment")], ignore_index=True))
         team_versions = _version_keys(teams, "team_id")
         player_versions = _version_keys(players, "player_id")
         queries, builds = [], []
@@ -524,7 +575,7 @@ class Pipeline:
 
     def run(self, jobs, *, enrich_seasons=(), already_locked=False, collection_scope=None,
             correction_scope=(), injury_window=None, publish_quality=True, pregame_scope=None,
-            prefer_scoreboard=False, enrich_archived_finals=True):
+            prefer_scoreboard=False, enrich_archived_finals=True, startup_recovery=False, startup_deadline=None):
         from src.phase1.quality import write_report
 
         with (nullcontext() if already_locked else job_lock(self.settings.root)):
@@ -534,6 +585,11 @@ class Pipeline:
             self.pregame_scope = None if pregame_scope is None else set(pregame_scope)
             self.prefer_scoreboard = prefer_scoreboard
             self.enrich_archived_finals = enrich_archived_finals
+            self.startup_recovery = startup_recovery
+            self.startup_deadline = startup_deadline
+            self.startup_recovery_interrupted = False
+            self.startup_missing_games = set()
+            self.startup_recovered_games = set()
             if isinstance(self.store, ParquetStore):
                 self.store.recover()
             if self.store.view().read("games").empty:

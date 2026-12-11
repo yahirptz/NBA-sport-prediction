@@ -27,7 +27,7 @@ from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 from threadpoolctl import threadpool_limits
 
 from src.phase1.storage import utc_now
-from src.phase3.dataset import (ADVANCED, BASELINE_STATS, CONTEXT_FEATURES, FEATURE_COLUMNS, FEATURE_SCHEMA,
+from src.phase3.dataset import (ADVANCED, BASELINE_STATS, CONTEXT_FEATURES, FEATURE_COLUMNS, FEATURE_SCHEMA, HIT_TARGETS,
                                 TrainingDataset, select_features)
 from src.preprocess import TARGETS
 from src.upcoming import load_options
@@ -41,6 +41,7 @@ OPTIONAL = {
     "catboost": ("CatBoostClassifier", "CatBoostRegressor"),
 }
 EPSILON = 1e-6
+BOUNDED_REGRESSION = {"double_double", "triple_double", "ft_pct"}
 
 
 class TrainingUnavailable(ValueError):
@@ -278,7 +279,7 @@ def predict_bundle(bundle, frame, *, raw=False):
         features["projected_minutes"] = _score_prediction(
             minute_model, features.loc[:, bundle["minutes_columns"]], "regression")
     score = _score_prediction(bundle["estimator"], features, bundle["task"])
-    if bundle["task"] == "regression" and bundle.get("target") in {"double_double", "triple_double"}:
+    if bundle["task"] == "regression" and bundle.get("target") in BOUNDED_REGRESSION:
         score = np.minimum(1., score)
     if bundle["task"] == "classification" and not raw:
         score = _calibrated(bundle.get("calibrator"), bundle.get("calibration", "raw"), score)
@@ -296,7 +297,7 @@ def projection(bundle, frame):
     if residuals is None:
         return {"expected": expected, "lower": None, "median": None, "upper": None}
     lower, median, upper = (np.maximum(expected + residuals[name], 0.) for name in ("lower", "median", "upper"))
-    if bundle.get("target") in {"double_double", "triple_double"}:
+    if bundle.get("target") in BOUNDED_REGRESSION:
         lower, median, upper = (np.minimum(1., values) for values in (lower, median, upper))
     return dict(expected=expected, lower=lower, median=median, upper=upper)
 
@@ -428,7 +429,7 @@ def _baseline(frame, outcome, target, task, threshold, fit):
     if task == "classification":
         prevalence = float(outcome.iloc[fit].mean())
         values["majority"] = np.full(len(frame), prevalence)
-        if TARGETS.get(target) == threshold:
+        if HIT_TARGETS.get(target) == threshold:
             hits = frame.get(f"hit_{target}_10")
             if hits is not None:
                 values["recent_hit_rate"] = hits.fillna(prevalence).to_numpy()
@@ -444,7 +445,7 @@ def _baseline(frame, outcome, target, task, threshold, fit):
 
 
 def _regression_clip(values, target):
-    return np.minimum(1., values) if target in {"double_double", "triple_double"} else values
+    return np.minimum(1., values) if target in BOUNDED_REGRESSION else values
 
 
 def _prepare_minutes(frame, matrix, fit, config):

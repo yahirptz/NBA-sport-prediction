@@ -12,7 +12,7 @@ ADVANCED = ("usage_pct", "off_rating", "def_rating", "net_rating", "ast_pct", "r
 
 
 def report(view, current_season, now, horizon_hours=30):
-    from src.phase1.pipeline import current_rosters, rows
+    from src.phase1.pipeline import current_rosters, regular_history, rows
 
     games = latest(view.read("games"), ["game_id"])
     players, teams = latest_box(view, "players"), latest_box(view, "teams")
@@ -92,13 +92,16 @@ def report(view, current_season, now, horizon_hours=30):
     checks = latest(view.read("schedule_checks"), ["season"])
     checked = set(checks.season) if not checks.empty else set()
     if not games.empty:
-        for season, subset in games.groupby("season"):
+        regular = regular_history(games)
+        regular_players = regular_history(played)
+        player_counts_by_season = regular_players.season.value_counts() if not regular_players.empty else {}
+        for season, subset in regular.groupby("season"):
             finals_for_season = subset.loc[subset.status.eq("final")]
             count = int(finals_for_season.game_id.isin(present).sum())
             season_rows[season] = dict(
                 schedule_records=len(subset), reconciled=season in checked,
                 final_games=len(finals_for_season), stored_games=count, missing_games=len(finals_for_season) - count,
-                player_records=int(played.season.eq(season).sum()) if not played.empty else 0,
+                player_records=int(player_counts_by_season.get(season, 0)),
                 expected_regular_season_games=1230,
             )
     warnings = []
@@ -125,7 +128,7 @@ def report(view, current_season, now, horizon_hours=30):
         upcoming_games=len(future), upcoming_within_feature_horizon=len(soon),
         games_stored=len(present), player_game_records=len(played), all_player_rows=len(players),
         team_game_records=len(teams), unique_players=int(played.player_id.nunique()) if not played.empty else 0,
-        missing_games=rows(missing.reindex(columns=["game_id", "season", "game_date", "home_team", "away_team"])),
+        missing_games=rows(missing.reindex(columns=["game_id", "season", "game_date", "home_team", "away_team", "game_type"])),
         incomplete_games=incomplete, status_counts=status_counts, seasons=season_rows,
         duplicate_records=dict(
             player_games=int(players.duplicated(["game_id", "player_id"]).sum()) if not players.empty else 0,

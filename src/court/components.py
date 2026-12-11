@@ -14,6 +14,7 @@ ROLE = {"champion": "Validated champion", "frozen_reference": "Frozen · histori
         "empirical_research": "Experimental · empirical", "reference": "Model reference", "unverified": "Validation unavailable"}
 AVAIL = {"confirmed_available": "Available", "confirmed_unavailable": "Out", "missing": "Availability unknown",
          "uncertain": "Uncertain", "not_listed_on_current_team_report": "Current report · unlisted"}
+GAME_PHASES = {"preseason": "Preseason", "cup_final": "NBA Cup Championship", "play_in": "Play-In", "playoffs": "Playoffs"}
 
 
 def style():
@@ -100,22 +101,30 @@ def _team(settings, game, side):
             f'{score_text}</div>')
 
 
-def game_cards(games, records, settings, zone, injury_counts=None):
+def game_cards(games, records, settings, zone, injury_counts=None, forecasts=None):
     items = []
     for game in games:
         gid, status = game["game_id"], game["status"]
         record = records.get(gid, {})
         analyzed = sum(row.get("state") == "analyzed" for row in record.get("players", []))
         parts = [f"{analyzed} analyzed" if record else "Awaiting analysis"]
+        if phase := GAME_PHASES.get(game.get("game_type")):
+            parts.insert(0, phase)
         injuries = (injury_counts or {}).get(gid)
         if injuries is not None:
             parts.append(f"{injuries} listed injuries" if injuries else "No listed injuries")
         else:
             parts.append("Injury report unavailable")
+        score = (forecasts or {}).get(gid)
+        if score:
+            line = f'{game["away_team"]} {pct(score["away_win"])} · {game["home_team"]} {pct(score["home_win"])}'
+            forecast = f'<p class="cp-note">Experimental win estimates · {escape(line)}</p>'
+        else:
+            forecast = ""
         tag = chip(label(status), "warn" if status in {"postponed", "canceled"} else "good" if status == "in_progress" else "")
         items.append(f'<article class="cp-card"><div class="cp-card-top">{tag}'
                      f'<span class="cp-meta">{escape(time_label(game.get("tipoff_at"), zone))}</span></div>'
-                     f'{_team(settings, game, "away")}{_team(settings, game, "home")}<hr>'
+                     f'{_team(settings, game, "away")}{_team(settings, game, "home")}{forecast}<hr>'
                      f'<p class="cp-note">{escape(" · ".join(parts))}</p><div class="cp-card-footer">'
                      f'{link_to("View matchup", "games", action=True, game=gid)}</div></article>')
     if items:

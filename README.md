@@ -2,7 +2,7 @@
 
 **CS 565 Data Mining · Western Kentucky University**
 
-This project estimates three separate probabilities for a participating NBA player in a regular-season game. The thresholds are **20+ points**, **5+ rebounds**, and **3+ assists**. The experiments ask which algorithms, pregame inputs, and lookback windows perform best, how the models compare with historical baselines, and when their forecasts are unreliable.
+The core research estimates three separate probabilities for a participating NBA player in a regular-season game. The thresholds are **20+ points**, **5+ rebounds**, and **3+ assists**. The experiments ask which algorithms, pregame inputs, and lookback windows perform best, how the models compare with historical baselines, and when their forecasts are unreliable.
 
 The [2025–26 holdout metrics](results/tables/test_results.csv), [2026–27 external validation snapshot](results/tables/external_validation_2026-27.csv), and [research figures](results/figures/) are available in the project.
 
@@ -18,18 +18,37 @@ python -m pip install -r requirements.txt
 
 On Windows PowerShell, create the environment with `py -3.14 -m venv .venv`, activate it with `.\.venv\Scripts\Activate.ps1`, then run the same pip command. If activation is unavailable, run `.\.venv\Scripts\python.exe` in place of `python` and launch the dashboard with `python -m streamlit run app.py` using the same interpreter. The project uses repository-relative paths. The academic dependencies were previously resolved for Windows x64 CPython 3.14. Phase 1 was executed on macOS. Windows runtime execution has yet to be verified.
 
-## CourtPredict dashboard and Economy mode
+## Start CourtPredict
 
-From the project directory, start the worker and the Streamlit dashboard in separate terminals.
+Run one command from the project directory to start the unified worker and open the dashboard at `http://127.0.0.1:8501`.
 
 ```bash
-.venv/bin/python -m src.phase4 serve
-.venv/bin/python -m src.phase4 dashboard
+.venv/bin/python -m src.phase42 start
 ```
 
-If an earlier worker is already running, use `.venv/bin/python -m src.phase4 stop` and check `.venv/bin/python -m src.phase4 status` before starting the upgraded worker. The homepage loads today's saved matchups, automatic statistical predictions and single-player combinations. Player, game and threshold changes reuse local data. **Settings** contains API budgets, the mode selector, asset credits and the original research archive.
+If you are upgrading from an already running worker, run `.venv/bin/python -m src.phase42 stop` and wait for `status` to show that it stopped before running `start`. The launcher reuses an active worker. Closing the launcher with Ctrl+C stops the dashboard and any worker the launcher started. To keep the worker running independently, start it with `serve` in its own terminal and open the interface with `dashboard`.
 
-Economy mode is the default. The service refreshes availability near 180 and 15 minutes before tipoff, saves its final forecast locally around five minutes before tipoff, and starts shared result checks around three hours after tipoff. Balanced and Detailed schedules are configurable in [phase1.toml](phase1.toml). The mode selector writes a local preference consumed by the worker. Authorized odds data has its own configuration and remains disabled by default. Statistical prices can be entered hypothetically in the combination builder. Player photos and team wordmarks come from the attributed local cache, with initials or abbreviations for missing media. [Dashboard configuration](court.toml) · [Phase 4.1 report](docs/phase41-report.md)
+The **Overview** shows today's cached matchups and forecasts. Open **Combination Analyzer** to discover or build two- to four-leg player and team scenarios using saved inputs. **Paper history** tracks each condition against verified final results. Profiles show the available shot zones, recorded defender matchups, and verified five-player units. The dashboard reads local data. **Settings** shows provider usage, the current mode, asset credits and the original research archive.
+
+CourtPredict forecasts games between NBA franchises in the preseason, regular season, NBA Cup championship, Play-In and playoffs. Matchup pages identify forecasts that apply regular-season-validated models to other phases.
+
+Economy is the default. The worker refreshes availability near 180 and 15 minutes before tipoff, saves its final forecast locally around five minutes before tipoff, and starts shared result checks around three hours after tipoff. Optional advanced polling and market odds are disabled by default. Advanced history can be imported explicitly. All Phase 4.2 joint and team probabilities currently have research status. [Scheduler and provider limits](phase1.toml) · [Slate settings](phase42.toml) · [Phase 4.2 implementation and verification](docs/phase42-report.md)
+
+```bash
+.venv/bin/python -m src.phase42 status
+.venv/bin/python -m src.phase42 usage
+.venv/bin/python -m src.phase42 slate --refresh
+.venv/bin/python -m src.phase42 advanced-status
+.venv/bin/python -m src.phase42 backfill 2025-26
+.venv/bin/python -m src.phase42 lineups
+.venv/bin/python -m src.phase42 paper --mode shadow
+.venv/bin/python -m src.phase42 paper --mode individual
+.venv/bin/python -m src.phase42 evaluate
+.venv/bin/python -m src.phase42 simulate
+.venv/bin/python -m src.phase42 test
+```
+
+`slate --refresh` uses cached evidence to make an upcoming preview. The running worker alone records scheduled final-window forecasts. `backfill` uses the public archive with a per-game validation check. Use `--kind shots`, `--kind events`, or `--kind matchups` and `--limit-games` to bound an import. `lineups` rebuilds derived stints locally. `simulate` uses an isolated store and two controlled game clocks. To refresh licensed player portraits explicitly, run `.venv/bin/python -m src.court.media discover --limit 100`. [Advanced evidence and archive schema](docs/phase42-advanced-data.md)
 
 ## Phase 4 player props and paper testing
 

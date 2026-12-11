@@ -235,6 +235,9 @@ def _freshness(player, game_freshness, policy, minutes_cv):
     missing = set(player.get("missing_inputs") or ())
     context = player.get("context_features", player.get("context", {}))
     cautions = [message for code, message in STALE_WARNINGS.items() if code in warnings]
+    scope = game_freshness.get("model_validation_scope")
+    if scope == "regular_season" and game_freshness.get("game_type") != scope:
+        cautions.insert(0, "This forecast uses models validated on regular-season games.")
     reasons = [code for code in ("stale_roster", "stale_player_history") if code in warnings]
     quality = 1.
     if game_freshness.get("schedule_is_stale"):

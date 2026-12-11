@@ -10,7 +10,9 @@ import pandas as pd
 from src.feature_engineering import ROLL, feature_names
 from src.nba_data import CENTRAL
 from src.phase1.features import EASTERN, LEGACY_FINAL_HOUR
+from src.phase1.pipeline import regular_history
 from src.phase1.storage import atomic_bytes, latest, timestamp
+from src.phase2.targets import SPECIALIZED_CLASSIFICATION_THRESHOLDS
 from src.preprocess import PROCESSED, STATS, TARGETS
 
 FEATURE_SCHEMA = "performance-1"
@@ -22,10 +24,12 @@ COMBINED = {
     "pts_reb": ("pts", "reb"), "pts_ast": ("pts", "ast"), "reb_ast": ("reb", "ast"),
     "pts_reb_ast": ("pts", "reb", "ast"), "stl_blk": ("stl", "blk"),
 }
-LABELS = (*STATS, *COMBINED, "double_double", "triple_double")
+LABELS = (*STATS, *COMBINED, "double_double", "triple_double", "ft_pct")
+HIT_TARGETS = TARGETS | SPECIALIZED_CLASSIFICATION_THRESHOLDS
 ROLL_STATS = tuple(dict.fromkeys((*ROLL, "fg3m", "stl", "blk", *ADVANCED)))
 BASELINE_STATS = (
     "pts", "reb", "ast", "minutes", "fg3m", "stl", "blk", "tov", "fga", "fta",
+    "oreb", "dreb", "fg3a", "fgm", "ftm", "ft_pct",
     *COMBINED, "double_double", "triple_double",
 )
 CONTEXT_FEATURES = ("injury_available", "injury_uncertain", "injury_unavailable", "expected_starter",
@@ -40,7 +44,7 @@ PLAYER_FEATURES = (
     "games_prior", *(f"last_{stat}" for stat in BASELINE_STATS), *(f"season_{stat}" for stat in BASELINE_STATS),
     *(f"prev_season_{stat}" for stat in BASELINE_STATS), *(f"ewm_{stat}_10" for stat in BASELINE_STATS),
     *(f"std_{stat}_{window}" for stat in TARGETS for window in WINDOWS),
-    *(f"hit_{stat}_{window}" for stat in TARGETS for window in WINDOWS),
+    *(f"hit_{stat}_{window}" for stat in HIT_TARGETS for window in WINDOWS),
 )
 FEATURE_COLUMNS = ("home", "opponent", *PLAYER_FEATURES, *LOOKBACK_FEATURES, *MATCHUP_FEATURES,
                    *WORKLOAD_FEATURES, *CONTEXT_FEATURES,
@@ -80,6 +84,7 @@ def _labels(history):
     for name, required in (("double_double", 2), ("triple_double", 3)):
         values[name] = np.where(count.ge(required), 1.0, np.where(count + missing < required, 0.0, np.nan))
     values["fg_pct"] = values.fgm / values.fga.where(values.fga.gt(0))
+    values["ft_pct"] = values.ftm / values.fta.where(values.fta.gt(0) & values.ftm.ge(0) & values.ftm.le(values.fta))
     return values
 
 
@@ -123,7 +128,7 @@ def _states(history):
     base["prior_team_games"] = data.groupby(stint, sort=False).cumcount() + 1
     base["_minutes_total"] = data.minutes.fillna(0).groupby(pid, sort=False).cumsum()
     hits = pd.DataFrame({field: data[field].ge(line).astype(float).where(data[field].notna())
-                         for field, line in TARGETS.items()})
+                         for field, line in HIT_TARGETS.items()})
     pieces = [base, total.add_prefix("last_"), season_values.add_prefix("season_"),
               decay.add_prefix("ewm_").add_suffix("_10")]
     for window in WINDOWS:
@@ -268,6 +273,24 @@ def _seed(history):
     return history.loc[history.revision.eq("seed")].copy()
 
 
+def nonregular_game_ids(view):
+    """Recognize competition metadata on the latest schedule revision."""
+    try:
+        schedule = view.read("games")
+    except KeyError:
+        return set()  # Standalone box history may not have a schedule table.
+    games = latest(schedule, ["game_id"])
+    return set(games.game_id) - set(regular_history(games).game_id) if not games.empty else set()
+
+
+def regular_box_coordinates(view):
+    """Select regular-season boxes and matching revisions for existing models."""
+    excluded = nonregular_game_ids(view)
+    coordinates = tuple(regular_history(view.read(table)) for table in ("players", "box_versions"))
+    return tuple(frame.loc[~frame.game_id.isin(excluded)] if excluded and not frame.empty else frame
+                 for frame in coordinates)
+
+
 def published_history(view, cutoff, *, coordinates=None):
     """Resolve complete box revisions observable at the cutoff.
 
@@ -275,7 +298,7 @@ def published_history(view, cutoff, *, coordinates=None):
     the following day. Later archive enrichments keep their true observation dates.
     """
     cutoff = timestamp(cutoff)
-    rows, versions = (view.read("players"), view.read("box_versions")) if coordinates is None else coordinates
+    rows, versions = regular_box_coordinates(view) if coordinates is None else coordinates
     if rows.empty:
         return rows
     if versions.empty or "revision" not in rows:
@@ -369,7 +392,7 @@ def _current_rows(view, players, versions, known, seed, captures, cutoff, recent
                             ("availability", "context_features", "feature_schema", "features")}
                 if row["_capture"] else None,
             } for row in requested]
-            key = sha256(signature + json.dumps([FEATURE_SCHEMA, as_of.isoformat(), questions],
+            key = sha256(signature + json.dumps([FEATURE_SCHEMA, FEATURE_COLUMNS, as_of.isoformat(), questions],
                                                  sort_keys=True, default=str).encode()).hexdigest()
             cached = Path(feature_cache) / f"{key}.parquet"
         if cached is not None and cached.is_file():
@@ -403,11 +426,10 @@ def build_dataset(view, cutoff, *, prospective=None, include_historical=True, hi
                   recent_days=None, feature_cache=None, include_operational=True):
     """Merge verified postgame labels with reconstructed or captured pregame rows."""
     cutoff = timestamp(cutoff)
-    players = view.read("players") if include_operational else pd.DataFrame()
-    versions = view.read("box_versions") if include_operational else pd.DataFrame()
+    players, versions = regular_box_coordinates(view) if include_operational else (pd.DataFrame(), pd.DataFrame())
     if players.empty:
         path = Path(historical_paths or PROCESSED)
-        players = pd.read_parquet(path) if path.is_file() else pd.DataFrame()
+        players = regular_history(pd.read_parquet(path)) if path.is_file() else pd.DataFrame()
     if players.empty:
         return TrainingDataset(pd.DataFrame(), sha256(b"empty").hexdigest(), cutoff=cutoff.isoformat())
     known = published_history(view, cutoff, coordinates=(players, versions))

@@ -358,8 +358,8 @@ def render_players(data, *, player_id=None, game_id=None, statistic=None, thresh
     season_games = career.loc[career.season.eq(season)] if "season" in career else career.iloc[:0]
     observed = season_games if period == windows[-1] else career.tail(int(period.split()[-1]))
     _threshold_snapshot(data, record, player, stat, observed, selected, line, direction)
-    form, match, availability, logs = st.tabs(("Recent form", "Matchup", "Injury impact", "Game logs"),
-                                             key=f"cp_profile_details_{selected}", on_change="rerun")
+    form, match, availability, logs, shooting = st.tabs(("Recent form", "Matchup", "Injury impact", "Game logs", "Court map"),
+                                                       key=f"cp_profile_details_{selected}", on_change="rerun")
     if form.open:
         with form:
             _player_chart(observed, stat, line, direction)
@@ -376,6 +376,11 @@ def render_players(data, *, player_id=None, game_id=None, statistic=None, thresh
     if logs.open:
         with logs:
             _game_logs(data, observed, stat, line, direction, selected, names[selected])
+    if shooting.open:
+        from src.court.intelligence import render_shooting
+
+        with shooting:
+            render_shooting(data, selected, opponent)
 
 
 def _team_chart(history):
@@ -423,6 +428,18 @@ def render_teams(data, *, team=None):
             st.dataframe(pd.DataFrame.from_records(metrics), hide_index=True, width="stretch")
         st.subheader("Recent scoring")
         _team_chart(history)
+    if st.toggle("Show advanced team efficiency", key=f"p42_team_efficiency_{selected}"):
+        from src.court.intelligence import render_team_efficiency
+
+        render_team_efficiency(data, selected)
+    if st.toggle("Show verified court maps", key=f"p42_team_map_{selected}"):
+        from src.court.intelligence import render_team_court
+
+        render_team_court(data, selected)
+    if st.toggle("Show verified lineups", key=f"p42_team_lineups_{selected}"):
+        from src.court.intelligence import render_team_lineups
+
+        render_team_lineups(data, selected)
     st.subheader("Roster")
     roster = data.roster(selected, season)
     if roster.empty:
@@ -444,6 +461,10 @@ def render_teams(data, *, team=None):
     st.subheader("Upcoming injury reports")
     game_id = games.iloc[0].game_id
     _injury_table(data, data.injuries(game_id, TEAM_IDS[selected]))
+    if st.toggle("Show next team forecast", key=f"p42_team_forecast_{selected}"):
+        from src.court.full_slate import render_team_forecast
+
+        render_team_forecast(data, games.iloc[0].to_dict())
 
 
 def render_injuries(data):

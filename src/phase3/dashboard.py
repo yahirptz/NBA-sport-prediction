@@ -31,7 +31,8 @@ LABELS = {
     "fg3a": "Three-point attempts", "fta": "Free throw attempts", "ftm": "Free throws",
     "pts_reb": "Points + rebounds", "pts_ast": "Points + assists", "reb_ast": "Rebounds + assists",
     "pts_reb_ast": "Points + rebounds + assists", "stl_blk": "Steals + blocks", "double_double": "Double-double",
-    "triple_double": "Triple-double", "usage_pct": "Usage",
+    "triple_double": "Triple-double", "usage_pct": "Usage", "oreb": "Offensive rebounds", "dreb": "Defensive rebounds",
+    "ft_pct": "Free-throw conversion",
 }
 LINES = {"pts": 19.5, "reb": 5.5, "ast": 4.5, "minutes": 29.5, "fg3m": 2.5, "pts_reb_ast": 34.5}
 
@@ -138,7 +139,8 @@ def _benchmark(root):
 
 def _threshold(forecast, key, benchmark=None):
     left, center, right = st.columns([2, 1, 1])
-    stat = left.selectbox("Statistic", SUPPORTED_TARGETS, index=SUPPORTED_TARGETS.index("pts"),
+    available = forecast.available_targets
+    stat = left.selectbox("Statistic", available, index=available.index("pts"),
                           format_func=LABELS.get, key=f"{key}_target")
     operator = center.selectbox("Comparison", (">", ">=", "<", "<="), key=f"{key}_op")
     line = right.number_input("Statistical line", min_value=0., value=LINES.get(stat, 1.5), step=.5, key=f"{key}_line_{stat}")

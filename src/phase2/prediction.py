@@ -13,6 +13,7 @@ from src.baseline import baselines
 from src.feature_engineering import engineer
 from src.nba_data import CENTRAL
 from src.phase1.features import EASTERN, LEGACY_FINAL_HOUR
+from src.phase1.pipeline import regular_history
 from src.phase1.storage import ParquetView, timestamp
 from src.phase2.targets import target_registry
 from src.preprocess import IDENTITY, PROCESSED, STATS, TARGETS
@@ -236,7 +237,7 @@ class Predictor:
         if table_key is None or table_key != self._table_key:
             self._table_key = table_key
             self._history_key = None
-            players = view.read("players")
+            players = regular_history(view.read("players"))
             self._player_table = players.reindex(columns=_HISTORY_FIELDS) if not players.empty else players
             versions = view.read("box_versions")
             self._version_table = (versions.assign(_retrieved=_utc(versions, "retrieved_at"))
@@ -509,6 +510,7 @@ class Predictor:
         )
         stale_schedule = bool(pd.notna(schedule_at) and cutoff - schedule_at > pd.Timedelta(hours=self.schedule_max_hours))
         details = {
+            "game_type": game.get("game_type") or "regular_season", "model_validation_scope": "regular_season",
             "schedule_at": _iso(schedule_at), "schedule_source": game.get("source"), "schedule_is_stale": stale_schedule,
             "data_cutoff_at": cutoff.isoformat(), "roster_missing_teams": missing_rosters,
             "teams": {str(team): values[3] for team, values in sides.items()}, "coverage": summary,

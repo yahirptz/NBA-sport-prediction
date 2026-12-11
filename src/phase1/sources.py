@@ -1,4 +1,4 @@
-"""NBA CDN and NBA Stats archive adapters for regular-season data."""
+"""NBA CDN and NBA Stats archive adapters for NBA franchise games."""
 
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -11,6 +11,8 @@ import pandas as pd
 from requests import RequestException
 
 from src.nba_data import TEAM_SLUGS
+from src.phase1.http import Collector
+from src.phase1.validation import NBA_GAME_TYPES, game_type_for_id
 from src.phase1.venues import arena_coordinates
 from src.preprocess import STATS
 
@@ -45,6 +47,8 @@ LIVE_TRADITIONAL = {
     "fta": "freeThrowsAttempted", "ft_pct": "freeThrowsPercentage",
 }
 SOURCE_ERRORS = (RequestException, OSError, ValueError, KeyError, TypeError)
+REGULAR_SEASON = frozenset({"regular_season"})
+CUP_FINAL = frozenset({"cup_final"})
 
 
 class LineupProvider(Protocol):
@@ -83,10 +87,6 @@ def _nullable(value):
     return None if pd.isna(value) else value
 
 
-def _regular_id(game_id, season):
-    return isinstance(game_id, str) and re.fullmatch(rf"002{season[2:4]}\d{{5}}", game_id) is not None
-
-
 def _official_status(status, text, postponed=False):
     description = (text or "").casefold()
     if "cancel" in description:
@@ -101,7 +101,7 @@ def _official_status(status, text, postponed=False):
 
 
 def _schedule_row(season, game_id, home_id, away_id, tipoff, game_date, status, status_text,
-                  venue, city, neutral, meta):
+                  venue, city, neutral, meta, *, game_type):
     ids = (int(home_id), int(away_id))
     if ids[0] == ids[1] or any(team_id not in TEAM_CODES for team_id in ids):
         raise ValueError(f"Invalid participants in {game_id}: {ids}")
@@ -109,7 +109,8 @@ def _schedule_row(season, game_id, home_id, away_id, tipoff, game_date, status, 
     overtime = re.search(r"\b(\d+)?OT(\d+)?\b", status_text or "", re.I)
     overtime_periods = int(overtime[1] or overtime[2] or 1) if overtime else (0 if status == "final" else None)
     return {
-        **meta, "game_id": game_id, "season": season, "game_date": game_date, "regular_season": True,
+        **meta, "game_id": game_id, "season": season, "game_date": game_date,
+        "game_type": game_type, "regular_season": game_type == "regular_season",
         "status": status, "status_text": status_text, "tipoff_at": tipoff, "event_time": tipoff,
         "completed_at": None, "home_team_id": ids[0], "away_team_id": ids[1],
         "home_team": TEAM_CODES[ids[0]], "away_team": TEAM_CODES[ids[1]],
@@ -120,7 +121,11 @@ def _schedule_row(season, game_id, home_id, away_id, tipoff, game_date, status, 
     }
 
 
-def parse_official_schedule(payload, season: str, meta: dict) -> list[dict]:
+def _external_preseason(game_type, home, away):
+    return game_type == "preseason" and any(int(team) not in TEAM_CODES for team in (home, away))
+
+
+def parse_official_schedule(payload, season: str, meta: dict, *, game_types=REGULAR_SEASON) -> list[dict]:
     league = payload["leagueSchedule"]
     if league["seasonYear"] != season or str(league["leagueId"]) not in {"00", "0"}:
         raise ValueError("NBA CDN schedule is for a different season or league")
@@ -128,25 +133,31 @@ def parse_official_schedule(payload, season: str, meta: dict) -> list[dict]:
     for day in league["gameDates"]:
         for record in day["games"]:
             game_id = record["gameId"]
+            game_type = game_type_for_id(game_id, season)
+            if game_type not in game_types:
+                continue
             home = record["homeTeam"]
             away = record["awayTeam"]
-            if not _regular_id(game_id, season) or not home.get("teamId") or not away.get("teamId"):
+            if (not home.get("teamId") or not away.get("teamId")
+                    or _external_preseason(game_type, home["teamId"], away["teamId"])):
                 continue
             status_text = record.get("gameStatusText")
             postponed = str(record.get("postponedStatus") or "N").upper() in {"Y", "YES", "P", "POSTPONED"}
             tipoff = utc_timestamp(record.get("gameDateTimeUTC"))
+            if game_types == CUP_FINAL and tipoff is None:
+                continue
             game_date = (pd.Timestamp(tipoff).tz_convert(EASTERN).date().isoformat() if tipoff
                          else pd.Timestamp(day["gameDate"]).date().isoformat())
             game = _schedule_row(
                 season, game_id, home["teamId"], away["teamId"], tipoff, game_date,
                 _official_status(record["gameStatus"], status_text, postponed), status_text,
                 record.get("arenaName"), record.get("arenaCity"), record.get("isNeutral") in {True, "Y", "1"},
-                meta,
+                meta, game_type=game_type,
             )
             for side, team in (("home", home), ("away", away)):
                 game[f"{side}_score"] = team.get("score") if game["status"] == "final" else None
             games.append(game)
-    return _check_schedule(games)
+    return _check_schedule(games, allow_empty="regular_season" not in game_types)
 
 
 def parse_official_scoreboard(payload, games, meta):
@@ -182,30 +193,69 @@ def parse_official_scoreboard(payload, games, meta):
     return list(matched.values())
 
 
-def parse_archive_schedule(frame: pd.DataFrame, season: str, meta: dict) -> list[dict]:
+def parse_archive_schedule(frame: pd.DataFrame, season: str, meta: dict, *, game_types=REGULAR_SEASON) -> list[dict]:
     games = []
-    for record in frame.loc[frame["game_type"].eq("regular_season")].to_dict("records"):
+    for record in frame.loc[frame["game_type"].isin(game_types)].to_dict("records"):
         game_id = record["game_id"]
-        if not _regular_id(game_id, season):
-            raise ValueError(f"Unexpected regular-season game ID {game_id}")
+        game_type = record["game_type"]
+        if game_type_for_id(game_id, season) != game_type:
+            raise ValueError(f"Unexpected {game_type.replace('_', '-')} game ID {game_id}")
         if pd.isna(record["home_team_id"]) or pd.isna(record["away_team_id"]):
             if record["status"] == "final":
                 raise ValueError(f"Final game without two team IDs: {game_id}")
             continue  # Raw archive retains unassigned NBA Cup placeholders.
+        if _external_preseason(game_type, record["home_team_id"], record["away_team_id"]):
+            continue
         game_date = pd.Timestamp(record["game_date"]).date().isoformat()
         tipoff = utc_timestamp(record["start_time"])
+        if game_types == CUP_FINAL and tipoff is None:
+            continue
         status_text = _nullable(record["status_text"])
         games.append(_schedule_row(
             season, game_id, record["home_team_id"], record["away_team_id"], tipoff, game_date,
             _official_status(record["status"], status_text), status_text, _nullable(record["arena_name"]),
-            _nullable(record["arena_city"]), bool(record["neutral_site"]), meta,
+            _nullable(record["arena_city"]), bool(record["neutral_site"]), meta, game_type=game_type,
         ))
-    return _check_schedule(games)
+    return _check_schedule(games, allow_empty="regular_season" not in game_types)
 
 
-def _check_schedule(games):
-    if not games or len({game["game_id"] for game in games}) != len(games):
-        raise ValueError("Schedule has no regular-season games or contains duplicate game IDs")
+def cached_cup_finals(root, season: str) -> list[dict]:
+    """Read scheduled NBA Cup championship matchups for display from the local cache."""
+    if not re.fullmatch(r"20\d{2}-\d{2}", season):
+        return []
+    end_year = int(season[:4]) + 1
+    if season[-2:] != f"{end_year % 100:02d}":
+        return []
+    archive_url = ARCHIVE_URL.format(dataset="schedule", end_year=end_year)
+    games = {}
+    for url in (SCHEDULE_URL, archive_url):
+        response = Collector.read_cached(root, url)
+        if response is None:
+            continue
+        try:
+            meta = source_metadata(response, response.collected_at)
+            if meta["retrieved_at"] is None:
+                continue
+            if url == SCHEDULE_URL:
+                records = parse_official_schedule(response.json(), season, meta, game_types=CUP_FINAL)
+            else:
+                archive = pd.read_parquet(BytesIO(response.content))
+                if set(archive["season"]) != {end_year}:
+                    continue
+                records = parse_archive_schedule(archive, season, meta, game_types=CUP_FINAL)
+        except (*SOURCE_ERRORS, AttributeError, OverflowError):
+            continue
+        for game in records:
+            stored = games.get(game["game_id"])
+            rank = game["status"] == "final", game["retrieved_at"]
+            if stored is None or rank > (stored["status"] == "final", stored["retrieved_at"]):
+                games[game["game_id"]] = game
+    return sorted(games.values(), key=lambda row: (row["tipoff_at"], row["game_id"]))
+
+
+def _check_schedule(games, *, allow_empty=False):
+    if (not games and not allow_empty) or len({game["game_id"] for game in games}) != len(games):
+        raise ValueError("Schedule has no matching NBA games or contains duplicate game IDs")
     return sorted(games, key=lambda game: (game["game_date"], game["game_id"]))
 
 
@@ -216,8 +266,10 @@ def _box_context(game, team_id, meta, *, home=None):
     if home is not None and is_home != home and not game.get("neutral_site"):
         raise ValueError(f"Box score home/away disagrees with schedule for team {team_id}")
     opponent = game["away_team_id"] if is_home else game["home_team_id"]
+    game_type = game_type_for_id(game["game_id"], game.get("season"))
+    competition = {"game_type": game_type, "regular_season": game_type == "regular_season"} if game_type else {}
     return {
-        **meta, **{key: game.get(key) for key in (
+        **meta, **competition, **{key: game.get(key) for key in (
             "game_id", "season", "game_date", "tipoff_at", "completed_at", "venue_name",
             "venue_latitude", "venue_longitude", "venue_timezone", "game_minutes", "overtime_periods",
             "neutral_site",
@@ -365,11 +417,11 @@ class NbaSource:
         if season == season_for(self.now()) and self.prefer_official and not self._cdn_denied:
             try:
                 payload, meta = self._nba(SCHEDULE_URL)
-                return parse_official_schedule(payload, season, meta)
+                return parse_official_schedule(payload, season, meta, game_types=NBA_GAME_TYPES)
             except SOURCE_ERRORS as error:
                 self._fallback(SCHEDULE_URL, error)
         frame, meta = self._archive("schedule", season)
-        return parse_archive_schedule(frame, season, meta)
+        return parse_archive_schedule(frame, season, meta, game_types=NBA_GAME_TYPES)
 
     def game_statuses(self, games):
         """Query one league scoreboard for the batch of games due for settlement."""
@@ -447,8 +499,8 @@ class NbaSource:
         return players, teams
 
     def box_score(self, game: dict, *, enrich_archived=True) -> tuple[list[dict], list[dict]]:
-        if game["status"] != "final" or not _regular_id(game["game_id"], game["season"]):
-            raise ValueError("Box score requested for a game that is not a regular-season final")
+        if game["status"] != "final" or game_type_for_id(game["game_id"], game["season"]) is None:
+            raise ValueError("Box score requested for a game without a valid NBA franchise final")
         # The official feed is the fastest path for today's final. Archived
         # seasons already have both NBA Stats traditional and advanced columns.
         if game["season"] == season_for(self.now()) and self.prefer_official and not self._cdn_denied:
@@ -471,7 +523,7 @@ class NbaSource:
         return self._archive_boxscore(game)
 
     def historical_teams(self, season: str, games: list[dict]) -> list[dict]:
-        """Return archived team histories for the supplied regular-season finals."""
+        """Return archived team histories for the supplied NBA franchise finals."""
         frame, meta = self._archive("team_game_logs", season)
         grouped = {game_id: group.to_dict("records") for game_id, group in frame.groupby(level=0)}
         return [

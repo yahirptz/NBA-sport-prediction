@@ -11,6 +11,9 @@ TEAM_IDS = dict(zip(
     "ATL BOS CLE NOP CHI DAL DEN GSW HOU LAC LAL MIA MIL MIN BKN NYK ORL IND PHI PHX POR SAC SAN OKC TOR UTA MEM WAS DET CHA".split(),
     range(1610612737, 1610612767),
 ))
+GAME_TYPES_BY_PREFIX = {"001": "preseason", "002": "regular_season", "004": "playoffs", "005": "play_in",
+                        "006": "cup_final"}
+NBA_GAME_TYPES = frozenset(GAME_TYPES_BY_PREFIX.values())
 STATUSES = {"scheduled", "in_progress", "final", "postponed", "canceled", "unknown"}
 COUNT_STATS = set(STATS) - {"minutes", "plus_minus"}
 REQUIRED_TEAM_STATS = COUNT_STATS | {"minutes"}
@@ -46,13 +49,26 @@ def validate_times(row):
     return retrieved
 
 
+def game_type_for_id(game_id, season):
+    """Classify official NBA franchise competition IDs in their matching season."""
+    if not isinstance(season, str) or not re.fullmatch(r"20[0-9]{2}-[0-9]{2}", season):
+        return None
+    first = int(season[:4])
+    if (season[-2:] != f"{(first + 1) % 100:02d}" or not isinstance(game_id, str)
+            or not re.fullmatch(rf"[0-9]{{3}}{season[2:4]}[0-9]{{5}}", game_id)):
+        return None
+    return GAME_TYPES_BY_PREFIX.get(game_id[:3])
+
+
 def validate_game(game):
     identifier, season = game["game_id"], game["season"]
-    if not isinstance(season, str) or not re.fullmatch(r"20[0-9]{2}-[0-9]{2}", season):
-        raise ValueError(f"Invalid season {season!r}")
+    game_type = game_type_for_id(identifier, season)
+    if game_type is None:
+        raise ValueError(f"Invalid NBA franchise game ID {identifier!r} for {season!r}")
+    if (game.get("game_type") not in (None, game_type)
+            or game.get("regular_season") not in (None, game_type == "regular_season")):
+        raise ValueError(f"Game type conflicts with NBA game ID {identifier!r}")
     first = int(season[:4])
-    if season[-2:] != f"{(first + 1) % 100:02d}" or not re.fullmatch(rf"002{season[2:4]}[0-9]{{5}}", identifier):
-        raise ValueError(f"Invalid regular-season game ID {identifier!r} for {season}")
     game_day = date.fromisoformat(game["game_date"])
     if game_day.year not in {first, first + 1}:
         raise ValueError("Calendar date is outside the assigned season")

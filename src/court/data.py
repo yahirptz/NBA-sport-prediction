@@ -8,7 +8,9 @@ import tomllib
 import pandas as pd
 import streamlit as st
 
+from src.phase1.config import season_for
 from src.phase1.pipeline import rows
+from src.phase1.sources import cached_cup_finals
 from src.phase1.storage import ParquetView, ParquetStore, latest, latest_box, timestamp, utc_now
 from src.phase1.validation import TEAM_IDS
 from src.phase2.ledger import Ledger
@@ -36,7 +38,8 @@ STATS = {
     "pts_ast": "Points + assists", "reb_ast": "Rebounds + assists", "stl_blk": "Steals + blocks",
     "double_double": "Double-double", "triple_double": "Triple-double", "usage_pct": "Usage",
     "fgm": "Field goals made", "fga": "Field goal attempts", "fg3a": "Three-point attempts", "ftm": "Free throws made",
-    "fta": "Free throw attempts",
+    "fta": "Free throw attempts", "oreb": "Offensive rebounds", "dreb": "Defensive rebounds",
+    "fg2m": "Two-pointers made", "fg2a": "Two-point attempts",
 }
 SHORT_STATS = {"pts": "PTS", "reb": "REB", "ast": "AST", "fg3m": "3PM", "pts_reb_ast": "PRA", "minutes": "MIN",
                "stl": "STL", "blk": "BLK", "tov": "TOV", "usage_pct": "USG%"}
@@ -149,7 +152,7 @@ def teammate_splits(played, boxes, teammate_id, *, minimum=8):
     included = (paired.loc[paired.teammate_played.eq(True)], paired.loc[paired.teammate_played.eq(False)])
     if any(len(group) < minimum for group in included):
         return None
-    columns = [field for field in ("minutes", "fga", "usage_pct", "pts", "reb", "ast") if field in paired]
+    columns = [field for field in ("minutes", "usage_pct", "fga", "fg3a", "fta", "pts", "reb", "ast", "tov") if field in paired]
     return [{"Teammate": label, "Appearances": len(group)} | {
         field: float(group[field].mean()) if group[field].notna().sum() >= minimum else None for field in columns}
             for label, group in zip(("Played", "Did not play"), included, strict=True)]
@@ -181,6 +184,14 @@ class DashboardData:
 
     def games(self):
         (frame,) = self.tables("games")
+        season = season_for(self.date)
+        has_cup = ({"game_type", "season"} <= set(frame.columns) and
+                   (frame.game_type.eq("cup_final") & frame.season.eq(season)).any())
+        if not has_cup:
+            stored = set(frame.game_id) if not frame.empty else set()
+            missing = [game for game in cached_cup_finals(self.root, season) if game["game_id"] not in stored]
+            if missing:
+                frame = pd.concat([frame, pd.DataFrame(missing)], ignore_index=True)
         if frame.empty:
             return frame
         return latest(frame, ["game_id"]).sort_values("tipoff_at", kind="stable")
@@ -253,7 +264,8 @@ class DashboardData:
         if frame.empty:
             return frame
         home = frame.loc[frame.team.eq(team)].copy()
-        allowed = [key for key in ("pts", "reb", "ast", "fg3m") if key in frame]
+        allowed = [key for key in ("pts", "reb", "ast", "fg3m", "fg3a", "fgm", "fga", "ftm", "fta", "tov", "oreb", "dreb")
+                   if key in frame]
         opponent = frame[["game_id", "team_id", *allowed]].rename(
             columns={"team_id": "opponent_id", **{key: f"{key}_allowed" for key in allowed}})
         return home.merge(opponent, on=["game_id", "opponent_id"], how="left", validate="one_to_one").sort_values("game_date")
