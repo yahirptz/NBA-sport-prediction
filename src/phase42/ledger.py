@@ -13,6 +13,7 @@ import pandas as pd
 from src.phase1.storage import timestamp, utc_now
 from src.phase2.ledger import _normal
 from src.phase42.slate import SlateLeg, _identity, combination_groups, combination_issues, player_value, team_value
+from src.phase43.odds import odds_band, paper_unit_return
 
 MODES = {"individual", "shadow", "paper"}
 ENVIRONMENTS = {"production", "simulation"}
@@ -246,8 +247,8 @@ class SlateLedger:
                 if mode == "paper" and analysis.get("validation_status") != "champion":
                     raise ValueError("Experimental combinations belong in shadow evaluation")
                 legs = [SlateLeg.parse(row) for row in analysis["legs"]]
-                if mode == "individual" and len(legs) != 1 or mode != "individual" and not 2 <= len(legs) <= 4:
-                    raise ValueError("Save one individual condition or a two-to-four-leg combination")
+                if mode == "individual" and len(legs) != 1 or mode != "individual" and not 2 <= len(legs) <= 5:
+                    raise ValueError("Save one individual condition or a two-to-five-condition combination")
                 identity_set = {leg.game_id for leg in legs}
                 if not identity_set <= provided.keys():
                     raise ValueError("Each leg must have an observed pregame schedule")
@@ -417,6 +418,11 @@ class SlateLedger:
                 groups[f"{name}:{value}"].append(row)
             for stat in {leg["stat"] for leg in row["legs"]}:
                 groups[f"stat:{stat}"].append(row)
+            for dependence in {game.get("dependence") for game in row.get("per_game", ())} - {None}:
+                groups[f"dependence:{dependence}"].append(row)
+            market = row.get("market_assessment") or {}
+            if band := odds_band(market):
+                groups[f"verified_odds:{band}"].append(row)
         return _metrics(records) | {"environment": self.environment, "groups": {key: _metrics(group) for key, group in groups.items()}}
 
 
@@ -433,14 +439,17 @@ def _combined_result(record):
     else:
         state = "won"
     outcome = int(state == "won") if state in TERMINAL and "void" not in states else None
+    return_value = paper_unit_return(record, states)
     return {"status": state, "joint_hit": outcome, "completed_legs": sum(leg["status"] in TERMINAL for leg in record["legs"]),
-            "market_settlement": "unverified" if state in TERMINAL else "pending"}
+            "market_settlement": "verified" if return_value is not None else "unverified" if state in TERMINAL else "pending",
+            "paper_unit_return": return_value}
 
 
 def _metrics(records):
     statuses = Counter(record["status"] for record in records)
     scored = [(row["probability"], row["joint_hit"]) for row in records if row["joint_hit"] is not None]
     n = len(scored)
+    returns = [row["paper_unit_return"] for row in records if row.get("paper_unit_return") is not None]
     bins = []
     for lower in range(0, 100, 10):
         bucket = [(p, actual) for p, actual in scored if min(int(p * 100), 99) // 10 * 10 == lower]
@@ -451,5 +460,8 @@ def _metrics(records):
     return {"selections": len(records), "statuses": dict(statuses), "scored": n, "calibration": bins,
             "mean_probability": sum(p for p, _ in scored) / n if n else None,
             "observed_rate": sum(y for _, y in scored) / n if n else None,
+            "expected_calibration_error": sum(bucket["n"] * abs(bucket["mean_probability"] - bucket["observed_rate"])
+                                              for bucket in bins) / n if n else None,
+            "verified_paper_returns": len(returns), "paper_return_per_unit": sum(returns) / len(returns) if returns else None,
             "brier": sum((p - y)**2 for p, y in scored) / n if n else None,
             "log_loss": -sum(log(max(1e-15, p if y else 1 - p)) for p, y in scored) / n if n else None}

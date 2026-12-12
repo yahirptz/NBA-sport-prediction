@@ -28,7 +28,7 @@ Run one command from the project directory to start the unified worker and open 
 
 If you are upgrading from an already running worker, run `.venv/bin/python -m src.phase42 stop` and wait for `status` to show that it stopped before running `start`. The launcher reuses an active worker. Closing the launcher with Ctrl+C stops the dashboard and any worker the launcher started. To keep the worker running independently, start it with `serve` in its own terminal and open the interface with `dashboard`.
 
-The **Overview** shows today's cached matchups and forecasts. Open **Combination Analyzer** to discover or build two- to four-leg player and team scenarios using saved inputs. **Paper history** tracks each condition against verified final results. Profiles show the available shot zones, recorded defender matchups, and verified five-player units. The dashboard reads local data. **Settings** shows provider usage, the current mode, asset credits and the original research archive.
+The **Overview** shows today's cached matchups and forecasts. **Daily Research** presents supporting and contradictory evidence, game-level references and Markdown, text and JSON exports. **Player Predictions** offers separate model reliability, statistical probability and market-relative value rankings. **Full-Slate Parlay Research** discovers or builds two- to five-condition player and team scenarios using saved inputs. **Paper history** tracks each condition against verified final results. The dashboard reads local data. [Phase 4.3 implementation and results](docs/phase43-report.md)
 
 CourtPredict forecasts games between NBA franchises in the preseason, regular season, NBA Cup championship, Play-In and playoffs. Matchup pages identify forecasts that apply regular-season-validated models to other phases.
 
@@ -37,6 +37,9 @@ Economy is the default. The worker refreshes availability near 180 and 15 minute
 ```bash
 .venv/bin/python -m src.phase42 status
 .venv/bin/python -m src.phase42 usage
+.venv/bin/python -m src.phase43 report --refresh --format markdown
+.venv/bin/python -m src.phase43 report --format json --output research.json
+.venv/bin/python -m src.phase43 errors
 .venv/bin/python -m src.phase42 slate --refresh
 .venv/bin/python -m src.phase42 advanced-status
 .venv/bin/python -m src.phase42 backfill 2025-26
@@ -49,6 +52,8 @@ Economy is the default. The worker refreshes availability near 180 and 15 minute
 ```
 
 `slate --refresh` uses cached evidence to make an upcoming preview. The running worker alone records scheduled final-window forecasts. `backfill` uses the public archive with a per-game validation check. Use `--kind shots`, `--kind events`, or `--kind matchups` and `--limit-games` to bound an import. `lineups` rebuilds derived stints locally. `simulate` uses an isolated store and two controlled game clocks. To refresh licensed player portraits explicitly, run `.venv/bin/python -m src.court.media discover --limit 100`. [Advanced evidence and archive schema](docs/phase42-advanced-data.md)
+
+The full-slate worker searches two and three conditions by default. The actual-price filter defaults to +100 to +200 and requires a verified exact combined quote for the same conditions. Reported manual prices can be imported with `python -m src.phase42 import-quotes quotes.json`. The application keeps these labeled as reported. Model-implied odds and mathematical cross-game price estimates are separate fields. [Phase 4.3 operating instructions](docs/phase43-report.md)
 
 ## Phase 4 player props and paper testing
 

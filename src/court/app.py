@@ -6,8 +6,9 @@ from src.court.data import DashboardData
 from src.phase2.config import ServiceSettings
 
 PAGES = {
-    "overview": "Overview", "predictions": "Top Predictions", "combinations": "Combination Analyzer",
-    "games": "Today’s Games", "players": "Player Explorer", "teams": "Team Analysis", "injuries": "Injury Report",
+    "overview": "Overview", "games": "Today’s Games", "daily-research": "Daily Research",
+    "predictions": "Player Predictions", "combinations": "Full-Slate Parlay Research",
+    "players": "Player Explorer", "teams": "Team Analysis", "injuries": "Injury Report",
     "history": "Prediction History", "performance": "Model Performance", "learning": "Learning Activity", "settings": "Settings",
 }
 
@@ -54,7 +55,17 @@ def render_app(service=None, *, now=None):
         return
     game = st.query_params.get("game")
     player = _player_id(st.query_params.get("player"))
-    if route == "players":
+    if route == "daily-research":
+        from src.court.research import render_research
+
+        try:
+            threshold = float(st.query_params.get("threshold", ""))
+        except ValueError:
+            threshold = None
+        render_research(data, game_id=game, player_id=player, stat=st.query_params.get("stat"),
+                        operator=st.query_params.get("operator"), threshold=threshold,
+                        snapshot=_player_id(st.query_params.get("snapshot")))
+    elif route == "players":
         from src.court.profiles import render_players
 
         try:

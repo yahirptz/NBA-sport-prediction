@@ -1,6 +1,6 @@
 """Accessible cards and shared formatting for the Streamlit dashboard."""
 from html import escape
-from math import isfinite
+from math import ceil, floor, isfinite
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -15,6 +15,7 @@ ROLE = {"champion": "Validated champion", "frozen_reference": "Frozen · histori
 AVAIL = {"confirmed_available": "Available", "confirmed_unavailable": "Out", "missing": "Availability unknown",
          "uncertain": "Uncertain", "not_listed_on_current_team_report": "Current report · unlisted"}
 GAME_PHASES = {"preseason": "Preseason", "cup_final": "NBA Cup Championship", "play_in": "Play-In", "playoffs": "Playoffs"}
+DIRECTION_LABELS = {">": "Over", "<": "Under", ">=": "At least", "<=": "At most", "=": "Exactly", "==": "Exactly"}
 
 
 def style():
@@ -79,9 +80,25 @@ def metric_tiles(items):
 def leg_label(row, *, short=False):
     stat = row.get("stat", row.get("target"))
     name = SHORT_STATS.get(stat, STATS.get(stat, str(stat))) if short else STATS.get(stat, str(stat))
-    op = {">=": "≥", "<=": "≤"}.get(row.get("operator"), row.get("operator") or "≥")
+    op = DIRECTION_LABELS.get(row.get("operator") or ">=", "Comparison")
     line = row.get("threshold")
-    return f"{name} {op} {line:g}" if line is not None else name
+    return f"{op} {line:g} {name}" if line is not None else name
+
+
+def required_outcome(stat, operator, line):
+    name = STATS.get(stat, str(stat)).lower()
+    if stat == "minutes":
+        relation = {">": "more than", "<": "less than", ">=": "at least", "<=": "at most"}.get(operator, "exactly")
+        outcome = f"Needs {relation} {line:g} {name}."
+    elif operator in {">", ">="}:
+        outcome = f"Needs {floor(line) + 1 if operator == '>' else ceil(line)} or more {name}."
+    elif operator in {"<", "<="}:
+        outcome = f"Needs {ceil(line) - 1 if operator == '<' else floor(line)} or fewer {name}."
+    else:
+        outcome = f"Needs exactly {line:g} {name}."
+    if operator in {">", "<"} and (float(line).is_integer() or stat == "minutes"):
+        outcome += f" Exactly {line:g} can push under standard settlement. The actual quote supplies the rules."
+    return outcome
 
 
 def team_logo(settings, team):
@@ -189,9 +206,18 @@ def prediction_cards(rows, settings, zone):
         reason = next(iter(row.get("reasons", [])), "")
         quality = row.get("quality_score")
         quality_tag = "Strong input support" if quality is not None and quality >= .8 else "Review input support"
-        footer = link_to("View analysis", "players", action=True, player=row["player_id"], game=row.get("game_id"),
-                         stat=row.get("stat"), threshold=row.get("threshold"), operator=row.get("operator"))
+        footer = link_to("View research", "daily-research", action=True, player=row["player_id"], game=row.get("game_id"),
+                         stat=row.get("stat"), threshold=row.get("threshold"), operator=row.get("operator"),
+                         snapshot=row.get("snapshot_id"))
         meta = f'{time_label(row.get("tipoff_at"), zone)} · {_availability(row)}'
+        market = row.get("market_assessment") or {}
+        odds = market.get("american_odds")
+        price = ""
+        if odds is not None:
+            source = "Actual quote" if market.get("price_kind") == "verified_quote" else "Reported quote"
+            price = f'{source} {odds:+g} · Break-even {pct(market.get("break_even_probability"))}'
+            if (edge := market.get("expected_unit_return")) is not None:
+                price += f" · Expected return {edge:+.1%}"
         evidence = f'{rates} · {int(row.get("sample_size") or 0)} prior games'
         if estimate is not None:
             evidence += f' · {number(estimate)} projected'
@@ -199,8 +225,11 @@ def prediction_cards(rows, settings, zone):
                      f'<div class="cp-pair">{_role(row)}{chip(quality_tag, "good" if quality_tag.startswith("Strong") else "warn")}</div>'
                      f'<div class="cp-score-line"><span class="cp-event">{escape(leg_label(row))}</span>'
                      f'<strong class="cp-prob" aria-label="Model probability {probability}">{probability}</strong></div>'
-                     f'<p class="cp-note">{escape(evidence)}</p>{_spark(row.get("recent_values"))}'
-                     f'<p class="cp-note">{escape(meta)}</p>'
+                     + (f'<p class="cp-note">{escape(required_outcome(row["stat"], row.get("operator") or ">=", row["threshold"]))}</p>'
+                        if row.get("threshold") is not None else "")
+                     + f'<p class="cp-note">{escape(evidence)}</p>{_spark(row.get("recent_values"))}'
+                     + (f'<p class="cp-note">{escape(price)}</p>' if price else "")
+                     + f'<p class="cp-note">{escape(meta)}</p>'
                      + (f'<p class="cp-meta">{escape(str(reason))}</p>' if reason else "")
                      + (f'<p class="cp-note cp-caution">{escape(str(caution))}</p>' if caution else "")
                      + f'<div class="cp-card-footer">{footer}<span class="cp-note">'

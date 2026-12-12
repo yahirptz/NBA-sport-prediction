@@ -9,6 +9,10 @@ max_saved_combinations = 12
 min_player_games = 12
 min_joint_probability = 0.12
 max_joint_probability = 0.80
+combination_lengths = [2, 3]
+target_american_min = 100
+target_american_max = 200
+quote_max_age_minutes = 20
 # The official play-by-play transport was refused in local probes.
 auto_collect_advanced = false
 collect_team_markets = false

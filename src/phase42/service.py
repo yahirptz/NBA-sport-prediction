@@ -2,6 +2,7 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from hashlib import sha256
+from itertools import zip_longest
 import json
 import logging
 from math import floor
@@ -11,7 +12,10 @@ from src.phase1.pipeline import rows
 from src.phase1.storage import atomic_bytes, latest, timestamp, utc_now
 from src.phase2.scheduler import final_deadline, tipoff
 from src.phase4.analysis import AnalysisStore
+from src.phase4.markets import MarketStore
 from src.phase42.config import IntelligenceSettings
+from src.phase42.markets import quote_expression
+from src.phase43.odds import assess_price, estimate_cross_game_price, in_target_range, player_market_quote, quote_state
 
 LOG = logging.getLogger(__name__)
 POLICY = "phase42-slate-research-1"
@@ -98,8 +102,7 @@ def _player_legs(prop, settings, *, all_lines):
                 levels = (min(thresholds, key=lambda line: abs(line - center)),)
             for line in levels:
                 yield _game_config_leg("player_prop", game["game_id"], player["team_id"], line, ">", stat, player["player_id"])
-                if all_lines:
-                    yield _game_config_leg("player_prop", game["game_id"], player["team_id"], line, "<", stat, player["player_id"])
+                yield _game_config_leg("player_prop", game["game_id"], player["team_id"], line, "<", stat, player["player_id"])
 
 
 @dataclass(frozen=True)
@@ -122,6 +125,7 @@ class IntelligenceEngine:
         self.props = AnalysisStore(root, environment)
         self.ledger = SlateLedger(root, environment=environment, now=now)
         self.odds = SlateOddsStore(root, environment=environment, now=now)
+        self.player_odds = MarketStore(root, environment=environment, now=now)
         self._fit = None
         self._banks = {}
         self._signature = None
@@ -196,15 +200,24 @@ class IntelligenceEngine:
                                             samples=self.config.samples, seed=_seed(self.config.seed, team["snapshot_id"]), history=history)
         return self._banks[key]
 
-    def _candidates(self, analysis, contexts):
+    def _candidates(self, analysis, contexts, quotes=()):
+        single_lines = defaultdict(list)
+        for quote in quotes:
+            if len(quote["legs"]) == 1 and quote.get("verified_actual"):
+                leg = quote["legs"][0]
+                single_lines[leg["game_id"]].append(_game_config_leg(leg["market_type"], leg["game_id"], leg.get("team_id"),
+                                                                      leg["threshold"], leg["operator"], leg.get("stat"),
+                                                                      leg.get("player_id")))
+
         def alternatives(context):
-            legs = [*_team_legs(context.team), *_player_legs(context.player, self.config, all_lines=False)]
-            preferred = [leg for leg in legs if leg.market_type in {"moneyline", "spread", "game_total"}]
-            player = [leg for leg in legs if leg.market_type == "player_prop"]
-            return preferred[::2] + player
+            teams = list(_team_legs(context.team))
+            players = _player_legs(context.player, self.config, all_lines=False)
+            quoted = single_lines[context.team["game"]["game_id"]]
+            return [leg for batch in zip_longest(quoted, teams, players) for leg in batch if leg is not None]
 
         grouped = [alternatives(context) for context in contexts]
         seen = defaultdict(int)
+        seen_expressions = set()
         menu = []
         for player_index in range(max(map(len, grouped), default=0)):
             for group in grouped:
@@ -212,25 +225,90 @@ class IntelligenceEngine:
                     continue
                 leg = group[player_index]
                 identity = leg.game_id, leg.player_id, leg.market_type
-                if seen[identity] >= 2:
+                if seen[identity] >= 2 or leg.event_key in seen_expressions:
                     continue
                 try:
-                    score = analysis.individual(leg)["probability"]
+                    evidence = analysis.individual(leg)["legs"][0]
                 except ValueError:
+                    continue
+                score = evidence["probability"]
+                if leg.player_id and (evidence.get("historical_support") or 0) < self.config.min_player_games:
                     continue
                 if score is not None and .2 <= score <= .85:
                     menu.append(leg)
                     seen[identity] += 1
+                    seen_expressions.add(leg.event_key)
                 if len(menu) >= self.config.max_candidates:
                     return menu
         return menu
 
-    def _quote(self, forecast):
-        quote = self.odds.exact(forecast["legs"], forecast["cutoff_at"], tipoffs={
-            leg["game_id"]: leg["tipoff_at"] for leg in forecast["legs"] if leg.get("tipoff_at")})
+    def _quote(self, forecast, offers, at, *, quote=None):
+        legs = forecast["legs"]
+        age = self.config.quote_max_age_minutes
         if quote is None:
-            return forecast
-        return forecast | {"market_quote": quote, "market_comparison": "Exact reported price. Settlement terms unverified."}
+            exact = offers.get(quote_expression(legs), ())
+            quote = next((item for item in exact if item.get("verified_actual")), exact[0] if exact else None)
+        market = assess_price(forecast, quote, at=at, max_age_minutes=age)
+        estimate = None
+        if quote is None and len(legs) > 1:
+            singles = [offers.get(quote_expression([leg]), ()) for leg in legs]
+            if all(singles):
+                books = {(item["provider"], item["sportsbook"]) for item in singles[0] if item.get("verified_actual")}
+                for book in sorted(books):
+                    matched = [next((item for item in group if (item["provider"], item["sportsbook"]) == book), None)
+                               for group in singles]
+                    estimate = estimate_cross_game_price(legs, matched, at=at, max_age_minutes=age)
+                    if estimate is not None:
+                        break
+        descriptions = {"verified_quote": "Exact provider price", "reported_quote": "Reported manual price",
+                        "unpriced": "No fresh exact combined quote" if len(legs) > 1 else "No fresh exact market quote"}
+        return forecast | {"market_quote": quote, "market_assessment": market, "mathematical_price_estimate": estimate,
+                           "market_comparison": descriptions[market["price_kind"]], "paper_testing": True}
+
+    def _qualifies(self, candidate):
+        return (self.config.min_joint_probability <= candidate["probability"] <= self.config.max_joint_probability
+                and all(game["dependence"] != "unlinked_player_fallback" for game in candidate["per_game"]))
+
+    def _priced(self, analysis, contexts, quotes, at):
+        """Score real stored packages directly instead of expecting them to be rediscovered by sampling."""
+        options = self.config
+        found = {}
+        for quote in quotes:
+            if not quote.get("verified_actual") or not 2 <= len(quote["legs"]) <= 5:
+                continue
+            try:
+                forecast = analysis.evaluate(quote["legs"])
+            except ValueError:
+                continue
+            if not self._qualifies(forecast) or any(
+                leg["market_type"] == "player_prop" and (leg.get("historical_support") or 0) < options.min_player_games
+                for leg in forecast["legs"]
+            ):
+                continue
+            marked = self._quote(self._provenance(forecast, contexts), {}, at, quote=quote)
+            if marked["market_assessment"]["price_kind"] != "verified_quote":
+                continue
+            key = quote_expression(marked["legs"]), quote["provider"], quote["sportsbook"]
+            previous = found.get(key)
+            if previous is None or marked["market_assessment"]["decimal_odds"] > previous["market_assessment"]["decimal_odds"]:
+                found[key] = marked
+        return sorted(found.values(), key=lambda row: (-min(leg.get("historical_support") or 0 for leg in row["legs"]),
+                                                       quote_expression(row["legs"])))
+
+    def _offers(self, slate, at):
+        options = self.config
+        quotes = self.odds.available(slate, at, max_age_minutes=options.quote_max_age_minutes,
+                                     limit=max(200, options.max_evaluations))
+        for game in slate:
+            gid, tip = game["game_id"], game["tipoff_at"]
+            for record in self.player_odds.quotes(game_id=gid, cutoff=at):
+                quote = player_market_quote(record)
+                state = quote_state(quote, at, max_age_minutes=options.quote_max_age_minutes, tipoffs={gid: tip})
+                if state == "reported" or state == "current" and not self.player_odds.quote_issue(
+                    record, at, options.quote_max_age_minutes,
+                ):
+                    quotes.append(quote)
+        return quotes
 
     def _provenance(self, forecast, contexts):
         inputs = {}
@@ -259,9 +337,16 @@ class IntelligenceEngine:
         for game in eligible:
             if game["game_id"] in target_jobs and game not in slate:
                 slate.append(game)
-        fingerprint = tuple((game["game_id"], game["tipoff_at"],
-                             tuple(item["snapshot_id"] for item in self.props.listing(game_id=game["game_id"], limit=1)))
-                            for game in slate)
+        options = self.config
+        quotes = self._offers(slate, at)
+        offers = defaultdict(list)
+        for quote in quotes:
+            offers[quote_expression(quote["legs"])].append(quote)
+        snapshot_keys = tuple((game["game_id"], game["tipoff_at"],
+                               tuple(item["snapshot_id"] for item in self.props.listing(game_id=game["game_id"], limit=1)))
+                              for game in slate)
+        fingerprint = snapshot_keys, tuple(quote.get("quote_id") or (quote_expression(quote["legs"]), quote["retrieved_at"])
+                                            for quote in quotes)
         if fingerprint == self._signature and not final_jobs:
             return {}
         contexts = [item for game in slate if (item := self._context(view, game)) is not None]
@@ -270,14 +355,28 @@ class IntelligenceEngine:
         keep = {(item.team["snapshot_id"], item.player["snapshot_id"]) for item in contexts}
         self._banks = {key: value for key, value in self._banks.items() if key in keep}
         analysis = SlateAnalysis([self._bank(view, item) for item in contexts])
-        menu = self._candidates(analysis, contexts)
-        options = self.config
+        menu = self._candidates(analysis, contexts, quotes)
         context_by_game = {item.team["game"]["game_id"]: item for item in contexts}
-        candidates = analysis.generate(menu, limit=options.max_saved_combinations * 3,
+        candidates = analysis.generate(menu, lengths=options.combination_lengths, limit=options.max_saved_combinations * 3,
                                        max_candidates=options.max_candidates, max_evaluations=options.max_evaluations)
-        candidates = [self._quote(self._provenance(item, context_by_game)) for item in candidates
-                      if options.min_joint_probability <= item["probability"] <= options.max_joint_probability
-                      and not any(game["dependence"] == "unlinked_player_fallback" for game in item["per_game"])]
+        candidates = [self._quote(self._provenance(item, context_by_game), offers, at) for item in candidates
+                      if self._qualifies(item)]
+        market_candidates = self._priced(analysis, context_by_game, quotes, at)
+        def target_price(candidate):
+            return in_target_range(candidate["market_assessment"], options.target_american_min, options.target_american_max)
+
+        best_target = {}
+        for candidate in market_candidates:
+            if len(candidate["legs"]) not in options.combination_lengths or not target_price(candidate):
+                continue
+            key = quote_expression(candidate["legs"])
+            previous = best_target.get(key)
+            if previous is None or candidate["market_assessment"]["decimal_odds"] > previous["market_assessment"]["decimal_odds"]:
+                best_target[key] = candidate
+        priced = list(best_target.values())[:options.max_saved_combinations]
+        eligible_unpriced = [candidate for candidate in candidates
+                             if candidate["market_assessment"]["price_kind"] != "verified_quote" or target_price(candidate)]
+        saved_pool = {quote_expression(item["legs"]): item for item in [*eligible_unpriced, *priced]}
         for gid, job in target_jobs.items():
             if gid not in context_by_game:
                 continue
@@ -294,16 +393,20 @@ class IntelligenceEngine:
                 except ValueError:
                     continue
                 item = self._provenance(item, context_by_game)
-                individual.append(self._quote(item) if leg.market_type != "player_prop" else item)
+                individual.append(self._quote(item, offers, at))
             self.ledger.save_many(slate, individual, mode="individual", selection_deadline=deadline)
-            chosen = [candidate for candidate in candidates if min(
+            chosen = [candidate for candidate in saved_pool.values() if min(
                 {leg["game_id"] for leg in candidate["legs"]}, key=lambda key: (tipoff(games[key]), key)) == gid]
+            chosen.sort(key=lambda candidate: not target_price(candidate))
             if chosen and timestamp(self.now()) < deadline:
                 self.ledger.save_many(slate, chosen[:options.max_saved_combinations], mode="shadow", selection_deadline=deadline)
         feed = {"at": timestamp(self.now()).isoformat(), "environment": self.environment,
                 "day": tipoff(slate[0]).tz_convert(service.phase1.timezone).date().isoformat(),
                 "forecasts": {key: item.team["team_summary"] for key, item in context_by_game.items()},
-                "candidates": candidates[:options.max_saved_combinations], "policy_version": POLICY}
+                "candidates": candidates[:options.max_saved_combinations], "priced_candidates": priced,
+                "market_candidates": market_candidates,
+                "target_american_odds": [options.target_american_min, options.target_american_max],
+                "policy_version": POLICY}
         self.store.save_slate(feed)
         self._signature = fingerprint
         return feed

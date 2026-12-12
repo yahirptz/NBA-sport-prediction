@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-from src.court.media import HOSTS, manifest, refresh_media
+from src.court.media import HOSTS, manifest, rate_limit_end, refresh_media
 from src.phase1.pipeline import current_rosters
 from src.phase1.storage import ParquetStore, atomic_bytes, timestamp, utc_now
 
@@ -130,15 +130,7 @@ def discover_and_cache(root, settings, session, *, limit=100, force=False, now=N
         response = error.response
         if response is None or response.status_code != 429:
             raise
-        retry_after = response.headers.get("Retry-After", "")
-        if retry_after.isdecimal():
-            retry = now + timedelta(seconds=int(retry_after))
-        else:
-            try:
-                retry = timestamp(retry_after) if retry_after else now + timedelta(hours=1)
-            except ValueError:
-                retry = now + timedelta(hours=1)
-        retry = max(now + timedelta(minutes=1), retry).isoformat()
+        retry = rate_limit_end(response, now)
         atomic_bytes(cooldown_file, json.dumps({"retry_at": retry}).encode())
         return coverage | {"examined": 0, "cached": 0, "retry_at": retry}
     result = refresh_media(settings, session=session, entries=verified, force=force, now=now)
@@ -147,8 +139,16 @@ def discover_and_cache(root, settings, session, *, limit=100, force=False, now=N
         atomic_bytes(path / "licenses.json", json.dumps(catalog | successes, indent=2, ensure_ascii=False).encode())
     if people:
         next_check = (now + timedelta(days=settings.media_recheck_days)).isoformat()
-        state.update({player: next_check for player in people if f"player-{player}" not in successes})
+        state.update({player: next_check for player in people if f"player-{player}" not in successes
+                      and result.get(f"player-{player}") != "rate_limited"})
         atomic_bytes(state_file, json.dumps(state).encode())
     covered = sum(f"player-{key}" in (known | successes) for key in ids)
+    throttled = {urlsplit(verified[key]["url"]).hostname for key, status in result.items() if status == "rate_limited"}
+    retry = {}
+    if throttled:
+        hosts = json.loads((path / "download-cooldowns.json").read_text(encoding="utf-8"))
+        retry = {"retry_at": min(hosts[host] for host in throttled)}
+        atomic_bytes(cooldown_file, json.dumps(retry).encode())
     return {"active_roster_players": len(ids), "examined": len(people), "id_and_license_verified": len(verified),
-            "cached": len(successes), "active_players_with_catalog_entry": covered, "asset_results": dict(Counter(result.values()))}
+            "cached": len(successes), "active_players_with_catalog_entry": covered,
+            "asset_results": dict(Counter(result.values()))} | retry

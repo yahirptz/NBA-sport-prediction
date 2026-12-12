@@ -565,8 +565,8 @@ class SlateAnalysis:
                  min_probability=.12, max_probability=.92):
         """Search a bounded, game- and market-diverse prefiltered candidate pool."""
         lengths = tuple(dict.fromkeys(lengths))
-        if not lengths or set(lengths) - {2, 3, 4} or min(limit, max_candidates, max_evaluations) <= 0:
-            raise ValueError("Automatic analysis uses two, three, or four conditions and positive search limits")
+        if not lengths or set(lengths) - {2, 3, 4, 5} or min(limit, max_candidates, max_evaluations) <= 0:
+            raise ValueError("Automatic analysis uses two through five conditions and positive search limits")
         buckets = defaultdict(lambda: defaultdict(list))
         seen = set()
         for entry in legs:
