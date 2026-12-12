@@ -14,7 +14,7 @@ target_american_min = 100
 target_american_max = 200
 quote_max_age_minutes = 20
 # The official play-by-play transport was refused in local probes.
-auto_collect_advanced = false
+auto_collect_advanced = true
 collect_team_markets = false
 advanced_games_per_cycle = 2
 

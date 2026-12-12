@@ -12,10 +12,11 @@ import tarfile
 import pandas as pd
 from requests import RequestException
 
-from src.phase1.http import CollectionDeadline, CollectionStopped, ProviderCooldown
+from src.phase1.http import CollectionDeadline, CollectionStopped, Collector, ProviderCooldown
 from src.phase1.pipeline import rows
-from src.phase1.sources import source_metadata
+from src.phase1.sources import ARCHIVE_URL as STATS_ARCHIVE_URL, source_metadata
 from src.phase1.storage import job_lock, latest, latest_box, timestamp, utc_now
+from src.phase1.validation import game_type_for_id
 from src.phase2.usage import BudgetExceeded
 from src.phase42.court import court_zone, normalize_coordinates
 
@@ -23,6 +24,12 @@ PBP_URL = "https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_{game_
 ARCHIVE_REPO = "https://github.com/jsierrahoopshype/nba-data-archive"
 ARCHIVE_URL = ARCHIVE_REPO + "/releases/download/{kind}/{kind}_{start}.tar.xz"
 ARCHIVE_LICENSE = ARCHIVE_REPO + "/blob/main/LICENSE"
+PUBLISHED_EVENTS_SOURCE = "billmill_game_events"
+PUBLISHED_EVENT_COLUMNS = (
+    "season", "game_id", "action_id", "period", "time", "team_id", "person_id", "action_type", "sub_type",
+    "description", "shot_result", "is_field_goal", "shot_value", "shot_distance", "x", "y", "home_team_id",
+    "away_team_id", "home_score", "away_score", "matches_box_score",
+)
 SOURCE_TYPES = {"shots": "shotdetail", "events": "nbastatsv3", "matchups": "matchups"}
 TABLES = {name: f"advanced_{name}" for name in SOURCE_TYPES}
 CHECKS = "advanced_checks"
@@ -254,6 +261,55 @@ def parse_play_by_play(payload, game, player_teams):
     return _play_by_play(bundle["actions"], game, player_teams)
 
 
+def _published_event_table(content):
+    if len(content) > MAX_ARCHIVE_BYTES:
+        raise ValueError("Published play-by-play exceeds the season file size limit")
+    return pd.read_parquet(BytesIO(content), columns=list(PUBLISHED_EVENT_COLUMNS))
+
+
+def _published_game_rows(group, game, player_teams):
+    """Convert the publisher's elapsed seconds and coordinates without inventing tracking fields."""
+    game_key, season = game["game_id"], game["season"]
+    if game_type_for_id(game_key, season) is None:
+        raise ValueError("Published game does not have a valid NBA season ID")
+    end_year = int(season[:4]) + 1
+    if (not group["game_id"].eq(game_key).all() or not group["season"].eq(end_year).all()
+            or not group["home_team_id"].map(_positive).eq(game["home_team_id"]).all()
+            or not group["away_team_id"].map(_positive).eq(game["away_team_id"]).all()):
+        raise ValueError("Published game identifiers or teams disagree with the verified schedule")
+    actions = []
+    last_elapsed = -1.
+    ordered = group.sort_values("action_id")
+    if ordered["action_id"].duplicated().any():
+        raise ValueError("Published game contains duplicate action IDs")
+    for row in ordered.to_dict("records"):
+        identity, period, elapsed = _positive(row["action_id"]), _positive(row["period"]), _float(row["time"])
+        if identity is None or period is None or elapsed is None or elapsed < last_elapsed:
+            raise ValueError("Published game has an invalid or out-of-order action clock")
+        start = 720 * min(period - 1, 4) + 300 * max(0, period - 5)
+        width = 720 if period <= 4 else 300
+        left = round(start + width - elapsed, 6)
+        if not 0 <= left <= width:
+            raise ValueError("Published action clock is outside its period")
+        minutes, seconds = divmod(left, 60)
+        last_elapsed = elapsed
+        actions.append({
+            "actionId": identity, "period": period, "clock": f"PT{int(minutes)}M{seconds:.6f}S",
+            "teamId": row["team_id"], "personId": row["person_id"], "actionType": _text(row["action_type"]) or "Unclassified",
+            "subType": row["sub_type"], "description": row["description"], "shotResult": row["shot_result"],
+            "shotValue": row["shot_value"], "isFieldGoal": int(row["is_field_goal"] is True),
+            "xLegacy": row["x"], "yLegacy": row["y"], "shotDistance": row["shot_distance"],
+            "scoreHome": row["home_score"], "scoreAway": row["away_score"],
+        })
+    events, shots = _play_by_play(actions, game, player_teams)
+    if len(events) != len(actions):
+        raise ValueError("Published game contains actions that could not be verified")
+    valid_rotation = bool(group["matches_box_score"].eq(True).all())
+    for event in events:
+        event["publisher_rotation_verified"] = valid_rotation
+    return events, shots
+
+
 def _archive_table(content, kind, start):
     if len(content) > MAX_ARCHIVE_BYTES:
         raise ValueError("Archive exceeds the configured format size limit")
@@ -282,6 +338,9 @@ def read_advanced(view, table, cutoff=None):
         from src.phase42.court import _known_before
 
         data = _known_before(data, cutoff)
+        if "box_retrieved_at" in data:
+            verified_at = pd.to_datetime(data["box_retrieved_at"], utc=True, format="mixed", errors="coerce")
+            data = data.loc[data["box_retrieved_at"].isna() | verified_at.le(timestamp(cutoff))]
     if data.empty:
         return data
     # Prefer the direct feed for events and the richer historical shot-chart feed for shots.
@@ -304,6 +363,10 @@ def advanced_coverage(view):
                         "first_game": str(records["game_date"].min()), "last_game": str(records["game_date"].max())}
         if kind == "shots":
             result[kind]["located"] = int(records["zone"].notna().sum())
+    from src.phase44.rotations import published_rotation_coverage
+
+    if rotations := published_rotation_coverage(view):
+        result["player rotations"] = rotations
     return result
 
 
@@ -355,8 +418,9 @@ class AdvancedCollector:
         indexed = {row["game_id"]: row for row in rows(schedule.sort_values(["game_date", "game_id"]))}
         players = players.loc[players["game_id"].isin(indexed), ["game_id", "player_id", "team_id"]]
         validated = {gid: dict(zip(fields["player_id"], fields["team_id"])) for gid, fields in players.groupby("game_id")}
-        scorecols = ["game_id", "team_id", "pts", "fga"]
-        team_stats = {gid: fields.set_index("team_id")[["pts", "fga"]].to_dict("index") for gid, fields in
+        stats = ["pts", "fga", "retrieved_at"]
+        scorecols = ["game_id", "team_id", *stats]
+        team_stats = {gid: fields.set_index("team_id")[stats].to_dict("index") for gid, fields in
                       teams.loc[teams["game_id"].isin(indexed)].reindex(columns=scorecols).groupby("game_id")}
         return indexed, validated, team_stats, view.read(CHECKS)
 
@@ -388,6 +452,9 @@ class AdvancedCollector:
                              len(records) if not reason else 0, revision if not reason else None, reason, skipped))
         if not reason:
             context = _context(game, meta, source_kind) | {"revision": revision}
+            if source_kind == PUBLISHED_EVENTS_SOURCE:
+                observed = [timestamp(team["retrieved_at"]) for team in team_stats.values() if pd.notna(team["retrieved_at"])]
+                context["box_retrieved_at"] = max(observed).isoformat() if observed else None
             output[kind].extend(record | context for record in records)
 
     def _append(self, output, audits):
@@ -445,6 +512,69 @@ class AdvancedCollector:
                         if isinstance(error, RequestException) and error.response is not None and error.response.status_code in (401, 403):
                             break
             return self._append(output, audits)
+
+    def collect_published(self, season, games=None, *, limit=10, deadline=None, already_locked=False, cache_root=None):
+        """Recover verified events and located shots with one budgeted season-file request."""
+        if not re.fullmatch(r"20[0-9]{2}-[0-9]{2}", str(season)) or int(season[-2:]) != (int(season[:4]) + 1) % 100:
+            raise ValueError("Season must be formatted YYYY-YY")
+        if type(limit) is not int or not 1 <= limit <= 1500:
+            raise ValueError("Set a season import limit from 1 to 1500 games")
+        source_kind = PUBLISHED_EVENTS_SOURCE
+        outputs, audits = {"events": [], "shots": []}, []
+        with self._locked(already_locked):
+            known, players, teams, checks = self._final_inputs(games, season)
+            previous = self._check_index(checks, source_kind)
+            now = timestamp(self.now())
+            wanted = {}
+            for gid in reversed(known):
+                pending = []
+                for kind in outputs:
+                    record = previous.get((gid, kind))
+                    if record is None or (record["state"] != "available" and
+                                          now - timestamp(record["checked_at"]) >= RETRY_AFTER):
+                        pending.append(kind)
+                if pending and gid in players:
+                    wanted[gid] = pending
+                    if len(wanted) == limit:
+                        break
+            if not wanted:
+                return self._append(outputs, audits)
+            url = STATS_ARCHIVE_URL.format(dataset="game_events", end_year=int(season[:4]) + 1)
+            if cache_root is not None and (response := Collector.read_cached(cache_root, url)) is None:
+                raise ValueError("No intact published season response exists in the requested cache")
+            try:
+                if cache_root is None:
+                    with self.http.batch(game_count=len(wanted), priority="optional"):
+                        response = self.http.get(url, shared=True, deadline=deadline)
+                meta = _response_meta(response, url, self.now(), source_kind)
+                raw = _published_event_table(response.content)
+            except CollectionStopped:
+                return self._append(outputs, audits)
+            except (CollectionDeadline, ProviderCooldown, BudgetExceeded):
+                return self._append(outputs, audits)
+            except SOURCE_ERRORS as error:
+                audits.extend(_audit(known[gid], kind, source_kind, "unavailable", now, reason=_reason(error))
+                              for gid, kinds in wanted.items() for kind in kinds)
+                return self._append(outputs, audits)
+            groups = {gid: group for gid, group in raw.loc[raw["game_id"].isin(wanted)].groupby("game_id", sort=False)}
+            digest = sha256(response.content).hexdigest()
+            for gid, kinds in wanted.items():
+                if deadline is not None and timestamp(self.now()) >= timestamp(deadline):
+                    break
+                game = known[gid]
+                try:
+                    group = groups.get(gid)
+                    if group is None:
+                        raise ValueError("Game is absent from the published season file")
+                    events, shots = _published_game_rows(group, game, players[gid])
+                    if reason := self._expected("events", events, game, teams[gid]):
+                        raise ValueError(reason)
+                    prepared = {"events": events, "shots": shots}
+                    for kind in kinds:
+                        self._persist(outputs, audits, kind, game, prepared[kind], teams[gid], meta, source_kind, digest, 0)
+                except (ValueError, TypeError, KeyError) as error:
+                    audits.extend(_audit(game, kind, source_kind, "unavailable", now, reason=str(error)) for kind in kinds)
+            return self._append(outputs, audits)
 
     def backfill(self, season, *, kinds=("shots", "events", "matchups"), limit_games=None, already_locked=False,
                  files=None, retry_missing=False):

@@ -17,7 +17,7 @@ from src.phase42.court import role_archetypes
 from src.phase42.models import _box_rates, team_history
 from src.phase42.slate import SlateLeg, player_value
 
-RESEARCH_VERSION = "phase43-context-v1"
+RESEARCH_VERSION = "phase44-context-v2"
 WINDOWS = (3, 5, 10, 15, 20)
 MIN_SPLIT = 12
 MIN_HOLDOUT = 5
@@ -159,13 +159,16 @@ def _discovery(sample, comparison, baseline):
     holdout = [[row for row in frame if row["game_date"] >= boundary] for frame in (sample, comparison)]
     hit_counts = [sum(row["outcome"] == "hit" for row in frame) for frame in train]
     rates = [hit / len(frame) if frame else None for hit, frame in zip(hit_counts, train, strict=True)]
-    held_rates = [sum(row["outcome"] == "hit" for row in frame) / len(frame) if frame else None for frame in holdout]
+    held_hits = [sum(row["outcome"] == "hit" for row in frame) for frame in holdout]
+    held_rates = [hit / len(frame) if frame else None for hit, frame in zip(held_hits, holdout, strict=True)]
     shrunk = (sum(row["outcome"] == "hit" for row in sample) + 8 * baseline) / (len(sample) + 8)
     credible = min(map(len, train)) >= MIN_SPLIT and min(map(len, holdout)) >= MIN_HOLDOUT
     p = fisher_exact([[hit, len(frame) - hit] for hit, frame in zip(hit_counts, train, strict=True)])[1] if credible else None
+    validation_p = fisher_exact([[hit, len(frame) - hit] for hit, frame in zip(held_hits, holdout, strict=True)])[1] if credible else None
     delta = rates[0] - rates[1] if None not in rates else None
     held_delta = held_rates[0] - held_rates[1] if None not in held_rates else None
     return {"sample_status": "eligible" if credible else "too_small_for_holdout", "p_value": p,
+            "holdout_p_value": validation_p,
             "baseline_hit_rate": baseline, "shrunk_hit_rate": shrunk, "holdout_start": boundary,
             "holdout_sample_size": len(holdout[0]), "holdout_comparison_size": len(holdout[1]),
             "discovery_rate_difference": delta, "holdout_rate_difference": held_delta,
@@ -175,15 +178,19 @@ def _discovery(sample, comparison, baseline):
 def _adjust_patterns(claims):
     # Holm controls the fixed outcome-tested family. Claims remain descriptive even
     # when the split repeats on a chronological holdout.
-    tested = sorted((claim for claim in claims if claim.get("test", {}).get("p_value") is not None),
-                    key=lambda claim: claim["test"]["p_value"])
-    maximum = 0.
-    for index, claim in enumerate(tested):
-        test = claim["test"]
-        maximum = max(maximum, min(1., test["p_value"] * (len(tested) - index)))
-        test["holm_p_value"] = maximum
-        test["family_size"] = len(tested)
-        test["repeated_at_5_percent"] = bool(maximum <= .05 and test["holdout_direction_repeated"])
+    for raw, adjusted in (("p_value", "holm_p_value"), ("holdout_p_value", "holdout_holm_p_value")):
+        tested = sorted((claim["test"] for claim in claims if claim.get("test", {}).get(raw) is not None),
+                        key=lambda test: test[raw])
+        maximum = 0.
+        for index, test in enumerate(tested):
+            maximum = max(maximum, min(1., test[raw] * (len(tested) - index)))
+            test[adjusted] = maximum
+            test["family_size"] = len(tested)
+    for claim in claims:
+        if (test := claim.get("test")) and test.get("holm_p_value") is not None:
+            test["repeated_at_5_percent"] = bool(test["holm_p_value"] <= .05
+                                                and test.get("holdout_holm_p_value", 1) <= .05
+                                                and test["holdout_direction_repeated"])
 
 
 class _Evidence:

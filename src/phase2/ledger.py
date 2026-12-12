@@ -508,6 +508,16 @@ class Ledger:
         return self._prediction_rows(game_id, official_only=official_only, since=since, evaluated=True,
                                      history=history, model_only=model_only)
 
+    def official_evaluation_revisions(self):
+        """List the latest labels attached to locked forecasts without loading player payloads."""
+        return self._query("""
+            SELECT g.game_id, g.official_snapshot_id AS snapshot_id, b.box_revision
+            FROM games g JOIN evaluation_batches b ON b.game_id=g.game_id
+            WHERE g.official_snapshot_id IS NOT NULL
+              AND b.id=(SELECT MAX(other.id) FROM evaluation_batches other WHERE other.game_id=g.game_id)
+            ORDER BY g.game_date, g.game_id
+        """)
+
     def _prediction_rows(self, game_id, *, official_only, since, evaluated=False, history=False, model_only=False):
         filters, parameters = [], []
         if game_id is not None:

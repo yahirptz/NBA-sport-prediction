@@ -97,6 +97,7 @@ huggingface = 3600
 "https://basketball-data.billmill.org/nba/stats/schedule/" = 900
 "https://basketball-data.billmill.org/nba/stats/player_seasons/" = 86400
 "https://basketball-data.billmill.org/nba/stats/rosters_daily/" = 3600
+"https://basketball-data.billmill.org/nba/stats/game_events/" = 21600
 "https://www.nba.com/players/injury-report" = 600
 "https://ak-static.cms.nba.com/" = 3600
 "https://api.the-odds-api.com/v4/sports/basketball_nba/events" = 900

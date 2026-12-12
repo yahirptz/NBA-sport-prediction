@@ -285,6 +285,22 @@ def _as_vector(values, *, integers=False):
     return numeric
 
 
+def _validate_player_box(values):
+    makes_attempts = (("fgm", "fga"), ("fg3m", "fg3a"), ("fg2m", "fg2a"), ("ftm", "fta"))
+    if any({made, attempts} <= values.keys() and (values[made] > values[attempts]).any()
+           for made, attempts in makes_attempts):
+        raise ValueError("Made shots cannot exceed shot attempts in a player game scenario")
+    if {"fgm", "fga", "fg3m", "fg3a"} <= values.keys():
+        two_made = values["fgm"].astype(float, copy=False) - values["fg3m"]
+        two_attempts = values["fga"].astype(float, copy=False) - values["fg3a"]
+        if (two_made < 0).any() or (two_attempts < two_made).any():
+            raise ValueError("Player game scenarios require coherent two-point and three-point shooting")
+    if {"pts", "fgm", "fg3m", "ftm"} <= values.keys():
+        points = 2. * values["fgm"] + values["fg3m"] + values["ftm"]
+        if (values["pts"] != points).any():
+            raise ValueError("Player game scenario points must equal made baskets and free throws")
+
+
 @dataclass
 class GameScenarios:
     game_id: str
@@ -318,6 +334,10 @@ class GameScenarios:
             raise ValueError("A player simulation refers to a team outside this game")
         self.players = {_identity(pid): {stat: _as_vector(values, integers=stat != "minutes") for stat, values in line.items()}
                         for pid, line in self.players.items()}
+        if any(len({len(vector) for vector in box.values()}) > 1 for box in self.players.values()):
+            raise ValueError("A player game scenario requires shooting vectors aligned on the same draws")
+        for box in self.players.values():
+            _validate_player_box(box)
         if (self.home_scores is None) != (self.away_scores is None):
             raise ValueError("Both home and away scores are needed for team outcomes")
         lengths = {len(vector) for line in self.players.values() for vector in line.values()}

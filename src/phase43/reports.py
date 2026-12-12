@@ -13,7 +13,7 @@ from src.phase4.analysis import AnalysisStore
 from src.phase42.service import IntelligenceStore
 
 LOG = logging.getLogger(__name__)
-VERSION = "context-research-2"
+VERSION = "context-research-3"
 DIRECTIONS = {">": "Over", "<": "Under", ">=": "At least", "<=": "At most"}
 STAT_NAMES = {"pts": "points", "reb": "rebounds", "ast": "assists", "fg3m": "made threes", "ftm": "made free throws",
               "fta": "free-throw attempts", "stl": "steals", "blk": "blocks", "tov": "turnovers", "minutes": "minutes",
@@ -208,7 +208,7 @@ class ReportWorker:
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="slate-research")
         self.pending = None
         self.last = None
-        self.errors_due = False
+        self.errors_due = True
 
     def poll(self, now, *, evaluated=False):
         self.errors_due |= evaluated
@@ -233,8 +233,10 @@ class ReportWorker:
     def _save(self, view, feed, now, evaluated):
         if evaluated:
             from src.phase43.mistakes import write_errors
+            from src.phase44.errors import write_reliability
 
             write_errors(self.settings, now)
+            write_reliability(self.settings, now, view=view)
         write_report(self.settings, view, feed, now=now)
 
     def close(self):

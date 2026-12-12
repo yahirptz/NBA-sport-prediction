@@ -2,6 +2,8 @@
 import argparse
 from collections import defaultdict
 import json
+from math import isfinite
+from numbers import Real
 from pathlib import Path
 
 import numpy as np
@@ -115,10 +117,10 @@ def _label(candidate, games, observed):
             if box is None or box["played"] is not True:
                 return None
             value = player_value(leg.stat, box)
-            if value is None:
-                return None
         else:
             value = team_value(leg, fixture["home_pts"], fixture["away_pts"], fixture["home_team_id"], fixture["away_team_id"])
+        if not isinstance(value, Real) or isinstance(value, bool) or not isfinite(value):
+            return None
         win, _ = leg.masks(value)
         hit &= bool(win)
     return int(hit)
