@@ -169,7 +169,7 @@ class Service:
         return True
 
     def _collect(self, jobs, game_ids, result_ids, correction_ids, pregame_jobs=(), market_stop_before=None,
-                 *, startup_schedule=False, startup_recovery=False):
+                 *, startup_schedule=False, startup_recovery=False, daily_advanced=False):
         if not jobs:
             return {}
         source = getattr(self.pipeline.nba, "http", None)
@@ -194,9 +194,11 @@ class Service:
                                          final_minutes=self.settings.windows["final"], stop_before=market_stop_before)
                 if market is not None:
                     result["markets"] = market["status"]
-            if self.intelligence is not None and (result_ids or correction_ids):
+            advance_season = startup_recovery or daily_advanced or "reconcile" in jobs
+            if self.intelligence is not None and (result_ids or correction_ids or advance_season):
                 advanced = self._prop_call(self.intelligence.collect, self.pipeline.store.view(), result_ids | correction_ids,
-                                           deadline=market_stop_before)
+                                           deadline=market_stop_before, recover=advance_season,
+                                           local_day=timestamp(self.now()).tz_convert(self.settings.phase1.timezone).date())
                 if advanced is not None:
                     result["advanced"] = "partial" if advanced.get("issues") else "done"
             return result
@@ -415,7 +417,7 @@ class Service:
                                          default=None)
                 results = self._collect(jobs, affected, post_ids | recovery_ids, correction_ids, pregame_refresh,
                                         market_stop_before, startup_schedule=startup_schedule,
-                                        startup_recovery=startup_completed)
+                                        startup_recovery=startup_completed, daily_advanced=bool(daily))
                 if startup_due:
                     self._record_startup_progress(results, schedule=startup_schedule, completed=startup_completed,
                                                   deadline=market_stop_before)

@@ -41,6 +41,13 @@ def _parser():
     backfill.add_argument("--kind", action="append", choices=("shots", "events", "matchups"))
     backfill.add_argument("--limit-games", type=int, help="Cap new games per dataset")
     backfill.add_argument("--asset", action="append", metavar="KIND=PATH", help="Reuse a downloaded and verified archive")
+    published = commands.add_parser("published-events", help="Recover shots and events from the published season data")
+    published.add_argument("season")
+    published.add_argument("--limit-games", type=int, default=500, help="Cap games in this season import")
+    published.add_argument("--from-cache", type=Path, help="Use an intact archived response without contacting the publisher")
+    rotations = commands.add_parser("published-rotations", help="Import verified player stints from a cached season response")
+    rotations.add_argument("season")
+    rotations.add_argument("--from-cache", type=Path, required=True)
     paper = commands.add_parser("paper", help="Inspect immutable individual or combination forecasts and settlement")
     paper.add_argument("--mode", choices=("individual", "shadow", "paper"), default="shadow")
     paper.add_argument("--game")
@@ -138,6 +145,19 @@ def _run(options):
                         files=files or None)
         finally:
             collector.close()
+    if command == "published-events":
+        from src.phase2.runtime import collector_for
+
+        collector = collector_for(params)
+        try:
+            return AdvancedCollector(collector, store).collect_published(options.season, limit=options.limit_games,
+                                                                        cache_root=options.from_cache)
+        finally:
+            collector.close()
+    if command == "published-rotations":
+        from src.phase44.rotations import import_published_rotations
+
+        return import_published_rotations(store, options.season, options.from_cache)
     if command == "import-quotes":
         from src.phase42.markets import SlateOddsStore
 

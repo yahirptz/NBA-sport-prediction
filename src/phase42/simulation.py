@@ -218,6 +218,9 @@ def _execute(root):
     second = tick(210)
     settled = engine.ledger.records(mode="shadow")
     tick(530)
+    from src.phase44.errors import write_reliability
+
+    reliability = write_reliability(settings, clock())
     immutable = {row["id"]: row["probability"] for row in selections} == {row["id"]: row["probability"] for row in settled}
     return {"environment": "simulation", "api_mode": "economy", "game_ids": list(FIXTURE_GAMES),
             "fixture_requests": [name for name, _ in nba.calls], "availability_refreshes": len(injuries.requests),
@@ -225,6 +228,7 @@ def _execute(root):
             "external_requests": 0, "individual_predictions": len(forecasts),
             "forecast_markets": sorted({row["legs"][0]["market_type"] for row in forecasts}),
             "phase2_evaluated": first["evaluated"] + second["evaluated"],
+            "reliability_rows": reliability["records"], "reliability_games": reliability["games"],
             "slate_individual_evaluated": engine.ledger.summary("individual")["scored"],
             "team_feature_count": len(set().union(*(team["features"] for team in teams))),
             "frozen_shadow_combinations": len(selections), "mixed_shadow_combinations": len(eligible_mixed),

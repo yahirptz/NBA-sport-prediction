@@ -10,9 +10,11 @@ import pytest
 import requests
 
 from src.phase1.storage import ParquetStore
-from src.phase42.advanced import AdvancedCollector, advanced_coverage, game_clock, parse_play_by_play, read_advanced
+from src.phase42.advanced import (AdvancedCollector, PUBLISHED_EVENTS_SOURCE, advanced_coverage, game_clock,
+                                  parse_play_by_play, read_advanced)
 from src.phase42.court import court_zone, defender_profile, matchup_zones, normalize_coordinates, team_game_profile, zone_profile
 from src.phase42.rotation import common_units, lineup_coverage, lineup_stints, read_lineups, save_lineups
+from src.phase44.rotations import validate_player_rotations
 
 HOME, AWAY = 1610612760, 1610612745
 GAME = {"game_id": "0022500001", "game_date": "2025-10-21", "season": "2025-26", "status": "final",
@@ -167,6 +169,73 @@ def test_historical_archive_verifies_identity_and_reuses_successful_checkpoint(t
     assert collector.backfill("2025-26", kinds=("shots",))["game_checks"] == 0
     assert len(http.requests) == 1 and http.requests[0][1]["shared"]
     assert advanced_coverage(store.view())["shots"]["located"] == 2
+
+
+def _published_events(*, last_score=2):
+    common = {"season": 2026, "game_id": GAME["game_id"], "home_team_id": str(HOME), "away_team_id": str(AWAY),
+              "sub_type": None, "description": None, "shot_distance": None, "away_score": 0,
+              "matches_box_score": True, "home_score": 2}
+    first = {"action_id": 1, "period": 1, "time": 30.2, "team_id": str(HOME), "person_id": "101",
+             "action_type": "Made Shot", "shot_result": "Made", "is_field_goal": True, "shot_value": 2, "x": -12, "y": 15}
+    last = {"action_id": 2, "period": 4, "time": 2879.5, "team_id": str(AWAY), "person_id": "201",
+            "action_type": "Missed Shot", "shot_result": "Missed", "is_field_goal": True, "shot_value": 3,
+            "x": 230, "y": 15, "home_score": last_score}
+    buffer = BytesIO()
+    pd.DataFrame([common | first, common | last]).to_parquet(buffer, index=False)
+    return buffer.getvalue()
+
+
+def test_published_events_use_one_season_request_and_preserve_receipt(tmp_path):
+    store = _store(tmp_path)
+    http = _HTTP(_Response(_published_events()))
+    collector = AdvancedCollector(http, store, now=lambda: NOW)
+    result = collector.collect_published("2025-26")
+    assert (result["shots"], result["events"], result["available"]) == (2, 2, 2)
+    assert collector.collect_published("2025-26")["game_checks"] == 0
+    assert len(http.requests) == 1 and http.requests[0][1]["shared"]
+    assert "/game_events/season=2026/data.parquet" in http.requests[0][0]
+    assert read_advanced(store.view(), "shots", cutoff=NOW - timedelta(seconds=1)).empty
+    events = read_advanced(store.view(), "events", cutoff=NOW + timedelta(seconds=1))
+    assert events["elapsed_seconds"].tolist() == pytest.approx([30.2, 2879.5])
+    assert events["retrieved_at"].tolist() == [NOW.isoformat()] * 2
+    assert events["source_kind"].tolist() == [PUBLISHED_EVENTS_SOURCE] * 2
+    assert events["player_id"].tolist() == [101, 201]
+    assert events[["foul_drawn_by", "assisted_by", "possession_team_id"]].isna().all().all()
+    assert read_advanced(store.view(), "shots")["zone"].tolist() == ["restricted_area", "right_corner_three"]
+
+
+def test_published_events_reject_wrong_final_and_defer_identical_retry(tmp_path):
+    collector = AdvancedCollector(_HTTP(_Response(_published_events(last_score=3))), _store(tmp_path), now=lambda: NOW)
+    result = collector.collect_published("2025-26")
+    assert result["shots"] == result["events"] == 0
+    assert len(result["issues"]) == 2
+    assert {issue["reason"] for issue in result["issues"]} == {"Play-by-play score disagrees with final team box scores"}
+    assert collector.collect_published("2025-26")["game_checks"] == 0
+    assert len(collector.http.requests) == 1
+
+
+def test_published_player_rotations_require_five_players_and_matching_box():
+    box = pd.DataFrame([
+        {"player_id": player, "team_id": team, "played": True, "game_minutes": 48, "minutes": 48, "pts": 4, "plus_minus": 0}
+        for team, players in ((HOME, range(101, 106)), (AWAY, range(201, 206))) for player in players
+    ])
+    rotations = box[["player_id", "team_id", "pts", "plus_minus"]].assign(
+        game_id=GAME["game_id"], season=2026, in_time=0, out_time=2880, period=1, matches_box_score=True)
+    assert validate_player_rotations(rotations, GAME, box)["duration_seconds"].sum() == 28800
+    stale = rotations.copy()
+    stale.loc[0, "plus_minus"] = -1
+    with pytest.raises(ValueError, match="plus-minus disagrees"):
+        validate_player_rotations(stale, GAME, box)
+    impossible = rotations.copy()
+    impossible.loc[0, "out_time"] = 2875
+    with pytest.raises(ValueError, match="five distinct players"):
+        validate_player_rotations(impossible, GAME, box)
+
+
+def test_published_events_defer_parsing_when_deadline_reached(tmp_path):
+    collector = AdvancedCollector(_HTTP(_Response(_published_events())), _store(tmp_path), now=lambda: NOW)
+    result = collector.collect_published("2025-26", deadline=NOW)
+    assert result["game_checks"] == result["events"] == result["shots"] == 0
 
 
 def test_defender_metrics_require_explicit_pairings_and_support():

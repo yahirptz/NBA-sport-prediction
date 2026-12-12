@@ -14,6 +14,7 @@ from src.phase2.prediction import ForecastBatch, _digest
 from src.phase2.targets import SPECIALIZED_CLASSIFICATION_THRESHOLDS
 from src.phase3.dataset import FEATURE_SCHEMA, forecast_features, published_history, regular_box_coordinates
 from src.phase3.evidence import BINARY_BASELINE, RECENT_BASELINE, slot
+from src.phase44.shadow_minutes import MinutesShadow
 
 LOG = logging.getLogger(__name__)
 
@@ -40,7 +41,9 @@ class AdaptivePredictor:
         self.reference, self.models, self.max_shadows = reference, models, max_shadows
         self.override_features = build_features
         self.now = now
+        self.minutes_shadow = MinutesShadow(models)
         self._history_key = None
+        self._history_cutoff = None
         self._history = None
         self._coordinates = None
         self._features = {}
@@ -105,10 +108,11 @@ class AdaptivePredictor:
         if marks is None or self._history_key is None or self._history_key[0] != marks:
             self._coordinates = regular_box_coordinates(view)
         key = marks, date, boundary
-        if marks is None or key != self._history_key:
+        if marks is None or key != self._history_key or cutoff < self._history_cutoff:
             self._history = published_history(view, cutoff, coordinates=self._coordinates)
             self._prepared = prepare_history(self._history)
             self._history_key = key
+            self._history_cutoff = cutoff
             self._features.clear()
         group_key = game["game_id"], game["tipoff_at"], tuple(row["player_id"] for row in players)
         if group_key not in self._features:
@@ -154,7 +158,13 @@ class AdaptivePredictor:
             except (ValueError, RuntimeError, OSError, KeyError) as error:
                 LOG.warning("Phase 3 could not select models. Using academic forecasts: %s", error)
                 return initial
-            if not selections:
+            shadow = None
+            try:
+                if self.max_shadows:
+                    shadow = self.minutes_shadow.ready(cutoff)
+            except (ValueError, RuntimeError, OSError, KeyError, TypeError) as error:
+                LOG.warning("Phase 4.4 minutes shadow could not be selected: %s", error)
+            if not selections and shadow is None:
                 return initial
             players = deepcopy(initial.players)
             eligible = [player for player in players if player["eligibility"] == "eligible"]
@@ -190,6 +200,14 @@ class AdaptivePredictor:
                     models_used.append({"version": manifest["version"], "target_key": manifest["target_key"], "role": role})
                 except (ValueError, TypeError, RuntimeError, OSError, KeyError, ImportError) as error:
                     self._failed_model(manifest, role, error)
+            if shadow is not None and (self.now is None or end - timestamp(self.now()) >= pd.Timedelta(seconds=6)):
+                try:
+                    features = _vector(frame, shadow["feature_columns"])
+                    estimates = self.minutes_shadow.project(shadow, features)
+                    self._regression(eligible, shadow, "shadow", frame, _values(features), estimates)
+                    models_used.append({"version": shadow["version"], "target_key": shadow["target_key"], "role": "shadow"})
+                except (ValueError, TypeError, RuntimeError, OSError, KeyError, ImportError) as error:
+                    self._failed_model(shadow, "shadow", error)
             if not models_used:
                 return initial
             context = initial.context | {"phase3_models": models_used}
