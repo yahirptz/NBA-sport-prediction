@@ -59,10 +59,19 @@ def _training(data):
     return TrainingJournal(phase3_root(data.root, data.service.environment)).history(24)
 
 
-def _predictions(data, games, records):
-    from src.court.discovery import collect_predictions
+def _learning_outcome(run):
+    rejected = run.get("rejected") or []
+    duplicate = "Identical model parameters were already registered on another dataset version"
+    if (run.get("reason") == "No candidate fit and validated" and rejected
+            and all(row.get("reason") == duplicate for row in rejected)):
+        return "No new player model", f"{len(rejected)} fits matched registered models"
+    return label(run.get("status")), run.get("reason")
 
-    return collect_predictions(data, records, games)
+
+def _predictions(data, games, records):
+    from src.court.discovery import _sort_predictions, collect_predictions
+
+    return _sort_predictions(collect_predictions(data, records, games), "Model reliability")
 
 
 def _scored_results(data):
@@ -112,7 +121,9 @@ def render_overview(data):
                    {game["game_id"]: team_summary(data, game) for game in slate})
     else:
         empty("No games in today’s saved schedule", "The next schedule refresh will update the slate when data is available.")
-    section("Top predictions", "Ranked from saved forecasts and recent appearances. Probabilities assume the player appears.")
+    section("Daily research", "Matchup evidence, injury context and saved paper-research combinations.")
+    st.html(link_to("Open daily research", "daily-research", action=True))
+    section("Player predictions", "Ordered by model reliability. Player probabilities are conditional on participation.")
     if recommendations:
         prediction_cards(recommendations[:data.settings.overview_recommendations], data.settings, data.zone)
         st.html(link_to("Explore all predictions", "predictions"))
@@ -142,9 +153,10 @@ def render_overview(data):
         section("Learning activity")
         if learning:
             run = learning[0]
-            st.write(f'{label(run.get("status"))} · {time_label(run.get("updated_at"), data.zone, full=True)}')
-            if run.get("reason"):
-                st.caption(run["reason"])
+            status, detail = _learning_outcome(run)
+            st.write(f'{status} · {time_label(run.get("updated_at"), data.zone, full=True)}')
+            if detail:
+                st.caption(detail)
         else:
             empty("No recorded training run", "Nightly readiness checks use newly verified player appearances.")
         st.html(link_to("View learning activity", "learning"))
@@ -415,10 +427,11 @@ def render_learning(data):
     events = []
     for run in state:
         fitted = len(run.get("candidates") or run.get("trained") or [])
-        details = [run.get("reason") or f'{run.get("new_games", 0)} new games · {run.get("new_appearances", 0)} new appearances']
+        status, detail = _learning_outcome(run)
+        details = [detail or f'{run.get("new_games", 0)} new games · {run.get("new_appearances", 0)} new appearances']
         if fitted:
             details.append(f"{fitted} fitted candidates")
-        events.append((run.get("updated_at"), f'{label(run.get("cadence"), "Training")} · {label(run.get("status"))}', " · ".join(details)))
+        events.append((run.get("updated_at"), f'{label(run.get("cadence"), "Training")} · {status}', " · ".join(details)))
     for item in store.history() + report.get("history", []):
         events.append((item.get("at", item.get("recorded_at")), label(item.get("event", "Model deployment")),
                        str(item.get("reason") or item.get("target_key") or "Version change")))

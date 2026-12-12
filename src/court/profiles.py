@@ -6,7 +6,8 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from src.court.components import AVAIL, ROLE, chip, empty as _empty, initials, metric_tiles, number, pct, team_logo, time_label
+from src.court.components import (AVAIL, DIRECTION_LABELS, ROLE, chip, empty as _empty, initials, leg_label,
+                                  link_to, metric_tiles, number, pct, required_outcome, team_logo, time_label)
 from src.court.data import SHORT_STATS, STATS, TEAMS, hit_splits, hits, teammate_splits
 from src.court.media import media_html
 from src.phase1.config import season_for
@@ -213,7 +214,8 @@ def _threshold_snapshot(data, record, player, stat, directory, selected, line, d
     low, high = _value(summary.get("lower")), _value(summary.get("upper"))
     st.caption(f"{model} · {projected} · Interval {low}–{high} · Saved {_time(record['cutoff_at'], data)}")
     st.caption(f"Experimental over, under and equality estimates are conditional on playing. "
-               f"The selected {direction} {line:g} comparison has {estimate['probability']:.1%} distribution probability.")
+               f"{leg_label(dict(stat=stat, operator=direction, threshold=line))} has "
+               f"{estimate['probability']:.1%} distribution probability.")
     if exact:
         st.caption(f"Exact forecast source {ROLE[exact['validation_status']]} · {exact['model_version']}")
 
@@ -345,19 +347,34 @@ def render_players(data, *, player_id=None, game_id=None, statistic=None, thresh
         _empty("No verified statistical history", "The local store has no usable appearances for this player.")
         return
     left, middle, right = st.columns((2, 1, 1))
-    stat = left.selectbox("Statistic", options, index=options.index(statistic) if statistic in options else 0,
+    stat = left.selectbox("Statistical market", options, index=options.index(statistic) if statistic in options else 0,
                           format_func=STATS.get, key=f"cp_stat_{selected}_{statistic}")
-    direction = middle.selectbox("Direction", DIRECTIONS, index=DIRECTIONS.index(operator) if operator in DIRECTIONS else 0,
-                                  key=f"cp_direction_{selected}_{operator}")
+    direction = middle.selectbox("Pick direction", DIRECTIONS, index=DIRECTIONS.index(operator) if operator in DIRECTIONS else 0,
+                                 format_func=DIRECTION_LABELS.get, key=f"cp_direction_{selected}_{operator}")
     anchor = threshold if (stat == statistic and isinstance(threshold, (int, float)) and np.isfinite(threshold)
                            and threshold >= 0) else DEFAULT_LINES.get(stat, .5)
-    line = right.number_input("Threshold", min_value=0.0, value=float(anchor), step=.5,
-                              key=f"cp_threshold_{selected}_{stat}_{anchor}")
+    line_key = f"cp_threshold_{selected}_{stat}_{anchor}"
+    if line_key not in st.session_state:
+        st.session_state[line_key] = float(anchor)
+    line = right.number_input("Statistical line", min_value=0.0, step=.5, key=line_key)
+
+    def adjust_line(amount):
+        st.session_state[line_key] = round(max(0.0, st.session_state[line_key] + amount), 2)
+
+    lower, raise_line, description = st.columns((1, 1, 4), vertical_alignment="center")
+    lower.button("Lower line (−0.5)", key=f"{line_key}_lower", disabled=line == 0, on_click=adjust_line, args=(-.5,))
+    raise_line.button("Raise line (+0.5)", key=f"{line_key}_raise", on_click=adjust_line, args=(.5,))
+    description.caption(f"{leg_label(dict(stat=stat, operator=direction, threshold=line))}. "
+                        f"{required_outcome(stat, direction, line)}")
     windows = ("Last 5", "Last 10", "Last 15", "Last 20", "Current season")
     period = st.radio("Game window", windows, index=1, horizontal=True, key=f"cp_form_period_{selected}")
     season_games = career.loc[career.season.eq(season)] if "season" in career else career.iloc[:0]
     observed = season_games if period == windows[-1] else career.tail(int(period.split()[-1]))
     _threshold_snapshot(data, record, player, stat, observed, selected, line, direction)
+    if record and player:
+        st.html(link_to("View research for this condition", "daily-research", action=True, player=selected,
+                        game=record["game"]["game_id"], snapshot=record["snapshot_id"], stat=stat,
+                        operator=direction, threshold=line))
     form, match, availability, logs, shooting = st.tabs(("Recent form", "Matchup", "Injury impact", "Game logs", "Court map"),
                                                        key=f"cp_profile_details_{selected}", on_change="rerun")
     if form.open:

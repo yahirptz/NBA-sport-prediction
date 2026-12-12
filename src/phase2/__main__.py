@@ -84,6 +84,9 @@ def serve_foreground(service, shutdown):
             learner = getattr(service, "learning", None)
             if learner is not None:
                 learner.close()
+            research = getattr(service, "research", None)
+            if research is not None:
+                research.close()
             write_json(root / SERVICE_FILE, metadata | {"stopped_at": utc_now().isoformat(), "status": "stopped"})
             LOG.info("Game-aware service stopped")
 
@@ -212,8 +215,13 @@ def main(argv=None):
                 props.market_collector.attach_team_receiver(intelligence.odds)
     except (OSError, ValueError) as error:
         LOG.warning("Phase 4.2 configuration is unavailable. Earlier forecasts will continue: %s", error)
+    research = None
+    if options.command == "serve" and intelligence is not None:
+        from src.phase43.reports import ReportWorker
+
+        research = ReportWorker(settings)
     service = Service(settings, pipeline, ledger, predictor, report_writer=report, learning=learner, props=props,
-                      intelligence=intelligence)
+                      intelligence=intelligence, research=research)
     try:
         if options.command == "serve":
             serve_foreground(service, shutdown)

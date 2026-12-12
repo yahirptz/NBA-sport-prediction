@@ -14,14 +14,16 @@ from src.phase1.storage import timestamp
 from src.phase2.ledger import Ledger
 from src.phase3.distribution import SUPPORTED_TARGETS
 from src.phase4.joint import SIMULATION_COUNTS, PropLeg
+from src.phase4.markets import MarketStore
 from src.phase4.market_pricing import (american_to_decimal, fair_decimal_odds, implied_probability,
-                                      quote_freshness, validate_decimal)
+                                      market_no_vig, quote_freshness, validate_decimal)
 from src.phase4.recommendations import STATUS_PRIORITY, ranked, snapshot_recommendations
+from src.phase43.odds import assess_price
 
 CATEGORIES = {"All": None, "Points": "pts", "Rebounds": "reb", "Assists": "ast", "Three-pointers": "fg3m",
               "PRA": "pts_reb_ast", "Steals": "stl", "Blocks": "blk", "Other": "other"}
-SORT_FIELDS = {"Research rank": ("ranking_score", True), "Model probability": ("probability", True),
-               "Calibration-adjusted reliability": ("reliability_score", True), "Historical hit rate": ("historical_hit_rate", True),
+SORT_FIELDS = {"Model reliability": ("reliability_score", True), "Market-relative value": ("expected_unit_return", True),
+               "Statistical probability": ("probability", True), "Historical hit rate": ("historical_hit_rate", True),
                "Prediction uncertainty": ("uncertainty_interval", False), "Game start time": ("tipoff_at", False)}
 DEFAULT_LEG_STATS = ("pts", "reb", "ast", "fg3m")
 
@@ -33,9 +35,33 @@ def _earlier_predictions(root, environment, game_id, snapshot_id, policy, _recor
     return snapshot_recommendations(_record, policy, predictions)
 
 
+def _prediction_price(row, available, now, max_age):
+    exact = (row["stat"], row["operator"], row["threshold"])
+    base = {"game_id": str(row["game_id"]), "market_type": "player_prop", "player_id": row["player_id"],
+            "tipoff_at": row["tipoff_at"]}
+    forecast = row | {"legs": [base | {"stat": exact[0], "operator": exact[1], "threshold": exact[2]}]}
+    sources = [(quote, quote["legs"][0]) for quote in available
+               if quote["player_id"] == row["player_id"] and len(quote["legs"]) == 1]
+    assessed = []
+    for quote, leg in sources:
+        if (leg["stat"], leg["operator"], leg["threshold"]) != exact:
+            continue
+        price = assess_price(forecast, quote | {"legs": [base | leg]}, at=now, max_age_minutes=max_age)
+        peer = next((else_quote for else_quote, else_leg in sources if else_quote["bookmaker"] == quote["bookmaker"]
+                     and else_quote["provider"] == quote["provider"] and else_leg["stat"] == leg["stat"]
+                     and else_leg["threshold"] == leg["threshold"] and {else_leg["operator"], leg["operator"]} == {">", "<"}), None)
+        if peer and price["price_kind"] == "verified_quote" and (market := market_no_vig(quote, peer, at=now,
+                                                                                         max_age_minutes=max_age)):
+            price["no_vig"] = market
+        assessed.append(price)
+    return max(assessed, key=lambda a: (a["price_kind"] == "verified_quote", a["decimal_odds"] or 0),
+               default=assess_price(forecast, at=now))
+
+
 def collect_predictions(data, records, games, *, flagged=False):
     """Use saved rows, or match an older snapshot to its original local model probabilities."""
     gathered = []
+    markets = MarketStore(data.root, environment=data.service.environment, initialize=False)
     for game in games:
         game_id = game["game_id"]
         record = records.get(game_id)
@@ -49,7 +75,11 @@ def collect_predictions(data, records, games, *, flagged=False):
         else:
             items = _earlier_predictions(str(data.root), data.service.environment, game_id, record["snapshot_id"],
                                          data.props.recommendations, record)
-        gathered.extend(row | {"game_status": game["status"], "snapshot_id": record["snapshot_id"]} for row in items)
+        available = markets.quotes(game_id, cutoff=data.now) if items else ()
+        for row in items:
+            price = _prediction_price(row, available, data.now, data.props.max_quote_age)
+            gathered.append(row | {"game_status": game["status"], "snapshot_id": record["snapshot_id"],
+                                   "market_assessment": price, "expected_unit_return": price["expected_unit_return"]})
     return ranked(gathered)
 
 
@@ -76,7 +106,9 @@ def _sort_predictions(items, preference):
         def value(row):
             number = row.get(field)
             return -number if number is not None and descending else float("inf")
-    return sorted(items, key=lambda row: (STATUS_PRIORITY.get(row["validation_status"], 4), value(row)))
+    if field == "expected_unit_return":
+        items = [row for row in items if row.get(field) is not None]
+    return sorted(items, key=lambda row: (value(row), STATUS_PRIORITY.get(row["validation_status"], 4)))
 
 
 def _threshold_key(row):
@@ -87,7 +119,7 @@ def _availability(row):
     return row.get("availability_evidence") or row.get("availability") or "missing"
 
 
-def _prediction_filters(data, games, items, category, game_id):
+def _prediction_filters(data, games, items, category, game_id, preference):
     if category == "other":
         items = [row for row in items if row["stat"] not in CATEGORIES.values()]
     elif category is not None:
@@ -96,7 +128,7 @@ def _prediction_filters(data, games, items, category, game_id):
     with st.expander("Filter predictions", expanded=True):
         left, middle, right = st.columns(3)
         game = left.selectbox("Game", [None, *selected_games], index=0 if game_id is None or game_id not in selected_games else 1,
-                              format_func=lambda value: _matchup(selected_games[value], data.zone) if value else "All upcoming games")
+                              format_func=lambda value: _matchup(selected_games[value], data.zone) if value else "All matchups")
         team = middle.selectbox("Team", [None, *sorted({row["team"] for row in items if row.get("team")})],
                                 format_func=lambda value: value or "All teams")
         player = right.text_input("Player", placeholder="Search by name").strip().casefold()
@@ -112,8 +144,6 @@ def _prediction_filters(data, games, items, category, game_id):
         probability = left.slider("Minimum model probability", 0, 100, 0, format="%d%%") / 100
         history = middle.number_input("Minimum prior appearances", min_value=0, value=0, step=1)
         start = right.selectbox("Game start", ("Any time", "Next 4 hours", "Today", "Tomorrow"))
-    preference = st.selectbox("Sort predictions", tuple(SORT_FIELDS))
-
     def within_window(row):
         tip = timestamp(row["tipoff_at"])
         if start == "Next 4 hours":
@@ -153,10 +183,11 @@ def _awaiting(data, games):
 
 
 def render_predictions(data, *, game_id=None):
-    section("Top Predictions", "Individual research candidates across the upcoming NBA slate.")
-    games = _upcoming(data, game_id)
+    section("Player Predictions", "Saved pregame forecasts and individual statistical research.")
+    games = [game for game in data.slate() if game["status"] in {"scheduled", "in_progress", "final"}
+             and (game_id is None or game["game_id"] == game_id)]
     if not games:
-        empty("No upcoming games", "There are no matching pregame matchups in the saved NBA schedule.")
+        empty("No matching matchups", "The saved NBA slate has no matchups for this view.")
         return
     records = data.records(games)
     if not records:
@@ -171,16 +202,21 @@ def render_predictions(data, *, game_id=None):
         empty("No qualifying predictions", "The saved forecasts did not meet the configured research criteria for this slate.")
         return
     category = st.pills("Statistical category", tuple(CATEGORIES), default="All", key="cp_prediction_category") or "All"
-    filtered = _prediction_filters(data, games, items, CATEGORIES[category], game_id)
+    preference = st.selectbox("Rank by", tuple(SORT_FIELDS))
+    filtered = _prediction_filters(data, games, items, CATEGORIES[category], game_id, preference)
     if not filtered:
+        if preference == "Market-relative value":
+            empty("No validated value candidates", "Value ranking requires a fresh exact quote, verified settlement terms, and calibrated model evidence.")
+            return
         empty("No matching predictions", "Change the filters to show another group of saved forecasts.")
         return
-    st.caption("Validated tiers are listed first. Model probability, historical frequency and evidence scores measure different things.")
     visible = _page(filtered, data.settings.recommendations_per_page, "cp_prediction_page")
     if show_flagged:
         st.caption("These saved forecasts were excluded by the recommendation policy. The cards retain the model and data limitations.")
     if any(item.get("retrospective_display") for item in visible):
         st.caption("This page includes older snapshots reconstructed from saved pregame inputs for display.")
+    if any(timestamp(item["tipoff_at"]) <= data.now for item in visible):
+        st.caption("Games past tipoff show the forecasts saved before the game.")
     prediction_cards(visible, data.settings, data.zone)
 
 

@@ -146,11 +146,13 @@ def normalize_quote(value, *, retrieved_at=None):
 class MarketStore:
     """Append-only SQLite quotes with as-of reads and separate simulation storage."""
 
-    def __init__(self, root, *, now=utc_now, environment="production"):
+    def __init__(self, root, *, now=utc_now, environment="production", initialize=True):
         if environment not in {"production", "simulation"}:
             raise ValueError("Market environment must be production or simulation")
         self.environment, self.now = environment, now
         self.path = Path(root) / ("phase4-markets.sqlite3" if environment == "production" else "phase4-simulation-markets.sqlite3")
+        if not initialize:
+            return
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as db:
             db.executescript("""
@@ -192,6 +194,8 @@ class MarketStore:
 
     def quotes(self, game_id=None, player_id=None, cutoff=None, latest_only=True):
         """Read only quotes actually retrieved and, when known, published by cutoff."""
+        if not self.path.is_file():
+            return []
         filters, args = [], []
         if game_id is not None:
             filters.append("game_id = ?")

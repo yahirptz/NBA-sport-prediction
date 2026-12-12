@@ -221,10 +221,11 @@ def _event_key(leg):
     return stat, "<=", ceil(line) - 1 if op == "<" else floor(line)
 
 
-def ranked(rows):
+def ranked(rows, *, by_reliability=False):
     """Return validated tiers first, then the configured evidence score within each tier."""
+    priority = "reliability_score" if by_reliability else "ranking_score"
     return sorted(rows, key=lambda row: (STATUS_PRIORITY.get(row.get("validation_status"), 4),
-                                         -row.get("ranking_score", 0), str(row.get("tipoff_at", "")),
+                                         -(row.get(priority) or 0), -(row.get("ranking_score") or 0), str(row.get("tipoff_at", "")),
                                          str(row.get("player_id", "")), row.get("stat", ""),
                                          float(row.get("threshold", 0)), row.get("operator", "")))
 
@@ -424,12 +425,12 @@ def select_recommendations(players, policy):
     choices = []
     for player in players:
         unique = {}
-        for row in ranked(player.get("individual_predictions", ())):
+        for row in ranked(player.get("individual_predictions", ()), by_reliability=True):
             if row["eligible"]:
                 leg = PropLeg(row["stat"], row["operator"], row["threshold"])
                 unique.setdefault(_event_key(leg), row)
         choices.extend(list(unique.values())[:policy.max_candidates_per_player])
-    return ranked(choices)[:policy.max_per_game]
+    return ranked(choices, by_reliability=True)[:policy.max_per_game]
 
 
 def snapshot_recommendations(record, policy=None, predictions=()):

@@ -138,6 +138,7 @@ def test_autonomous_fixture_persists_eligible_individual_recommendations(tmp_pat
     # Saved model and game evidence can be browsed with all HTTP transports blocked.
     script = f"""
 from dataclasses import replace
+from datetime import timedelta
 import streamlit as st
 from src.court.data import DashboardData
 from src.court.discovery import render_predictions, render_combinations
@@ -146,9 +147,13 @@ settings = replace(ServiceSettings.load(root={result['simulation_directory']!r})
 data = DashboardData(settings, now='2026-12-04T00:26:00Z')
 pregame = data.analyses.game({result['game_id']!r})['game']
 data.slate = lambda: [pregame]
-page = st.selectbox('Test page', ['Predictions', 'Combinations'])
+page = st.selectbox('Test page', ['Predictions', 'Combinations', 'In progress'])
 if page == 'Predictions':
     render_predictions(data)
+elif page == 'In progress':
+    data.now = data.now + timedelta(hours=8)
+    data.slate = lambda: [pregame | {{'status': 'in_progress'}}]
+    render_predictions(data, game_id=pregame['game_id'])
 else:
     render_combinations(data, game_id={result['game_id']!r}, player_id={rows[0]['player_id']!r}, legs='pts:>=:20|reb:>=:5')
 """
@@ -156,7 +161,11 @@ else:
           patch.object(JointForecast, "simulate", autospec=True, side_effect=JointForecast.simulate) as simulation):
         app = AppTest.from_string(script, default_timeout=15).run()
         assert not app.exception
-        assert any(heading.value == "Top Predictions" for heading in app.subheader)
+        assert any(heading.value == "Player Predictions" for heading in app.subheader)
+        assert any(row["player_name"] in str(card.proto) for row in rows for card in app.get("html"))
+        app.selectbox[0].set_value("In progress").run()
+        assert not app.exception
+        assert any("Games past tipoff" in item.value for item in app.caption)
         assert any(row["player_name"] in str(card.proto) for row in rows for card in app.get("html"))
         app.selectbox[0].set_value("Combinations").run()
         assert not app.exception

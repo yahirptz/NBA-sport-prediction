@@ -68,6 +68,7 @@ def test_unavailable_and_broken_assets_use_a_local_placeholder(tmp_path, monkeyp
     settings = replace(DashboardSettings(), media_cache=str(tmp_path), media_failure_hours=2)
     session = Session(status=404)
     monkeypatch.setattr(media, "manifest", lambda: {TEAM: FILE})
+    monkeypatch.setattr(media, "ASSETS", tmp_path / "no-bundled-assets")
     assert media.refresh_media(settings, session=session, now=NOW) == {TEAM: "unavailable"}
     assert media.refresh_media(settings, session=session, now=NOW + timedelta(hours=1)) == {TEAM: "negative_cache_hit"}
     (tmp_path / f"{TEAM}.webp").write_bytes(b"invalid image bytes")

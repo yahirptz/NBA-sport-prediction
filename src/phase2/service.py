@@ -23,7 +23,7 @@ STATUS_FILE = "automation.json"
 
 class Service:
     def __init__(self, settings, pipeline, ledger, predictor, *, report_writer=None, learning=None, props=None,
-                 intelligence=None):
+                 intelligence=None, research=None):
         self.settings, self.pipeline, self.ledger, self.predictor = settings, pipeline, ledger, predictor
         self.default_settings = settings
         self.root = settings.phase1.root
@@ -33,6 +33,7 @@ class Service:
         self.learning = learning
         self.props = props
         self.intelligence = intelligence
+        self.research = research
         self._cache = {}
         self._synced = {}
         self._evaluated = None
@@ -320,11 +321,19 @@ class Service:
     def tick(self, *, network=True):
         """Handle due game jobs before allowing non-blocking local retraining."""
         result = self._tick(network=network)
-        if network and self.learning is not None and not self._startup_due(timestamp(self.now())):
+        if self.research is not None or network and self.learning is not None:
             from src.phase3.jobs import read_json
 
-            state = read_json(self.root / STATUS_FILE)
-            self.learning.poll(state.get("pending_jobs", ()))
+            now = timestamp(self.now())
+            pending = read_json(self.root / STATUS_FILE).get("pending_jobs", ())
+            if self.research is not None:
+                guard = timedelta(seconds=max(self.settings.network_guard_seconds, 90))
+                if not any(row["stage"] == "final" and timestamp(row["due_at"]) <= now + guard for row in pending):
+                    self._prop_call(self.research.poll, now, evaluated=bool(result["evaluated"]))
+                else:
+                    self.research.errors_due |= bool(result["evaluated"])
+            if network and self.learning is not None and not self._startup_due(now):
+                self.learning.poll(pending)
         return result
 
     def _startup_due(self, now):
