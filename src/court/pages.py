@@ -22,6 +22,8 @@ from src.phase3.deployment import ModelStore
 from src.phase3.jobs import TrainingJournal, phase3_root, read_json
 from src.phase4.calibration import read_calibration_report
 from src.phase4.registry import JointRegistry
+from src.phase46.failures import failure_path
+from src.phase46.registry import DESCRIPTIONS, registry_path
 
 
 def _running(data):
@@ -268,12 +270,15 @@ def _history_rows(data, forecast_rows, *, key):
         shot = media_html(data.settings, "player", row.get("player_id"), f"{player} portrait", initials(player))
         time = time_label(row.get("scheduled_tipoff_at", row.get("tipoff_at", row.get("created_at"))), data.zone, full=True)
         recorded = time_label(row.get("created_at", row.get("cutoff_at")), data.zone, full=True)
+        cutoff = time_label(row.get("cutoff_at"), data.zone, full=True)
         status = row.get("evaluation_status") or row.get("outcome_status") or row.get("status") or "Awaiting result"
         color = "good" if status in {"won", "correct"} else "warn" if status in {"lost", "incorrect", "void"} else ""
         version = str(row.get("model_version") or "Unavailable")
         result = row.get("actual")
         result = row.get("actual_value") if isinstance(result, dict) or result is None else result
-        subtitle = " · ".join([label(status), f"Recorded {recorded}", f"Version {version[:16]}"])
+        subtitle = " · ".join([label(status), f"Recorded {recorded}", f"Cutoff {cutoff}", f"Version {version[:16]}"])
+        if reason := row.get("evaluation_reason"):
+            subtitle += f" · {label(reason)}"
         if row.get("legs"):
             event = " · ".join(leg_label(leg, short=True) for leg in row["legs"])
             for leg in row.get("leg_results", []):
@@ -353,8 +358,11 @@ def _joint_metrics(data):
 
 def render_performance(data):
     st.title("Model Performance")
-    mode = st.segmented_control("Evidence", ["Prospective", "Historical joint benchmark", "Academic holdout"],
+    mode = st.segmented_control("Evidence", ["Prospective", "Model readiness", "Historical joint benchmark", "Academic holdout"],
                                 default="Prospective", key="cp_perf_mode")
+    if mode == "Model readiness":
+        _readiness_panel(data)
+        return
     if mode == "Historical joint benchmark":
         _joint_metrics(data)
         return
@@ -406,6 +414,45 @@ def render_performance(data):
     st.dataframe(pd.DataFrame(groups), hide_index=True, width="stretch")
 
 
+def _readiness_panel(data):
+    registry = read_json(registry_path(data.root, data.service.environment))
+    categories = registry.get("categories", {})
+    if not categories:
+        empty("Model readiness is pending", "The worker publishes category evidence alongside saved forecasts.")
+        return
+    names = STATS | {"moneyline": "Moneyline", "spread": "Spread", "team_total": "Team total",
+                     "game_total": "Game total", "home_score": "Home score", "away_score": "Away score", "joint": "Joint"}
+    st.dataframe(pd.DataFrame([{
+        "Category": names.get(stat, label(stat)), "Readiness": DESCRIPTIONS[entry["readiness"]],
+        "Custom thresholds": DESCRIPTIONS[entry["custom_readiness"]],
+    } for stat, entry in categories.items()]), hide_index=True, width="stretch")
+    stat = st.selectbox("Category evidence", tuple(categories), format_func=lambda key: names.get(key, label(key)))
+    entries = categories[stat]["models"]
+    if entries:
+        rows_ = []
+        for item in entries:
+            shadow = item.get("prospective", {})
+            decision = item.get("decision", {})
+            historical = item.get("historical") or {}
+            metrics = historical.get("candidate", historical)
+            scopes = ", ".join(leg_label(condition, short=True) for condition in item.get("supported_thresholds", ()))
+            rows_.append({"Model": label(item["identifier"]), "Version": item["version"][:12],
+                          "Readiness": DESCRIPTIONS[item["readiness"]], "Scope": scopes or label(item["task"]),
+                          "Training cutoff": item.get("training_cutoff"), "Validation cutoff": item.get("validation_cutoff"),
+                          "Calibration": item.get("calibration"), "Historical Brier": metrics.get("brier"),
+                          "Historical MAE": metrics.get("mae"), "Captured": shadow.get("captured", 0),
+                          "Scored": shadow.get("scored", 0), "Scored dates": shadow.get("dates", 0),
+                          "Prospective Brier": shadow.get("brier"), "Prospective MAE": shadow.get("mae"),
+                          "Calibration error": shadow.get("ece"), "Decision": " · ".join(
+                              dict.fromkeys([*(decision.get("reasons") or ()), *(decision.get("shadow_reasons") or ())]))})
+        st.dataframe(pd.DataFrame(rows_), hide_index=True, width="stretch")
+    gates = registry["quality_gates"]
+    st.caption(f'Promotion requires at least {gates["minimum_historical_rows"]} matched historical observations on '
+               f'{gates["minimum_historical_dates"]} dates and {gates["minimum_paired_prospective_rows"]} '
+               f'paired prospective observations on {gates["minimum_paired_prospective_dates"]} dates. '
+               'Probability calibration, coverage and improvement are evaluated separately.')
+
+
 def render_learning(data):
     st.title("Learning Activity")
     state = _training(data)
@@ -431,6 +478,8 @@ def render_learning(data):
         details = [detail or f'{run.get("new_games", 0)} new games · {run.get("new_appearances", 0)} new appearances']
         if fitted:
             details.append(f"{fitted} fitted candidates")
+        if isinstance(run.get("training_elapsed"), (int, float)):
+            details.append(f'{run["training_elapsed"]:.1f}s fit and comparison')
         events.append((run.get("updated_at"), f'{label(run.get("cadence"), "Training")} · {status}', " · ".join(details)))
     for item in store.history() + report.get("history", []):
         events.append((item.get("at", item.get("recorded_at")), label(item.get("event", "Model deployment")),
@@ -450,6 +499,19 @@ def render_learning(data):
         events.append((claims["generated_at"], "Research claim evidence",
                        f'{claims.get("graded_claims", 0):,} graded expectations · '
                        f'{claims.get("pregame_games", 0):,} games with saved claims'))
+    failures = read_json(failure_path(data.root, data.service.environment) / "summary.json")
+    if failures.get("generated_at"):
+        patterns = failures.get("patterns", ())
+        events.append((failures["generated_at"], "Recurring forecast discrepancies",
+                       f'{len(patterns)} supported patterns across {failures["analyzed_prediction_rows"]:,} graded rows'))
+        if patterns:
+            with st.expander("Failure pattern evidence"):
+                st.dataframe(pd.DataFrame([{"Statistic": STATS.get(item["stat"], label(item["stat"])),
+                                            "Context": label(item["scope"]), "Dates": item["dates"],
+                                            "Records": item["rows"], "Mean residual": item["mean_residual"],
+                                            "Counterexamples": item["frequency"]["counterexamples"],
+                                            "State": label(item["resolution"])} for item in patterns]),
+                             hide_index=True, width="stretch")
     automation = data.status("automation")
     joint_count = automation.get("prop_evaluated_in_cycle", 0) + automation.get("slate_evaluated_in_cycle", 0)
     if automation.get("evaluated_in_cycle") or joint_count:
@@ -470,10 +532,8 @@ def render_learning(data):
     else:
         empty("No learning activity saved", "The service logs collection, training and validation as those jobs run.")
     if candidates:
-        section("Candidate models")
-        st.dataframe(pd.DataFrame([{"Target": row.get("target_key"), "Algorithm": row.get("algorithm"),
-                                    "Version": row.get("version"), "Role": "Champion" if row.get("version") in active.values() else "Challenger"}
-                                   for row in candidates]), hide_index=True)
+        with st.expander("Candidate evidence and promotion requirements"):
+            _readiness_panel(data)
 
 
 def _usage(data):

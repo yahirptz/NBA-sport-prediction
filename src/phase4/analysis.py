@@ -306,6 +306,13 @@ class PropEngine:
                                    "validated_projections": validated_projections(player), "combinations": combinations,
                                    "markets": _price_cards(matches, eligible_offers, cutoff, config.max_quote_age),
                                    "correlations": correlations, "donors": _donors(forecast)}
+        research_counts = [row for row in player.get("predictions", ())
+                           if row.get("kind") == "shadow" and row.get("paired_model_version") and row.get("distribution")]
+        if research_counts:
+            record["distribution_shadows"] = [{field: row[field] for field in
+                                               ("target", "threshold", "operator", "probability", "model_version",
+                                                "model_family", "calibration_method", "distribution")}
+                                              for row in research_counts]
         record["individual_predictions"] = assess_player(record, player, forecast, game, cutoff, freshness or {},
                                                          config.recommendations, config.thresholds,
                                                          evidence=self.recommendation_evidence, recent=recent)

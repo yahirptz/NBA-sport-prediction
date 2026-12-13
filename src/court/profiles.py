@@ -1,5 +1,6 @@
 """Player, team and injury pages using verified local NBA records."""
 from html import escape
+from math import ceil, floor
 
 import altair as alt
 import numpy as np
@@ -8,12 +9,13 @@ import streamlit as st
 
 from src.court.components import (AVAIL, DIRECTION_LABELS, ROLE, chip, empty as _empty, initials, leg_label,
                                   link_to, metric_tiles, number, pct, required_outcome, team_logo, time_label)
-from src.court.data import SHORT_STATS, STATS, TEAMS, hit_splits, hits, teammate_splits
+from src.court.data import SHORT_STATS, STATS, TEAMS, hit_splits, hits, read_json, teammate_splits
 from src.court.media import media_html
 from src.phase1.config import season_for
 from src.phase1.validation import TEAM_IDS
 from src.phase2.targets import OPERATORS
 from src.phase3.distribution import SUPPORTED_TARGETS
+from src.phase46.registry import DESCRIPTIONS, readiness_for, registry_path
 
 SUMMARY_STATS = ("pts", "reb", "ast", "fg3m", "pts_reb_ast", "minutes", "usage_pct")
 GAME_STATS = ("minutes", "pts", "reb", "ast", "fg3m", "stl", "blk", "tov")
@@ -185,6 +187,12 @@ def _player_chart(played, stat, threshold, direction):
     st.caption("Verified results. Amber dashed line is the selected threshold. Blue dashed line is the observed average.")
 
 
+def _count_shadow(player, stat, direction, line):
+    boundary = ceil(line) if direction in {">=", "<"} else floor(line) + 1
+    return next((row for row in player.get("distribution_shadows", ())
+                 if row["target"] == stat and row["operator"] == ">=" and row["threshold"] == boundary), None)
+
+
 def _threshold_snapshot(data, record, player, stat, directory, selected, line, direction):
     historical_hits, count = hits(directory, stat, direction, line)
     history_text = f"{historical_hits}/{count} · {historical_hits / count:.1%}" if count else "Unavailable"
@@ -204,7 +212,11 @@ def _threshold_snapshot(data, record, player, stat, directory, selected, line, d
                ("Push" if direction in {">", "<"} else "At threshold", _value(estimate["push"], percent=True)),
                ("Observed hit rate", history_text)]
     if exact:
-        figures.append(("Exact model prediction", _value(exact["probability"], percent=True)))
+        figures.append(("Validated threshold probability", _value(exact["probability"], percent=True)))
+    challenger = _count_shadow(player, stat, direction, line)
+    if challenger:
+        probability = challenger["probability"] if direction in {">", ">="} else 1 - challenger["probability"]
+        figures.append(("Challenger probability", _value(probability, percent=True)))
     metric_tiles(figures)
     summary = player.get("validated_projections", {}).get(stat)
     model = "Validated model projection" if summary else "Experimental distribution projection"
@@ -218,6 +230,16 @@ def _threshold_snapshot(data, record, player, stat, directory, selected, line, d
                f"{estimate['probability']:.1%} distribution probability.")
     if exact:
         st.caption(f"Exact forecast source {ROLE[exact['validation_status']]} · {exact['model_version']}")
+    if challenger:
+        dist = challenger["distribution"]
+        st.caption(f'Experimental {challenger["model_family"].replace("_", " ")} challenger · '
+                   f'Expected {_value(dist["expected"])} · Interval {_value(dist["lower"])}–{_value(dist["upper"])} · '
+                   f'Version {challenger["model_version"][:12]}')
+    elif not exact:
+        registry = read_json(registry_path(data.root, data.service.environment))
+        readiness = readiness_for(registry, stat, direction, line)
+        if readiness in {"historically_validated_challenger", "prospective_challenger"}:
+            st.caption(f'{DESCRIPTIONS[readiness]} evidence exists for this line. The displayed probability comes from the saved research distribution.')
 
 
 def _injury_table(data, report):

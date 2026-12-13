@@ -96,6 +96,11 @@ def slate_cards(candidates, settings, zone, *, archived=False):
                             "samples": candidate.get("simulation_samples"), "seed": candidate.get("simulation_seed")},
                            separators=(",", ":"))
         state = label(candidate.get("status"), "Pending") if archived else "Research preview"
+        review = candidate.get("selection_review") or {}
+        if review.get("status") == "abstained":
+            state += " · Automatic endorsement withheld"
+        elif review.get("status") == "endorsed":
+            state += " · Eligible for research endorsement"
         scope = label(candidate.get("scope"))
         validation = label(candidate.get("validation_status"), "Shadow")
         anchor = link_to("View full analysis", "combinations", action=True, slate=token)
@@ -132,6 +137,14 @@ def slate_feed(data, *, future=True, priced=False):
 
 
 def _discover(data):
+    review = _store(data).slate().get("selection_reliability") or {}
+    if review:
+        st.caption(f'{review["reviewed"]} paper candidates reviewed · {review["endorsed"]} endorsed · '
+                   f'{review["abstained"]} abstentions')
+        if review.get("reasons"):
+            with st.expander("Why automatic endorsement was withheld"):
+                st.dataframe(pd.DataFrame([{"Reason": label(reason), "Candidates": total}
+                                            for reason, total in sorted(review["reasons"].items())]), hide_index=True)
     priced = []
     for candidate in slate_feed(data, priced=True):
         if candidate["market_assessment"]["price_kind"] == "verified_quote":

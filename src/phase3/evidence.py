@@ -3,6 +3,7 @@ from collections import defaultdict
 
 import pandas as pd
 
+from src.phase1.storage import timestamp
 from src.phase2.targets import target_value
 
 RECENT_BASELINE = "historical_recent_mean_v1"
@@ -51,15 +52,29 @@ def _projections(row, target_key):
     return (context.get("phase3_projections") or {}).get(target_key, [])
 
 
+def _classification_rows(item, manifest):
+    operator = manifest.get("operator", ">=")
+    return [row for row in item["classifications"].get(manifest["target_key"], ())
+            if row.get("operator", ">=") == operator]
+
+
+def _matched_condition(candidate, champion):
+    fields = ("snapshot_id", "game_id", "player_id", "target", "operator", "threshold", "box_revision", "outcome")
+    return (all(candidate.get(field) == champion.get(field) for field in fields)
+            and timestamp(candidate["cutoff_at"]) == timestamp(champion["cutoff_at"])
+            and timestamp(candidate["created_at"]) == timestamp(champion["created_at"]))
+
+
 def shadow_pairs(examples, manifest, champion_version):
     records = []
     task, target, key, version = (manifest[name] for name in ("task", "target", "target_key", "version"))
     for item in examples:
         if task == "classification":
-            group = item["classifications"].get(key, ())
+            group = _classification_rows(item, manifest)
             candidate = next((row for row in group if row["kind"] == "shadow" and row["model_version"] == version), None)
-            champion = next((row for row in group if row["kind"] in {"model", "baseline"} and row["model_version"] == champion_version), None)
-            if candidate is not None and champion is not None:
+            champion = next((row for row in group if candidate is not None and row["kind"] in {"model", "baseline"}
+                             and row["model_version"] == champion_version and _matched_condition(candidate, row)), None)
+            if champion is not None:
                 records.append(_timing(candidate) | dict(actual=candidate["outcome"], candidate=candidate["probability"],
                                champion=champion["probability"], champion_created_at=champion["created_at"],
                                candidate_version=version, champion_version=champion_version))
@@ -82,7 +97,7 @@ def production_series(examples, manifest):
     key, version = manifest["target_key"], manifest["version"]
     for item in examples:
         if manifest["task"] == "classification":
-            record = next((row for row in item["classifications"].get(key, ()) if
+            record = next((row for row in _classification_rows(item, manifest) if
                            row["kind"] == "model" and row["model_version"] == version), None)
             if record is not None:
                 rows.append(_timing(record) | {"prediction": record["probability"], "actual": record["outcome"]}
