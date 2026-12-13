@@ -169,12 +169,14 @@ class Service:
         return True
 
     def _collect(self, jobs, game_ids, result_ids, correction_ids, pregame_jobs=(), market_stop_before=None,
-                 *, startup_schedule=False, startup_recovery=False, daily_advanced=False):
+                 *, startup_schedule=False, startup_recovery=False, daily_advanced=False,
+                 research_scope=(), research_only=False):
         if not jobs:
             return {}
         source = getattr(self.pipeline.nba, "http", None)
-        priority = "important" if result_ids or "lineups" in jobs or startup_recovery else "normal"
-        budget = ({"deadline": market_stop_before} if (startup_schedule or startup_recovery) and
+        priority = ("important" if result_ids or "lineups" in jobs or startup_recovery
+                    else "optional" if research_only else "normal")
+        budget = ({"deadline": market_stop_before} if (startup_schedule or startup_recovery or research_only) and
                   market_stop_before is not None and isinstance(source, Collector) else {})
         manager = (source.batch(game_count=max(1, len(game_ids)), priority=priority, **budget)
                    if hasattr(source, "batch") else nullcontext())
@@ -182,10 +184,11 @@ class Service:
         with manager:
             result = self.pipeline.run(jobs, already_locked=True, collection_scope=result_ids,
                                        correction_scope=correction_ids,
-                                       injury_window=(self.settings.injury_lookback_hours, self.settings.injury_max_reports),
+                                       injury_window=(self.settings.injury_lookback_hours,
+                                                      min(2, self.settings.injury_max_reports) if research_only else self.settings.injury_max_reports),
                                        publish_quality=True, prefer_scoreboard=startup_recovery or self.settings.api_mode != "detailed",
                                        enrich_archived_finals=not economy,
-                                       pregame_scope={job.game_id for job in pregame_jobs},
+                                       pregame_scope={job.game_id for job in pregame_jobs}.union(research_scope),
                                        startup_recovery=startup_recovery,
                                        startup_deadline=market_stop_before if startup_recovery else None)
             market_jobs = tuple(job for job in pregame_jobs if job.stage in self.settings.market_windows)
@@ -415,9 +418,29 @@ class Service:
                     affected |= {game["game_id"] for game in roster_games}
                 market_stop_before = min((timestamp(job.due_at) - guard for job in pending if job.stage == "final"),
                                          default=None)
+                from src.phase5.refresh import claim_refresh, finish_refresh, transport_count
+
+                research_request = (self._prop_call(claim_refresh, self.root, self.settings.environment, games, self.now(),
+                                                    next_final=market_stop_before) if not startup_due and self.research else None)
+                research_only = bool(research_request and not jobs)
+                research_scope = research_request["game_ids"] if research_request else ()
+                before = None
+                if research_request:
+                    jobs.update(research_request["kinds"])
+                    affected.update(research_scope)
+                    before = self._prop_call(transport_count, self.root)
+                    if research_only:
+                        short_deadline = timestamp(self.now()) + timedelta(seconds=18)
+                        market_stop_before = min(market_stop_before, short_deadline) if market_stop_before else short_deadline
                 results = self._collect(jobs, affected, post_ids | recovery_ids, correction_ids, pregame_refresh,
                                         market_stop_before, startup_schedule=startup_schedule,
-                                        startup_recovery=startup_completed, daily_advanced=bool(daily))
+                                        startup_recovery=startup_completed, daily_advanced=bool(daily),
+                                        research_scope=research_scope, research_only=research_only)
+                if research_request:
+                    after = self._prop_call(transport_count, self.root)
+                    transports = after - before if before is not None and after is not None else None
+                    self._prop_call(finish_refresh, self.root, self.settings.environment, research_request, results,
+                                    transports=transports, now=self.now())
                 if startup_due:
                     self._record_startup_progress(results, schedule=startup_schedule, completed=startup_completed,
                                                   deadline=market_stop_before)
