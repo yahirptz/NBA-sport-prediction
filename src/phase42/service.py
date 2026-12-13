@@ -49,6 +49,13 @@ class IntelligenceStore(AnalysisStore):
     def save_slate(self, payload):
         _write(self.root / "slate.json", payload)
 
+    def save_selection_review(self, game_id, schedule_key, review):
+        """Keep the first selection assessment for each scheduled final checkpoint."""
+        key = _seed(game_id, schedule_key, review["version"])
+        path = self.root / "selection-reviews" / str(game_id) / f"{key}.json"
+        if not path.is_file():
+            _write(path, review | {"game_id": str(game_id), "scheduled_tipoff_at": schedule_key})
+
     def current(self, game):
         gid = str(game["game_id"])
         tip = timestamp(game["tipoff_at"])
@@ -339,6 +346,7 @@ class IntelligenceEngine:
 
     def run_slate(self, view, games, service, *, final_jobs=()):
         from src.phase42.slate import SlateAnalysis
+        from src.phase46.selection import review_selection, summarize_reviews
 
         at = timestamp(self.now())
         eligible = [game for game in games.values() if game["status"] == "scheduled" and game.get("tipoff_at")
@@ -373,9 +381,15 @@ class IntelligenceEngine:
         self._banks = {key: value for key, value in self._banks.items() if key in keep}
         analysis = SlateAnalysis([self._bank(view, item) for item in contexts])
         context_by_game = {item.team["game"]["game_id"]: item for item in contexts}
-        candidates = [self._quote(self._provenance(item, context_by_game), offers, at)
+        players = {(str(item.team["game"]["game_id"]), player["player_id"]): player
+                   for item in contexts for player in item.player.get("players", ())}
+
+        def reviewed(item):
+            return item | {"selection_review": review_selection(item, players, min_player_games=options.min_player_games)}
+
+        candidates = [reviewed(self._quote(self._provenance(item, context_by_game), offers, at))
                       for item in statistical_candidates(analysis, contexts, options, quotes)]
-        market_candidates = self._priced(analysis, context_by_game, quotes, at)
+        market_candidates = [reviewed(item) for item in self._priced(analysis, context_by_game, quotes, at)]
         def target_price(candidate):
             return in_target_range(candidate["market_assessment"], options.target_american_min, options.target_american_max)
 
@@ -394,7 +408,7 @@ class IntelligenceEngine:
         for gid, job in target_jobs.items():
             if gid not in context_by_game:
                 continue
-            deadline = final_deadline(job, service)
+            deadline = min(final_deadline(job, service), tipoff(games[gid]))
             if timestamp(self.now()) >= deadline:
                 continue
             item = context_by_game[gid]
@@ -411,13 +425,27 @@ class IntelligenceEngine:
             self.ledger.save_many(slate, individual, mode="individual", selection_deadline=deadline)
             chosen = selections_for_game(saved_pool.values(), games, gid)
             chosen.sort(key=lambda candidate: not target_price(candidate))
-            if chosen and timestamp(self.now()) < deadline:
-                self.ledger.save_many(slate, chosen[:options.max_saved_combinations], mode="shadow", selection_deadline=deadline)
+            captured = timestamp(self.now())
+            if captured < deadline:
+                selected = chosen[:options.max_saved_combinations]
+                if selected:
+                    self.ledger.save_many(slate, selected, mode="shadow", selection_deadline=deadline)
+                try:
+                    self.store.save_selection_review(gid, games[gid]["tipoff_at"], summarize_reviews(selected) | {
+                        "recorded_at": captured.isoformat(), "deadline": deadline.isoformat(),
+                        "reason_by_condition_set": [{"conditions": [leg["leg_id"] for leg in item["legs"]],
+                                                     "review": item["selection_review"]} for item in selected],
+                    })
+                except OSError as error:
+                    LOG.warning("Unable to archive selection review for %s: %s", gid, error)
+        visible = candidates[:options.max_saved_combinations]
+        assessed = {quote_expression(item["legs"]): item for item in [*visible, *market_candidates]}
         feed = {"at": timestamp(self.now()).isoformat(), "environment": self.environment,
                 "day": tipoff(slate[0]).tz_convert(service.phase1.timezone).date().isoformat(),
                 "forecasts": {key: item.team["team_summary"] for key, item in context_by_game.items()},
-                "candidates": candidates[:options.max_saved_combinations], "priced_candidates": priced,
+                "candidates": visible, "priced_candidates": priced,
                 "market_candidates": market_candidates,
+                "selection_reliability": summarize_reviews(assessed.values()),
                 "target_american_odds": [options.target_american_min, options.target_american_max],
                 "policy_version": POLICY}
         self.store.save_slate(feed)

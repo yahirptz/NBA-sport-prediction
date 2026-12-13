@@ -192,13 +192,15 @@ def write_report(settings, view, feed, *, now=None):
             stored = path / "versions" / f"{key}.json"
             if not stored.is_file():
                 atomic_bytes(stored, _wire(report))
-            current = _read(path / "latest" / f"{day}.json")
-            if not current.get("source_forecast_at") or timestamp(feed["at"]) >= timestamp(current["source_forecast_at"]):
-                atomic_bytes(path / "latest" / f"{day}.json", _wire({"id": key, "source_forecast_at": feed["at"]}))
+            else:
+                report = _read(stored)
             from src.phase45.claims import capture_claims
 
             checkpoint = now if settings.environment == "simulation" else None
             capture_claims(settings.phase1.root, settings.environment, report, key, checkpoint=checkpoint)
+            current = _read(path / "latest" / f"{day}.json")
+            if not current.get("source_forecast_at") or timestamp(feed["at"]) >= timestamp(current["source_forecast_at"]):
+                atomic_bytes(path / "latest" / f"{day}.json", _wire({"id": key, "source_forecast_at": feed["at"]}))
     return report
 
 
@@ -248,10 +250,15 @@ class ReportWorker:
         if evaluated:
             from src.phase43.mistakes import write_errors
             from src.phase44.errors import write_reliability
+            from src.phase46.failures import refresh_failures
 
             write_errors(self.settings, now)
             write_reliability(self.settings, now, view=view)
+            refresh_failures(self.settings, now=now)
         write_report(self.settings, view, feed, now=now)
+        from src.phase46.registry import refresh_registry
+
+        refresh_registry(self.settings, now=now)
 
     def close(self):
         self.pool.shutdown(wait=True, cancel_futures=True)

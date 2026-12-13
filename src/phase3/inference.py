@@ -16,6 +16,7 @@ from src.phase3.dataset import FEATURE_SCHEMA, forecast_features, published_hist
 from src.phase3.evidence import BINARY_BASELINE, RECENT_BASELINE, slot
 from src.phase44.shadow_minutes import MinutesShadow
 from src.phase45.shadow import OpportunityShadow
+from src.phase46.distribution_shadow import DistributionShadow
 
 LOG = logging.getLogger(__name__)
 
@@ -44,6 +45,7 @@ class AdaptivePredictor:
         self.now = now
         self.minutes_shadow = MinutesShadow(models)
         self.opportunity_shadow = OpportunityShadow(models)
+        self.distribution_shadow = DistributionShadow(models)
         self._history_key = None
         self._history_cutoff = None
         self._history = None
@@ -167,6 +169,7 @@ class AdaptivePredictor:
             except (ValueError, RuntimeError, OSError, KeyError, TypeError) as error:
                 LOG.warning("Phase 4.4 minutes shadow could not be selected: %s", error)
             opportunity = None
+            distribution = None
             # Opportunity trials get two bounded slots beside the existing registry
             # selections, so ordinary nightly challengers retain their evidence.
             capacity = min(2, self.max_shadows)
@@ -175,7 +178,11 @@ class AdaptivePredictor:
                     opportunity = self.opportunity_shadow.ready(cutoff)
                 except (ValueError, RuntimeError, OSError, KeyError, TypeError) as error:
                     LOG.warning("Phase 4.5 opportunity shadow could not be selected: %s", error)
-            if not selections and shadow is None and opportunity is None:
+                try:
+                    distribution = self.distribution_shadow.ready(cutoff)
+                except (ValueError, RuntimeError, OSError, KeyError, TypeError) as error:
+                    LOG.warning("Phase 4.6 player distribution shadow could not be selected: %s", error)
+            if not selections and shadow is None and opportunity is None and distribution is None:
                 return initial
             players = deepcopy(initial.players)
             eligible = [player for player in players if player["eligibility"] == "eligible"]
@@ -231,10 +238,42 @@ class AdaptivePredictor:
                             models_used.append({"version": manifest["version"], "target_key": manifest["target_key"], "role": "shadow"})
                 except (ValueError, TypeError, RuntimeError, OSError, KeyError, ImportError) as error:
                     LOG.warning("Phase 4.5 opportunity shadow could not be scored: %s", error)
+            if distribution is not None and end - (timestamp(self.now()) if self.now is not None else requested) >= pd.Timedelta(seconds=10):
+                try:
+                    projected = self.distribution_shadow.project(distribution, view, game, eligible, frame, cutoff)
+                    if self.now is None or timestamp(self.now()) < min(end, timestamp(game["tipoff_at"])):
+                        by_id = {player["player_id"]: player for player in eligible}
+                        for manifest, features, values, raw, comparison, summary in projected:
+                            matched = [by_id[key] for key in features.index]
+                            self._distribution(matched, manifest, _values(features), values, raw, comparison, summary)
+                            models_used.append({"version": manifest["version"], "target_key": manifest["target_key"], "role": "shadow"})
+                except (ValueError, TypeError, RuntimeError, OSError, KeyError, ImportError) as error:
+                    LOG.warning("Phase 4.6 player distribution shadow could not be scored: %s", error)
             if not models_used:
                 return initial
             context = initial.context | {"phase3_models": models_used}
             return ForecastBatch(players, _digest({"reference": initial.input_hash, "phase3": players}), context)
+
+    @staticmethod
+    def _distribution(players, manifest, features, calibrated, raw, comparator, summary):
+        summary_fields = ("expected", "lower", "median", "upper", "under", "push", "over")
+        for player, inputs, probability, uncalibrated, paired, stats in zip(
+                players, features, calibrated, raw, comparator, summary, strict=True):
+            condition = {"target": manifest["target"], "threshold": manifest["threshold"], "operator": ">=",
+                         "classification_cutoff": .5, "feature_schema": manifest["feature_schema"],
+                         "feature_columns": list(inputs), "features": inputs,
+                         "missing_features": [name for name, value in inputs.items() if value is None]}
+            candidate = condition | {"kind": "shadow", "model_name": manifest["algorithm"],
+                                     "model_version": manifest["version"], "probability": float(probability),
+                                     "raw_probability": float(uncalibrated), "predicted_class": int(probability >= .5),
+                                     "paired_model_version": manifest["paired_model_version"],
+                                     "model_family": manifest["model_family"],
+                                     "calibration_method": manifest["calibration_method"],
+                                     "distribution": dict(zip(summary_fields, map(float, stats), strict=True))}
+            baseline = condition | {"kind": "baseline", "model_name": manifest["paired_model_name"],
+                                    "model_version": manifest["paired_model_version"], "probability": float(paired),
+                                    "predicted_class": int(paired >= .5)}
+            player["predictions"].extend((candidate, baseline))
 
     @staticmethod
     def _classification(players, manifest, role, frame, features, values, raw):

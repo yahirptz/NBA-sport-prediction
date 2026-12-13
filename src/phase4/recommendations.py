@@ -391,6 +391,10 @@ def assess_player(player, source, forecast, game, cutoff, freshness, policy, thr
     for prediction in source.get("predictions", ()):
         if prediction.get("kind", "model") not in {"model", "shadow"}:
             continue
+        if prediction.get("kind") == "shadow" and prediction.get("paired_model_version") and prediction.get("distribution"):
+            # Exact paired distribution trials are displayed with their saved line.
+            # They enter automatic ranking only after comparable prospective review.
+            continue
         version, stat, operator, line = prediction_key(prediction)
         p = prediction.get("probability")
         if not version or not _number(p, maximum=1) or stat not in own or operator not in OPERATORS or not _number(line):
