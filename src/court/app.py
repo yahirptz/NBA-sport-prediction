@@ -7,6 +7,7 @@ from src.phase2.config import ServiceSettings
 
 PAGES = {
     "overview": "Overview", "games": "Today’s Games", "daily-research": "Daily Research",
+    "ai-research": "AI Research Center",
     "predictions": "Player Predictions", "combinations": "Full-Slate Parlay Research",
     "players": "Player Explorer", "teams": "Team Analysis", "injuries": "Injury Report",
     "history": "Prediction History", "performance": "Model Performance", "learning": "Learning Activity", "settings": "Settings",
@@ -55,7 +56,11 @@ def render_app(service=None, *, now=None):
         return
     game = st.query_params.get("game")
     player = _player_id(st.query_params.get("player"))
-    if route == "daily-research":
+    if route == "ai-research":
+        from src.court.ai_research import render_ai_research
+
+        render_ai_research(data)
+    elif route == "daily-research":
         from src.court.research import render_research
 
         try:

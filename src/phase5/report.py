@@ -1,0 +1,207 @@
+"""Assemble verified evidence and analyst interpretations for display and export."""
+
+from collections import defaultdict
+from html import escape, unescape
+import json
+import re
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from src.phase1.storage import timestamp
+from src.phase5.settings import MODES
+
+
+STATUS_TEXT = {
+    "validated_production": "Validated production", "frozen_reference": "Validated production",
+    "champion": "Validated production", "shadow": "Experimental shadow",
+    "experimental": "Experimental research", "experimental_research": "Experimental research",
+    "abstained": "Endorsement withheld", "unavailable": "Unavailable",
+}
+TOOL_SECTIONS = {
+    "model_forecasts": "Statistical model and readiness", "player_statistics": "Statistical profile",
+    "recent_hit_rates": "Recent performance", "season_hit_rate": "Season performance",
+    "opponent_defense": "Opponent defense", "matchup_history": "Matchup, venue and rest",
+    "availability": "Availability and lineup", "teammate_absence": "Teammate availability",
+    "projected_minutes": "Projected minutes", "opportunities": "Offensive and on-court opportunities",
+    "court_zones": "Shooting locations", "joint_simulation": "Joint simulation",
+    "research_memory": "Prior evaluations and failures",
+}
+QUICK_LIMITS = {
+    "model_forecasts": 3, "player_statistics": 2, "season_hit_rate": 1,
+    "matchup_history": 1, "opponent_defense": 1, "availability": 2,
+    "teammate_absence": 1, "projected_minutes": 1, "opportunities": 1,
+    "court_zones": 1, "research_memory": 1,
+}
+
+
+def _report_time(value, zone):
+    if not value:
+        return "Time unavailable"
+    try:
+        local = timestamp(value).tz_convert(ZoneInfo(zone))
+        return local.strftime("%b %d · %I:%M %p %Z").replace("· 0", "· ")
+    except (TypeError, ValueError, ZoneInfoNotFoundError):
+        return str(value)
+
+
+def _format_value(value):
+    if isinstance(value, bool):
+        return "Yes" if value else "No"
+    if isinstance(value, float):
+        return f"{value:.4g}"
+    if value is None:
+        return "Unavailable"
+    if isinstance(value, dict):
+        return ", ".join(f'{key.replace("_", " ")} {_format_value(part)}' for key, part in value.items())
+    if isinstance(value, list):
+        return ", ".join(map(_format_value, value))
+    return str(value)
+
+
+def _inline(value):
+    cleaned = re.sub(r"[\r\n]+", " ", str(value)).strip()
+    return escape(cleaned, quote=False).replace("[", r"\[").replace("]", r"\]")
+
+
+def _evidence_line(row):
+    provenance = row.get("provenance", {})
+    label = row.get("label") or row.get("metric") or "Evidence"
+    detail = row.get("text") or _format_value(row.get("value"))
+    refs = row.get("source") or (provenance.get("source") if isinstance(provenance, dict) else provenance)
+    return f'- **{_inline(label)}** · {_inline(detail)}' + (f' · {_inline(refs)}' if refs else "")
+
+
+def _findings(analysis, condition):
+    for analyst, result in analysis.get("analysts", {}).items():
+        if analyst == "head" or not isinstance(result, dict):
+            continue
+        for row in result.get("conditions", []):
+            if row.get("candidate_id") == condition:
+                yield analyst, row
+
+
+def _spoken(entry):
+    if isinstance(entry, str):
+        return entry
+    if isinstance(entry, dict):
+        return entry.get("text") or entry.get("finding") or entry.get("statement")
+    return None
+
+
+def _conclusion(entry):
+    wording = _spoken(entry)
+    if wording and wording.strip().casefold().rstrip(".") != "use short basketball prose":
+        return wording
+    return None
+
+
+def render_report(snapshot, results, request, *, status="completed", model_info=None, refresh=None):
+    """Only frozen Python evidence renders numbers. Analyst prose is displayed separately."""
+    games = snapshot.get("games", ())
+    candidates = snapshot.get("candidates", ())
+    evidence = snapshot.get("evidence", {})
+    zone = snapshot.get("timezone", "America/Chicago")
+    quick = request["mode"] == "quick"
+    cutoff = _report_time(snapshot.get("cutoff_at"), zone)
+    lines = [
+        "# CourtPredict AI basketball research", "",
+        f'`{MODES[request["mode"]]}` · `{_inline(request["model"])}` · {_inline(cutoff)}',
+        "", "Research probabilities are conditional on the saved model inputs. Automatic selections are paper testing.", "",
+    ]
+    if status != "completed":
+        lines += [f'**Incomplete report** · {_inline(status.replace("_", " "))}', ""]
+    if games:
+        lines += ["## Slate", ""]
+        for game in games:
+            away = game.get("away_team", game.get("away", "Away"))
+            home = game.get("home_team", game.get("home", "Home"))
+            tipoff = _report_time(game.get("tipoff_at"), zone)
+            lines.append(f'- **{_inline(away)} at {_inline(home)}** · {_inline(tipoff)}')
+        lines.append("")
+    if not candidates:
+        lines += ["## Research assessment", "", "The screening pass found insufficient candidate evidence. The saved slate remains available.", ""]
+    head = results.get("head") or {}
+    heads = {row.get("candidate_id"): row for row in head.get("conditions", ())} if isinstance(head, dict) else {}
+    for candidate in candidates:
+        identity = candidate["id"]
+        title = candidate.get("title") or candidate.get("label") or identity
+        lines += [f'## {_inline(title)}', ""]
+        state = candidate.get("readiness") or candidate.get("validation_status") or candidate.get("status")
+        if state:
+            lines.extend([f'**{_inline(STATUS_TEXT.get(state, str(state).replace("_", " ").capitalize()))}**', ""])
+        references = list(dict.fromkeys(candidate.get("evidence_ids", ())))
+        rows = [evidence[key] for key in references if key in evidence]
+        grouped = defaultdict(list)
+        for row in rows:
+            section = TOOL_SECTIONS.get(row.get("tool")) or row.get("kind", "Verified evidence")
+            grouped[section].append(row)
+        for name, items in grouped.items():
+            if quick:
+                limit = QUICK_LIMITS.get(items[0].get("tool"), len(items))
+                if items[0].get("tool") == "model_forecasts":
+                    primary = {"Saved statistical probability", "Exact model calibration", "Exact-line comparison model"}
+                    items = sorted(items, key=lambda row: row.get("label") not in primary)
+                items = items[:limit]
+            lines += [f'### {_inline(str(name).replace("_", " "))}', ""]
+            lines.extend(_evidence_line(item) for item in items)
+            lines.append("")
+        sides = defaultdict(list)
+        conclusions = []
+        for analyst, row in _findings(results, identity):
+            for kind in ("supporting", "contradicting", "uncertainties", "missing"):
+                for entry in row.get(kind, ()) or ():
+                    if kind in {"supporting", "contradicting"} and isinstance(entry, str):
+                        wording = (evidence.get(entry) or {}).get("text")
+                    else:
+                        wording = _spoken(entry)
+                    if wording:
+                        sides[kind].append((analyst, wording))
+            if wording := _spoken(row.get("conclusion")):
+                conclusions.append((analyst, wording))
+        for kind, title in (("supporting", "Supporting findings"), ("contradicting", "Contradicting findings"),
+                            ("uncertainties", "Uncertainty"), ("missing", "Missing evidence")):
+            entries = list(dict.fromkeys(sides.get(kind, ())))[:2 if quick else 8]
+            if entries:
+                lines += [f"### {title}", ""]
+                lines.extend(f'- **{_inline(name.replace("_", " ").capitalize())}** · {_inline(text)}' for name, text in entries)
+                lines.append("")
+        if not sides["contradicting"]:
+            counterpoint = next((row for row in rows if row.get("stance") == "contradicting"), None)
+            if counterpoint:
+                lines += ["### Contradicting evidence", "", _evidence_line(counterpoint), ""]
+        skeptical = next((row for analyst, row in _findings(results, identity)
+                          if analyst == "skeptic" and row.get("assessment") == "reject"), None)
+        if skeptical:
+            lines += ["**Skeptic assessment · Research support insufficient**", ""]
+        if outcome := _conclusion(heads.get(identity, {}).get("conclusion")):
+            lines += ["### Research assessment", "", _inline(outcome), ""]
+        else:
+            lines += ["### Research assessment", ""]
+            if candidate.get("status") == "research_only" or skeptical:
+                lines += ["The recorded evidence supports keeping this condition in research review.", ""]
+            else:
+                lines += ["Use the saved statistical probability with the availability and sample limitations above.", ""]
+            if conclusions and not quick:
+                lines.extend(f'- **{_inline(name.replace("_", " ").capitalize())}** · {_inline(text)}'
+                             for name, text in conclusions[:4])
+            anchor = next((row for row in rows if row.get("stance") == "supporting" and
+                           row.get("tool") in {"season_hit_rate", "recent_hit_rates", "opponent_defense"}), None)
+            if anchor and not quick:
+                lines += [_evidence_line(anchor)]
+            lines.append("")
+    metrics = results.get("metrics", {})
+    if metrics:
+        calls, elapsed = metrics.get("calls", 0), metrics.get("elapsed_seconds")
+        timing = f" · {elapsed:.1f} seconds" if isinstance(elapsed, (int, float)) else ""
+        lines += ["## Run diagnostics", "", f'- {calls} local model calls{timing}', ""]
+    if refresh and refresh.get("status") not in {"fresh", "disabled"}:
+        lines += [f'- Shared data refresh · {_inline(str(refresh.get("status", "Unavailable")).replace("_", " "))}', ""]
+    lines += ["## Evidence scope", "", "Recent windows share appearances. Contextual associations and opportunity proxies carry their recorded sample and source limitations.", ""]
+    markdown = "\n".join(lines)
+    plain = unescape(re.sub(r"\*\*|`", "", re.sub(r"^#{1,4}\s*", "", markdown, flags=re.M)))
+    return {"schema": "courtpredict-ai-report-1", "status": status, "markdown": markdown, "text": plain,
+            "snapshot": snapshot, "analysis": results, "model": model_info or {},
+            "refresh": refresh or {}, "metrics": metrics}
+
+
+def export_json(report):
+    return json.dumps(report, allow_nan=False, ensure_ascii=False, indent=2)

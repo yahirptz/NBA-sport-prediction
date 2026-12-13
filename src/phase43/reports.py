@@ -6,6 +6,7 @@ from hashlib import sha256
 import json
 import logging
 from pathlib import Path
+from sqlite3 import Error as SQLiteError
 
 from src.phase1.pipeline import rows
 from src.phase1.storage import ParquetStore, atomic_bytes, job_lock, latest, timestamp, utc_now
@@ -218,6 +219,7 @@ class ReportWorker:
 
     def poll(self, now, *, evaluated=False):
         from src.phase45.store import lineage
+        from src.phase5.store import AnalysisStore as AIAnalysisStore
 
         self.errors_due |= evaluated
         if self.pending is not None:
@@ -232,7 +234,10 @@ class ReportWorker:
             self.pending = None
         feed = self.intelligence.slate()
         view = self.store.view()
-        key = (feed.get("day"), feed.get("at"), lineage(view))
+        archive = AIAnalysisStore(self.settings.phase1.root, self.settings.environment)
+        schedule_marks = tuple(commit.name for commit in view.commits if (commit / "games.parquet").is_file()
+                               ) if archive.path.is_file() else ()
+        key = (feed.get("day"), feed.get("at"), lineage(view), schedule_marks)
         if not self.errors_due and (not key[1] or key == self.last):
             return
         self.last = key
@@ -259,6 +264,12 @@ class ReportWorker:
         from src.phase46.registry import refresh_registry
 
         refresh_registry(self.settings, now=now)
+        from src.phase5.settlement import refresh_settlements
+
+        try:
+            refresh_settlements(self.settings, view, now if self.settings.environment == "simulation" else None)
+        except (OSError, SQLiteError, ValueError, TypeError, KeyError, RuntimeError):
+            LOG.exception("Archived AI research evaluations could not be updated")
 
     def close(self):
         self.pool.shutdown(wait=True, cancel_futures=True)

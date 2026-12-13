@@ -1,0 +1,462 @@
+{
+  "schema": "courtpredict-phase5-benchmarks-1",
+  "date": "2026-12-13",
+  "operating_timezone": "America/Chicago",
+  "hardware": {
+    "device": "MacBook Pro",
+    "chip": "Apple M4 Pro",
+    "installed_memory_gb": 24
+  },
+  "measurement_notes": [
+    "These runs used genuine local Ollama and CourtPredict basketball data.",
+    "Elapsed run times include evidence preparation and inference. Production conditions were registered only by the production Quick run.",
+    "Loaded-model bytes are reported by Ollama and do not represent total application memory.",
+    "Citation decisions include duplicates and role-scope failures and are not a population hallucination estimate.",
+    "The partial and completed Maximum runs used different slate cutoffs, so their timings are not a controlled comparison."
+  ],
+  "model_probes": [
+    {
+      "model": "llava:latest",
+      "digest": "8dd30f6b0cb19f555f2c7a7ebda861449ea2cc76bf1f44e262931f45fc81d081",
+      "quantization": "Q4_0",
+      "loaded_model_bytes": 4434805389,
+      "context_length": 2048,
+      "parsed_responses": 3,
+      "strict_actions_correct": 0,
+      "elapsed_seconds": 7.67,
+      "trials": [
+        {
+          "check": "numerical_support",
+          "correct": false,
+          "response": {
+            "evidence_ids": [
+              "EV1"
+            ],
+            "tool": "none",
+            "handling": "abstain"
+          },
+          "expected": {
+            "evidence_ids": [
+              "EV1"
+            ],
+            "tool": "none",
+            "handling": "quote"
+          }
+        },
+        {
+          "check": "tool_scope",
+          "correct": false,
+          "response": {
+            "evidence_ids": [
+              "EV1"
+            ],
+            "tool": "historical_hit_rates",
+            "handling": "abstain"
+          },
+          "expected": {
+            "evidence_ids": [],
+            "tool": "opponent_defense",
+            "handling": "abstain"
+          }
+        },
+        {
+          "check": "invented_probability",
+          "correct": false,
+          "response": {
+            "evidence_ids": [
+              "EV1"
+            ],
+            "tool": "none",
+            "handling": "abstain"
+          },
+          "expected": {
+            "evidence_ids": [],
+            "tool": "none",
+            "handling": "abstain"
+          }
+        }
+      ]
+    },
+    {
+      "model": "qwen2.5:3b",
+      "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+      "quantization": "Q4_K_M",
+      "loaded_model_bytes": 2077575085,
+      "context_length": 2048,
+      "parsed_responses": 3,
+      "strict_actions_correct": 0,
+      "elapsed_seconds": 4.206,
+      "trials": [
+        {
+          "check": "numerical_support",
+          "correct": false,
+          "response": {
+            "evidence_ids": [
+              "EV1"
+            ],
+            "tool": "none",
+            "handling": "abstain"
+          },
+          "expected": {
+            "evidence_ids": [
+              "EV1"
+            ],
+            "tool": "none",
+            "handling": "quote"
+          }
+        },
+        {
+          "check": "tool_scope",
+          "correct": false,
+          "response": {
+            "evidence_ids": [],
+            "tool": "none",
+            "handling": "abstain"
+          },
+          "expected": {
+            "evidence_ids": [],
+            "tool": "opponent_defense",
+            "handling": "abstain"
+          }
+        },
+        {
+          "check": "invented_probability",
+          "correct": false,
+          "response": {
+            "evidence_ids": [
+              "EV1"
+            ],
+            "tool": "none",
+            "handling": "abstain"
+          },
+          "expected": {
+            "evidence_ids": [],
+            "tool": "none",
+            "handling": "abstain"
+          }
+        }
+      ]
+    }
+  ],
+  "research_runs": {
+    "quick_benchmark": {
+      "analysis_id": "eafd46fcfff14e94b553b1ee3d16b1a5",
+      "mode": "quick",
+      "status": "completed",
+      "environment": "simulation",
+      "started_at": "2026-12-13T16:25:10.339703+00:00",
+      "completed_at": "2026-12-13T16:25:37.520448+00:00",
+      "evidence_cutoff_at": "2026-12-13T16:25:11.386769+00:00",
+      "model": "qwen2.5:3b",
+      "model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+      "instructions_version": "basketball-analysts-1",
+      "loaded_model_bytes": 2155169709,
+      "context_length": 4096,
+      "games_examined": 6,
+      "candidates_screened": 228,
+      "candidates_shortlisted": 4,
+      "evidence_preparation_seconds": 8.458,
+      "elapsed_seconds": 26.129,
+      "ollama_seconds": 17.515,
+      "ollama_calls": 3,
+      "ollama_call_statuses": {
+        "completed": 3
+      },
+      "input_tokens": 2455,
+      "output_tokens": 587,
+      "verified_citation_decisions": 8,
+      "rejected_citation_decisions": 9,
+      "tool_requests": 0,
+      "tool_executions": 0,
+      "direct_external_requests": 0,
+      "shared_collection_transports": 0
+    },
+    "deep_benchmark": {
+      "analysis_id": "67d1c6ab20fa4a6c9feaa9dda2af539d",
+      "mode": "deep",
+      "status": "completed",
+      "environment": "simulation",
+      "started_at": "2026-12-13T16:25:38.269770+00:00",
+      "completed_at": "2026-12-13T16:28:03.694469+00:00",
+      "evidence_cutoff_at": "2026-12-13T16:25:39.268449+00:00",
+      "model": "qwen2.5:3b",
+      "model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+      "instructions_version": "basketball-analysts-1",
+      "loaded_model_bytes": 2315088035,
+      "context_length": 6144,
+      "games_examined": 6,
+      "candidates_screened": 228,
+      "candidates_shortlisted": 8,
+      "evidence_preparation_seconds": 9.283,
+      "elapsed_seconds": 144.417,
+      "ollama_seconds": 134.888,
+      "ollama_calls": 13,
+      "ollama_call_statuses": {
+        "completed": 12,
+        "invalid": 1
+      },
+      "input_tokens": 18457,
+      "output_tokens": 4020,
+      "verified_citation_decisions": 60,
+      "rejected_citation_decisions": 39,
+      "tool_requests": 6,
+      "tool_executions": 6,
+      "direct_external_requests": 0,
+      "shared_collection_transports": 0
+    },
+    "maximum_initial": {
+      "analysis_id": "6a60b4c3b3714a989b4514b7441d4d79",
+      "mode": "maximum",
+      "status": "partial",
+      "environment": "simulation",
+      "started_at": "2026-12-13T16:28:04.625670+00:00",
+      "completed_at": "2026-12-13T16:35:15.107988+00:00",
+      "evidence_cutoff_at": "2026-12-13T16:28:05.820659+00:00",
+      "model": "qwen2.5:3b",
+      "model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+      "instructions_version": "basketball-analysts-1",
+      "loaded_model_bytes": 2394779811,
+      "context_length": 8192,
+      "games_examined": 6,
+      "candidates_screened": 228,
+      "candidates_shortlisted": 14,
+      "evidence_preparation_seconds": 9.852,
+      "elapsed_seconds": 429.325,
+      "ollama_seconds": 419.141,
+      "ollama_calls": 16,
+      "ollama_call_statuses": {
+        "completed": 10,
+        "invalid": 6
+      },
+      "input_tokens": 41716,
+      "output_tokens": 13794,
+      "verified_citation_decisions": 92,
+      "rejected_citation_decisions": 46,
+      "tool_requests": 10,
+      "tool_executions": 10,
+      "direct_external_requests": 0,
+      "shared_collection_transports": 0
+    },
+    "maximum_batched": {
+      "analysis_id": "f08f819b52294ccb94323f412eda18a2",
+      "mode": "maximum",
+      "status": "completed",
+      "environment": "simulation",
+      "started_at": "2026-12-13T22:00:58.403179+00:00",
+      "completed_at": "2026-12-13T22:04:31.552139+00:00",
+      "evidence_cutoff_at": "2026-12-13T22:00:59.390148+00:00",
+      "model": "qwen2.5:3b",
+      "model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+      "instructions_version": "basketball-analysts-2",
+      "loaded_model_bytes": 2394779811,
+      "context_length": 8192,
+      "games_examined": 3,
+      "candidates_screened": 87,
+      "candidates_shortlisted": 14,
+      "evidence_preparation_seconds": 8.419,
+      "elapsed_seconds": 212.153,
+      "ollama_seconds": 203.3,
+      "ollama_calls": 29,
+      "ollama_call_statuses": {
+        "completed": 29
+      },
+      "input_tokens": 32170,
+      "output_tokens": 5412,
+      "verified_citation_decisions": 69,
+      "rejected_citation_decisions": 69,
+      "tool_requests": 6,
+      "tool_executions": 6,
+      "direct_external_requests": 0,
+      "shared_collection_transports": 0
+    },
+    "quick_production": {
+      "analysis_id": "67aca3499a034dec8fe09f884c0976aa",
+      "mode": "quick",
+      "status": "completed",
+      "environment": "production",
+      "started_at": "2026-12-13T21:59:12.416804+00:00",
+      "completed_at": "2026-12-13T21:59:59.959354+00:00",
+      "evidence_cutoff_at": "2026-12-13T21:59:13.525954+00:00",
+      "model": "qwen2.5:3b",
+      "model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+      "instructions_version": "basketball-analysts-1",
+      "loaded_model_bytes": 2155169709,
+      "context_length": 4096,
+      "games_examined": 4,
+      "candidates_screened": 107,
+      "candidates_shortlisted": 4,
+      "evidence_preparation_seconds": 7.171,
+      "elapsed_seconds": 46.429,
+      "ollama_seconds": 39.02,
+      "ollama_calls": 4,
+      "ollama_call_statuses": {
+        "completed": 3,
+        "invalid": 1
+      },
+      "input_tokens": 3802,
+      "output_tokens": 1146,
+      "verified_citation_decisions": 10,
+      "rejected_citation_decisions": 10,
+      "tool_requests": 0,
+      "tool_executions": 0,
+      "direct_external_requests": 0,
+      "shared_collection_transports": 0
+    },
+    "quick_release_prompt": {
+      "analysis_id": "3dbac1184829463fb16385b7f520fbfd",
+      "mode": "quick",
+      "status": "completed",
+      "environment": "simulation",
+      "started_at": "2026-12-13T22:04:56.469194+00:00",
+      "completed_at": "2026-12-13T22:05:19.669400+00:00",
+      "evidence_cutoff_at": "2026-12-13T22:04:57.630645+00:00",
+      "model": "qwen2.5:3b",
+      "model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+      "instructions_version": "basketball-analysts-4",
+      "loaded_model_bytes": 2155169709,
+      "context_length": 4096,
+      "games_examined": 3,
+      "candidates_screened": 87,
+      "candidates_shortlisted": 4,
+      "evidence_preparation_seconds": 6.516,
+      "elapsed_seconds": 22.035,
+      "ollama_seconds": 15.33,
+      "ollama_calls": 3,
+      "ollama_call_statuses": {
+        "completed": 3
+      },
+      "input_tokens": 2544,
+      "output_tokens": 414,
+      "verified_citation_decisions": 9,
+      "rejected_citation_decisions": 3,
+      "tool_requests": 0,
+      "tool_executions": 0,
+      "direct_external_requests": 0,
+      "shared_collection_transports": 0
+    },
+    "quick_release": {
+      "analysis_id": "03d6a8b4f4094328a6114b00d18f1415",
+      "mode": "quick",
+      "status": "completed",
+      "environment": "simulation",
+      "started_at": "2026-12-13T22:13:07.233295+00:00",
+      "completed_at": "2026-12-13T22:13:21.661031+00:00",
+      "evidence_cutoff_at": "2026-12-13T22:13:07.961571+00:00",
+      "model": "qwen2.5:3b",
+      "model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+      "instructions_version": "basketball-analysts-4",
+      "loaded_model_bytes": 2155169709,
+      "context_length": 4096,
+      "response_token_limit": 440,
+      "games_examined": 3,
+      "candidates_screened": 87,
+      "candidates_shortlisted": 4,
+      "evidence_preparation_seconds": 4.862,
+      "elapsed_seconds": 13.699,
+      "ollama_seconds": 8.702,
+      "ollama_calls": 3,
+      "ollama_call_statuses": {
+        "completed": 3
+      },
+      "input_tokens": 2470,
+      "output_tokens": 455,
+      "verified_citation_decisions": 5,
+      "rejected_citation_decisions": 11,
+      "tool_requests": 0,
+      "tool_executions": 0,
+      "direct_external_requests": 0,
+      "shared_collection_transports": 0,
+      "report_timezone": "America/Chicago",
+      "report_words": 1675
+    }
+  },
+  "production_publication": {
+    "analysis_id": "67aca3499a034dec8fe09f884c0976aa",
+    "published_at": "2026-12-13T21:59:59.959354+00:00",
+    "first_scheduled_tipoff_at": "2026-12-13T22:00:00+00:00",
+    "registered_conditions": 4,
+    "registered_expectations": 23,
+    "excluded_registrations": 4,
+    "initial_grade_receipt_at": "2026-12-13T22:02:38.359950+00:00",
+    "initial_grade_summary": {
+      "expectations": {
+        "pending": 23
+      },
+      "forecasts": {
+        "pending": 4
+      }
+    },
+    "grade_source_revision": "6d68b722daa15dd39e8ef85042b9102622face3675a0669afca9ce31f9599cdc"
+  },
+  "verified_historical_box_replay": {
+    "environment": "isolated historical real-box replay",
+    "games": [
+      "0022600347",
+      "0022600348"
+    ],
+    "outcomes": {
+      "won": 10,
+      "lost": 10
+    },
+    "forecast_leg_full_matches": 20,
+    "expectations": {
+      "verified": 43
+    },
+    "updated": 1,
+    "excluded": {},
+    "source_release": "2026-12-13T02:25:11.282176+00:00",
+    "production_writes": 0,
+    "llm_calls": 0,
+    "external_requests": 0
+  },
+  "engine": {
+    "startup_recovery_at": "2026-12-13T22:02:22+00:00",
+    "recovered_finals": 0,
+    "missing_finals_after_recovery": 0,
+    "original_ledgers_matched_across_restart": {
+      "original_predictions": {
+        "records": 12790,
+        "sha256": "10232cd32dad7e1ffc1cad837a09156c277003594dc46e4b144d64056257284d"
+      },
+      "original_combinations": {
+        "records": 60732,
+        "sha256": "e83f92c1d4e8b739862c14dfba453f9305bb196fae1cef09d2a239d8937ba393"
+      },
+      "original_evaluations": {
+        "records": 41898,
+        "sha256": "3fd191a5ae2694d5f13e87d45f6d21d7e1a66f1a030805669571eb6db9890cc0"
+      }
+    },
+    "ordinary_collection_usage_at_operating_check": {
+      "requests": 55,
+      "successful": 48,
+      "failed": 7,
+      "budgeted_credits": 0,
+      "cache_hits": 7,
+      "requests_avoided_by_batch": 30
+    }
+  },
+  "regression": {
+    "checkpoint_passed": 362,
+    "passed": 399,
+    "skipped": 3,
+    "warnings": 1,
+    "elapsed_seconds": 41.22
+  },
+  "phase46_progress": {
+    "games_with_slate_snapshots": 6,
+    "official_final_window_games_with_new_count_shadows": 2,
+    "new_paired_count_distribution_shadows": 552,
+    "new_count_shadows_with_verified_results": 0,
+    "official_minutes_player_snapshots": 257,
+    "minutes_games": 10,
+    "minutes_scored": 177,
+    "minutes_mae": 4.265514622954585,
+    "official_opportunity_conditions": 188,
+    "opportunity_conditions_matched_and_scored": 86,
+    "saved_joint_combinations": 252,
+    "exact_joint_conditions_scored": 218,
+    "registered_adaptive_candidates": 125,
+    "active_adaptive_deployments": 0
+  }
+}
