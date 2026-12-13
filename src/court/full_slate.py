@@ -318,7 +318,8 @@ def _builder(data, token):
             banks[gid] = _replay_bank(str(data.root), record["snapshot_id"], prop["snapshot_id"], draws, seed, marks, record, prop)
             player_inputs[gid] = prop
     try:
-        result = SlateAnalysis(banks).evaluate(legs)
+        analysis = SlateAnalysis(banks)
+        result = analysis.evaluate(legs)
     except ValueError as error:
         st.warning(str(error))
         return
@@ -333,6 +334,16 @@ def _builder(data, token):
                                for leg in result["legs"]]), hide_index=True, width="stretch")
     for assumption in result["assumptions"]:
         st.caption(assumption)
+    if st.toggle("Check simulation precision"):
+        from src.phase45.precision import adaptive_precision
+
+        precision = adaptive_precision(analysis, legs, absolute_target=.01)
+        final = precision["rounds"][-1]
+        lower, upper = final["sampling_interval"]
+        st.caption(f'{final["draws_per_game"]:,} of {draws:,} cached draws per game · '
+                   f'Sampling interval {pct(lower)}–{pct(upper)} · '
+                   + ("Precision target reached" if final["target_met"] else "Precision target requires more draws"))
+        st.caption("The interval reflects random sampling. Availability, playing time, model calibration and dependence carry separate uncertainty.")
     if st.toggle("Show condition research"):
         from src.court.research import render_condition_evidence
         from src.phase43.context import ContextResearch

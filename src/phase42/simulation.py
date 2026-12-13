@@ -200,8 +200,13 @@ def _execute(root):
         return result
 
     tick(-600)
+    from src.phase43.reports import write_report as write_research
+    from src.phase45.claims import grade_claims
+
     for minute in (-180, -150, -15, -5, 0, 15, 25, 30):
         tick(minute, network=minute not in {-5, 0, 25, 30})
+        if minute in {-5, 25}:
+            write_research(settings, pipeline.store.view(), engine.store.slate(), now=clock())
     forecasts = engine.ledger.records(mode="individual")
     selections = engine.ledger.records(mode="shadow")
     teams = [record["team_forecast"] for gid in FIXTURE_GAMES if (record := engine.store.game(gid))]
@@ -221,6 +226,7 @@ def _execute(root):
     from src.phase44.errors import write_reliability
 
     reliability = write_reliability(settings, clock())
+    claims = grade_claims(settings, pipeline.store.view(), now=clock())
     immutable = {row["id"]: row["probability"] for row in selections} == {row["id"]: row["probability"] for row in settled}
     return {"environment": "simulation", "api_mode": "economy", "game_ids": list(FIXTURE_GAMES),
             "fixture_requests": [name for name, _ in nba.calls], "availability_refreshes": len(injuries.requests),
@@ -229,6 +235,7 @@ def _execute(root):
             "forecast_markets": sorted({row["legs"][0]["market_type"] for row in forecasts}),
             "phase2_evaluated": first["evaluated"] + second["evaluated"],
             "reliability_rows": reliability["records"], "reliability_games": reliability["games"],
+            "research_claims": claims,
             "slate_individual_evaluated": engine.ledger.summary("individual")["scored"],
             "team_feature_count": len(set().union(*(team["features"] for team in teams))),
             "frozen_shadow_combinations": len(selections), "mixed_shadow_combinations": len(eligible_mixed),

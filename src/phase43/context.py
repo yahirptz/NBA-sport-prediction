@@ -17,7 +17,7 @@ from src.phase42.court import role_archetypes
 from src.phase42.models import _box_rates, team_history
 from src.phase42.slate import SlateLeg, player_value
 
-RESEARCH_VERSION = "phase44-context-v2"
+RESEARCH_VERSION = "phase45-context-v3"
 WINDOWS = (3, 5, 10, 15, 20)
 MIN_SPLIT = 12
 MIN_HOLDOUT = 5
@@ -314,6 +314,12 @@ class ContextResearch:
     @cached_property
     def matchups(self):
         return read_advanced(self.view, "matchups", self.cutoff)
+
+    @cached_property
+    def on_court_opportunities(self):
+        from src.phase45.store import read_saved
+
+        return read_saved(self.view, cutoff=self.cutoff)[0]
 
     def _rank(self, date):
         if date not in self._ranks:
@@ -668,6 +674,11 @@ class ContextResearch:
                       "prediction_interval": model.get("prediction_interval"),
                       "validation_status": model.get("validation_status", "unverified"),
                       "quote": quote, "conditional_on_participation": True}
+        from src.phase45.claims import opportunity_claims
+
+        expected_minutes = minutes.get("expected") if isinstance(minutes, dict) else None
+        context["on_court_opportunities"] = opportunity_claims(self.on_court_opportunities, game, player,
+                                                             canonical, evidence, expected_minutes)
         gaps = [f"Verified {field.replace('_', ' ')} tracking is unavailable." for field in TRACKING if field not in tracking]
         if not available:
             gaps.append("No timestamped injury report was available for this matchup.")

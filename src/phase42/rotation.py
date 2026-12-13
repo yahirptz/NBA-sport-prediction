@@ -223,11 +223,13 @@ def lineup_stints(events, player_boxes, *, minute_tolerance_seconds=35):
     return pd.DataFrame.from_records(computed), rejected
 
 
-def save_lineups(store, *, already_locked=False, now=utc_now):
+def save_lineups(store, *, already_locked=False, now=utc_now, game_ids=None):
     """Publish audited reconstructions for new or revised final-game evidence."""
     with (nullcontext() if already_locked else job_lock(store.root)):
         view = store.view()
         events = read_advanced(view, "events")
+        if game_ids is not None and not events.empty:
+            events = events.loc[events.game_id.isin(game_ids)]
         if events.empty:
             return {"commit": None, "games_checked": 0, "games_verified": 0, "stints": 0}
         boxes = latest_box(view, "players")

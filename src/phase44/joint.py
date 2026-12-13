@@ -213,7 +213,8 @@ def _score_shortlist(entries, day, games, actual):
     return selected
 
 
-def replay(view, settings, *, start, end, slates=24, games_per_slate=6, samples=1500, seed=2044, now=None):
+def replay(view, settings, *, start, end, slates=24, games_per_slate=6, samples=1500, seed=2044, now=None,
+           capture=None):
     """Run a date-stratified replay against verified outcomes and fixed final holdout."""
     if slates < 1 or not 1 <= games_per_slate <= settings.max_slate_games or not 100 <= samples <= 100_000:
         raise ValueError("Replay requires positive slate/game limits and 100 to 100,000 draws")
@@ -253,6 +254,8 @@ def replay(view, settings, *, start, end, slates=24, games_per_slate=6, samples=
         contexts, banks = _slate_contexts(games, roster, team_model, player_model, totals, cutoff, samples, seed)
         selected, not_selected = _ranked_shortlist(contexts, banks, settings)
         labels = {str(row["game_id"]): row for row in games.to_dict("records")}
+        if capture is not None:
+            capture(day.date().isoformat(), contexts, banks, labels, actual, selected, not_selected)
         scored = _score_shortlist(selected, day.date().isoformat(), labels, actual)
         skipped_scored = _score_shortlist(not_selected, day.date().isoformat(), labels, actual)
         coverage.update({"slates": 1, "games": len(banks), "players": sum(len(b.players) for b in banks.values()),
