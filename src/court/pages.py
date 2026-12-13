@@ -19,7 +19,7 @@ from src.phase1.storage import timestamp
 from src.phase2.runtime import usage_for
 from src.phase3.config import LearningSettings
 from src.phase3.deployment import ModelStore
-from src.phase3.jobs import TrainingJournal, phase3_root
+from src.phase3.jobs import TrainingJournal, phase3_root, read_json
 from src.phase4.calibration import read_calibration_report
 from src.phase4.registry import JointRegistry
 
@@ -438,10 +438,23 @@ def render_learning(data):
     quality = data.status("quality")
     if quality.get("generated_at"):
         events.append((quality["generated_at"], "Data validation", f'{quality.get("games_stored", 0):,} verified games in the cache'))
+    evidence_root = data.root / "phase45" / data.service.environment
+    opportunities = read_json(evidence_root / "opportunity-status.json")
+    latest_season = max(opportunities.get("seasons", ()), default=None)
+    if latest_season:
+        recent = opportunities["seasons"][latest_season]
+        events.append((opportunities["generated_at"], "Play-by-play opportunity coverage",
+                       f'{recent["games_with_exposures"]:,} games · Latest {recent["last_game"]}'))
+    claims = read_json(evidence_root / "claims" / "summary.json")
+    if claims.get("generated_at"):
+        events.append((claims["generated_at"], "Research claim evidence",
+                       f'{claims.get("graded_claims", 0):,} graded expectations · '
+                       f'{claims.get("pregame_games", 0):,} games with saved claims'))
     automation = data.status("automation")
-    if automation.get("evaluated_in_cycle") or automation.get("prop_evaluated_in_cycle"):
+    joint_count = automation.get("prop_evaluated_in_cycle", 0) + automation.get("slate_evaluated_in_cycle", 0)
+    if automation.get("evaluated_in_cycle") or joint_count:
         events.append((automation.get("at"), "Official evaluation", f'{automation.get("evaluated_in_cycle", 0)} individual forecasts · '
-                       f'{automation.get("prop_evaluated_in_cycle", 0)} joint selections'))
+                       f'{joint_count} joint selections'))
     decisions = store.decisions()
     for decision in decisions[:8]:
         if not decision.get("qualified"):

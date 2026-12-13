@@ -32,6 +32,8 @@ The **Overview** shows today's cached matchups and forecasts. **Daily Research**
 
 Phase 4.4 adds matched prospective auditing, archived minutes and distribution benchmarks, revisioned error evidence, frozen-model drift reports, and verified current-season play-by-play, shot and rotation imports. Production model changes still require qualifying chronological and prospective evidence. The [Phase 4.4 report](docs/phase44-report.md) includes measured results, readiness by model and the exact audit, benchmark, recovery and simulation commands.
 
+Phase 4.5 adds verified play-by-play opportunity profiles, prospective rebounds and assists challenger forecasts, research claim grading, and a matched joint calibration benchmark. The [Phase 4.5 report](docs/phase45-report.md) documents source coverage, held-out and prospective results, live worker verification and reproduction commands.
+
 CourtPredict forecasts games between NBA franchises in the preseason, regular season, NBA Cup championship, Play-In and playoffs. Matchup pages identify forecasts that apply regular-season-validated models to other phases.
 
 Economy is the default. The worker refreshes availability near 180 and 15 minutes before tipoff, saves its final forecast locally around five minutes before tipoff, and starts shared result checks around three hours after tipoff. Optional advanced polling and market odds are disabled by default. Advanced history can be imported explicitly. All Phase 4.2 joint and team probabilities currently have research status. [Scheduler and provider limits](phase1.toml) · [Slate settings](phase42.toml) · [Phase 4.2 implementation and verification](docs/phase42-report.md)

@@ -13,7 +13,7 @@ from src.phase4.analysis import AnalysisStore
 from src.phase42.service import IntelligenceStore
 
 LOG = logging.getLogger(__name__)
-VERSION = "context-research-3"
+VERSION = "context-research-4"
 DIRECTIONS = {">": "Over", "<": "Under", ">=": "At least", "<=": "At most"}
 STAT_NAMES = {"pts": "points", "reb": "rebounds", "ast": "assists", "fg3m": "made threes", "ftm": "made free throws",
               "fta": "free-throw attempts", "stl": "steals", "blk": "blocks", "tov": "turnovers", "minutes": "minutes",
@@ -195,6 +195,10 @@ def write_report(settings, view, feed, *, now=None):
             current = _read(path / "latest" / f"{day}.json")
             if not current.get("source_forecast_at") or timestamp(feed["at"]) >= timestamp(current["source_forecast_at"]):
                 atomic_bytes(path / "latest" / f"{day}.json", _wire({"id": key, "source_forecast_at": feed["at"]}))
+            from src.phase45.claims import capture_claims
+
+            checkpoint = now if settings.environment == "simulation" else None
+            capture_claims(settings.phase1.root, settings.environment, report, key, checkpoint=checkpoint)
     return report
 
 
@@ -211,6 +215,8 @@ class ReportWorker:
         self.errors_due = True
 
     def poll(self, now, *, evaluated=False):
+        from src.phase45.store import lineage
+
         self.errors_due |= evaluated
         if self.pending is not None:
             if not self.pending.done():
@@ -223,14 +229,22 @@ class ReportWorker:
                 self.errors_due = True
             self.pending = None
         feed = self.intelligence.slate()
-        key = (feed.get("day"), feed.get("at"))
+        view = self.store.view()
+        key = (feed.get("day"), feed.get("at"), lineage(view))
         if not self.errors_due and (not key[1] or key == self.last):
             return
         self.last = key
-        self.pending = self.pool.submit(self._save, self.store.view(), feed, now, self.errors_due)
+        self.pending = self.pool.submit(self._save, view, feed, now, self.errors_due)
         self.errors_due = False
 
     def _save(self, view, feed, now, evaluated):
+        from src.phase45.claims import grade_claims
+        from src.phase45.store import refresh
+
+        refresh(self.settings.phase1.root, self.settings.environment,
+                now=now if self.settings.environment == "simulation" else None)
+        view = self.store.view()
+        grade_claims(self.settings, view, now)
         if evaluated:
             from src.phase43.mistakes import write_errors
             from src.phase44.errors import write_reliability
