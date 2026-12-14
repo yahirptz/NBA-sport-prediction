@@ -3,6 +3,7 @@
 from contextlib import closing, contextmanager
 from datetime import timedelta
 import json
+import logging
 from pathlib import Path
 import sqlite3
 from uuid import uuid4
@@ -13,6 +14,7 @@ from src.phase2.ledger import _json
 ACTIVE = ("queued", "running")
 TERMINAL = ("completed", "partial", "cancelled", "failed", "interrupted")
 QUEUED_TIMEOUT = timedelta(minutes=2)
+LOG = logging.getLogger(__name__)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS analyses (
@@ -37,6 +39,17 @@ CREATE TABLE IF NOT EXISTS research_grades (
 
 def _stamp(value):
     return timestamp(value).isoformat(timespec="microseconds")
+
+
+def _record_memory(db, write, *args):
+    db.execute("SAVEPOINT analyst_memory_write")
+    try:
+        write(db, *args)
+    except (sqlite3.Error, ValueError, TypeError, KeyError, OverflowError):
+        db.execute("ROLLBACK TO analyst_memory_write")
+        LOG.exception("Analyst memory could not be recorded")
+    finally:
+        db.execute("RELEASE analyst_memory_write")
 
 
 class AnalysisBusy(RuntimeError):
@@ -228,6 +241,10 @@ class AnalysisStore:
 
                 publication = publication_at(games, forecasts, expectations, at)
             self._terminal(db, row, max(at, row["updated_at"]), status, report, publication)
+            if report:
+                from src.phase5.memory import archive_memory
+
+                _record_memory(db, archive_memory, run_id, max(at, row["updated_at"]), report, publication)
         return self.get(run_id)
 
     def history(self, *, limit=50):
@@ -239,6 +256,40 @@ class AnalysisStore:
                       (SELECT evaluated_at FROM research_grades
                          WHERE run_id=analyses.id ORDER BY sequence DESC LIMIT 1) AS evaluated_at
                FROM analyses ORDER BY created_at DESC,id DESC LIMIT ?""", (limit,))]
+
+    def prediction_history(self, *, limit=150):
+        """Read saved combinations and their latest grades without decoding research packets."""
+        if type(limit) is not int or not 1 <= limit <= 500:
+            raise ValueError("Request between 1 and 500 archived analyses")
+        records = self._read(
+            """SELECT id, created_at, request,
+                      json_extract(report,'$.model.digest') AS model_digest,
+                      json_extract(report,'$.final_prediction.primary') AS primary_combination,
+                      json_extract(report,'$.final_prediction.alternatives') AS alternatives,
+                      json_extract(publication,'$.published_at') AS published_at,
+                      json_extract(publication,'$.forecasts') AS published_forecasts,
+                      (SELECT json_extract(payload,'$.forecasts') FROM research_grades
+                       WHERE run_id=analyses.id ORDER BY sequence DESC LIMIT 1) AS grades
+               FROM analyses
+               WHERE status='completed' AND json_type(report,'$.final_prediction')='object'
+                 AND (json_type(report,'$.final_prediction.primary')='object'
+                      OR json_array_length(report,'$.final_prediction.alternatives') > 0)
+               ORDER BY created_at DESC,id DESC LIMIT ?""", (limit,))
+        result = []
+        for record in records:
+            primary = json.loads(record["primary_combination"] or "null")
+            alternatives = json.loads(record["alternatives"] or "[]")
+            published = {row["id"] for row in json.loads(record["published_forecasts"] or "[]")}
+            grades = {row["id"]: row for row in json.loads(record["grades"] or "[]")}
+            entries = [("primary", primary)] if primary else []
+            entries.extend(("alternative", item) for item in alternatives)
+            for kind, combination in entries:
+                identity = combination["id"]
+                result.append({"run_id": record["id"], "created_at": record["created_at"],
+                               "request": json.loads(record["request"]), "model_digest": record["model_digest"],
+                               "combination": combination, "kind": kind, "grade": grades.get(identity),
+                               "published_at": record["published_at"] if identity in published else None})
+        return result
 
     def get(self, run_id, *, events=True):
         records = self._read("SELECT * FROM analyses WHERE id=?", (run_id,))
@@ -283,4 +334,8 @@ class AnalysisStore:
             recorded = db.execute(
                 "INSERT OR IGNORE INTO research_grades(run_id,revision,evaluated_at,payload) VALUES (?,?,?,?)",
                 (run_id, revision, grade["evaluated_at"], _json(grade, canonical=True)))
+            if recorded.rowcount:
+                from src.phase5.memory import review_memory
+
+                _record_memory(db, review_memory, run_id, grade)
             return bool(recorded.rowcount)

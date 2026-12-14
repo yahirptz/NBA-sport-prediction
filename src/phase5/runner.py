@@ -6,6 +6,8 @@ import subprocess
 import sys
 from time import monotonic, sleep
 
+from src.phase1.storage import utc_now
+from src.phase5.final_prediction import final_prediction
 from src.phase5.refresh import read_request, request_refresh
 from src.phase5.report import render_report
 from src.phase5.settings import ResearchSettings, research_request
@@ -28,7 +30,7 @@ def _optional_refresh(settings, config, request, store, run_id):
 
     if not request["refresh"] or not config.allow_essential_refresh or not request["register"]:
         return {"status": "disabled", "external_requests": 0}
-    freshness = evidence_freshness(settings, game_id=request["game_id"])
+    freshness = evidence_freshness(settings, game_id=request["game_id"], game_ids=request["game_ids"])
     kinds = _refresh_intent(freshness)
     root, env = settings.phase1.root, settings.environment
     receipt = request_refresh(root, env, freshness.get("by_game", {}), kinds)
@@ -44,33 +46,47 @@ def _optional_refresh(settings, config, request, store, run_id):
     return receipt | {"status": "pending_in_shared_worker", "external_requests": None}
 
 
-def _records(snapshot):
+def _records(snapshot, analysis, final):
     forecasts, expectations = [], []
+    published = {row["id"]: row for row in ([final["primary"]] if final["primary"] else []) + final["alternatives"]}
     for candidate in snapshot.get("candidates", ()):
         settle = candidate.get("settlement") or {}
-        if settle.get("forecast"):
-            forecasts.append(settle["forecast"])
+        forecast = settle.get("forecast")
+        if forecast:
+            card = published.get(candidate["id"])
+            if card:
+                decision = "primary" if final["primary"] and card["id"] == final["primary"]["id"] else "alternative"
+                forecast = forecast | {"selection_role": decision, "consolidated_prediction": card,
+                                       "analyst_claims": [row for row in analysis.get("verified_claims", ())
+                                                          if row.get("candidate_id") == candidate["id"]]}
+            forecasts.append(forecast)
         expectations.extend(settle.get("expectations", ()))
     return forecasts, expectations
 
 
 def _partial(events):
     analytics = {}
+    discussion = []
     for record in events:
         payload = record.get("payload", {})
         if payload.get("result") and payload.get("agent_id"):
             analytics[payload["agent_id"]] = payload["result"]
-    return {"analysts": analytics}
+        if payload.get("discussion"):
+            discussion.append(payload["discussion"])
+    return {"analysts": analytics, "discussion": discussion}
 
 
-def run_saved(settings, store, run_id, *, config=None, client=None):
+def run_saved(settings, store, run_id, *, config=None, client=None, frozen_evidence=None, collaborate=True,
+              use_memory=True):
     """Execute only a previously created explicit request and retain any partial evidence."""
     from src.phase5.analysts import run_analysts
     from src.phase5.evidence import ResearchTools, prepare_evidence
     from src.phase5.llm import AnalysisCancelled, OllamaClient, OllamaError, OllamaUnavailable
+    from src.phase5.memory import attach_memory, backfill_memory
 
     config = config or ResearchSettings.load()
-    snapshot, results, model_info, refresh = {}, {}, {}, {}
+    owns_client = client is None
+    snapshot, results, model_info, refresh, memory_backfill = {}, {}, {}, {}, {}
     with store.worker(run_id):
         stored = store.get(run_id)
         request = research_request(**stored["request"])
@@ -90,9 +106,17 @@ def run_saved(settings, store, run_id, *, config=None, client=None):
         try:
             abort_if_cancelled()
             store.checkpoint(run_id, "phase", {"state": "preparing_evidence"})
+            if frozen_evidence is not None and request["register"]:
+                raise ValueError("Only an isolated research run may reuse frozen benchmark evidence")
             refresh = _optional_refresh(settings, config, request, store, run_id)
             abort_if_cancelled()
-            snapshot = prepare_evidence(settings, mode=request["mode"], game_id=request["game_id"], cancelled=cancelled)
+            snapshot = (prepare_evidence(settings, mode=request["mode"], game_id=request["game_id"],
+                                         game_ids=request["game_ids"], request=request, cancelled=cancelled)
+                        if frozen_evidence is None else frozen_evidence)
+            if use_memory and "analyst_memory" not in snapshot:
+                if request["register"]:
+                    memory_backfill = backfill_memory(store, snapshot["cutoff_at"])
+                snapshot = attach_memory(store, snapshot)
             store.checkpoint(run_id, "evidence", snapshot)
             abort_if_cancelled()
             client = client or OllamaClient(config.endpoint, timeout=config.inference_timeout_seconds,
@@ -106,7 +130,7 @@ def run_saved(settings, store, run_id, *, config=None, client=None):
             else:
                 results = run_analysts(client, request["model"], snapshot, analysis_id=run_id, mode=request["mode"],
                                        tools=ResearchTools(snapshot), progress=progress, cancelled=cancelled,
-                                       response_tokens=config.response_token_limit(request["mode"]))
+                                       response_tokens=config.response_token_limit(request["mode"]), collaborate=collaborate)
             abort_if_cancelled()
             phase = ("completed" if results.get("status") in {"completed", "no_candidates"} else
                      "failed" if results.get("status") == "unavailable" else "partial")
@@ -118,6 +142,9 @@ def run_saved(settings, store, run_id, *, config=None, client=None):
             store.checkpoint(run_id, "diagnostic", {"message": str(error)[:500]})
         if not results:
             results = _partial(store.get(run_id).get("events", []))
+        results["memory"] = snapshot.get("analyst_memory", {}).get("by_role", {})
+        if memory_backfill:
+            results["memory_backfill"] = memory_backfill
         metrics = results.setdefault("metrics", {})
         metrics["elapsed_seconds"] = monotonic() - started
         metrics["candidates"] = len(snapshot.get("candidates", ()))
@@ -128,9 +155,14 @@ def run_saved(settings, store, run_id, *, config=None, client=None):
                 model_info = (model_info or {}) | {"runtime": client.running_models()}
             except OllamaError:
                 pass
+        if client is not None and owns_client:
+            client.close()
+        final = final_prediction(snapshot, results, request, completed=phase == "completed",
+                                 assessed_at=utc_now() if request["register"] else snapshot.get("cutoff_at"))
+        results["final_prediction"] = final
         report = render_report(snapshot, results, request, status=phase, model_info=model_info, refresh=refresh)
         official = phase == "completed" and request["register"]
-        forecasts, expectations = _records(snapshot) if official else ([], [])
+        forecasts, expectations = _records(snapshot, results, final) if official else ([], [])
         return store.finish(run_id, phase, report, games=snapshot.get("games", ()), forecasts=forecasts,
                             expectations=expectations)
 

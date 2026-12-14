@@ -1,6 +1,7 @@
 """Settings for explicitly requested, local NBA research."""
 
 from dataclasses import dataclass
+from math import isfinite
 from pathlib import Path
 import re
 import tomllib
@@ -11,14 +12,14 @@ MODES = {
     "deep": "Deep Research",
     "maximum": "Maximum Research",
 }
-DEFAULT_RESPONSE_TOKENS = {"quick": 440, "deep": 800, "maximum": 730}
+DEFAULT_RESPONSE_TOKENS = {"quick": 440, "deep": 620, "maximum": 730}
 
 
 @dataclass(frozen=True)
 class ResearchSettings:
     endpoint: str = "http://127.0.0.1:11434"
-    preferred_model: str = "qwen2.5:3b"
-    inference_timeout_seconds: int = 45
+    preferred_model: str = "qwen3:8b"
+    inference_timeout_seconds: int = 75
     keep_alive: str = "4m"
     refresh_wait_seconds: int = 20
     allow_essential_refresh: bool = True
@@ -50,11 +51,37 @@ class ResearchSettings:
             return cls(**tomllib.load(file).get("research", {}))
 
 
-def research_request(mode, model, game_id=None, *, refresh=True, register=True):
+def research_request(mode, model, game_id=None, *, game_ids=(), leg_count=None, research_scope="both",
+                     categories=(), excluded_categories=(), probability_range=(0.0, 1.0),
+                     include_experimental=True, refresh=True, register=True):
+    from src.phase42.slate import MARKETS, PLAYER_STATS
+
     if mode not in MODES:
         raise ValueError("Choose Quick, Deep, or Maximum Research")
     if not isinstance(model, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}", model):
         raise ValueError("Choose an installed Ollama model")
-    if game_id is not None and not re.fullmatch(r"[0-9]{10}", str(game_id)):
+    if isinstance(game_ids, str):
+        raise ValueError("Choose NBA games from the upcoming slate")
+    ids = tuple(dict.fromkeys(str(value) for value in (game_ids or ())))
+    if game_id is not None and ids and ids != (str(game_id),):
+        raise ValueError("Choose a single game or a set of selected games")
+    ids = ids or ((str(game_id),) if game_id is not None else ())
+    if len(ids) > 15 or any(not re.fullmatch(r"[0-9]{10}", value) for value in ids):
         raise ValueError("Choose a scheduled NBA game identifier")
-    return {"mode": mode, "model": model, "game_id": game_id, "refresh": bool(refresh), "register": bool(register)}
+    if leg_count not in (None, 2, 3, 4, 5) or (leg_count is not None and type(leg_count) is not int):
+        raise ValueError("Choose two to five conditions or automatic")
+    if research_scope not in {"both", "player", "team"}:
+        raise ValueError("Choose player statistics, team statistics, or both")
+    supported = PLAYER_STATS | set(MARKETS[1:])
+    if any(isinstance(values, str) or set(values or ()) - supported for values in (categories, excluded_categories)):
+        raise ValueError("Choose supported statistical categories")
+    if (not isinstance(probability_range, (tuple, list)) or len(probability_range) != 2
+            or any(type(value) not in {float, int} or not isfinite(value) for value in probability_range)
+            or not 0 <= probability_range[0] < probability_range[1] <= 1):
+        raise ValueError("Choose an ordered probability range from zero to one")
+    return {"mode": mode, "model": model, "game_id": str(game_id) if game_id is not None else None,
+            "game_ids": ids, "leg_count": leg_count, "research_scope": research_scope,
+            "categories": tuple(dict.fromkeys(categories or ())),
+            "excluded_categories": tuple(dict.fromkeys(excluded_categories or ())),
+            "probability_range": tuple(probability_range),
+            "include_experimental": bool(include_experimental), "refresh": bool(refresh), "register": bool(register)}

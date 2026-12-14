@@ -6,6 +6,7 @@ from hashlib import sha256
 import json
 from math import ceil, floor, isfinite
 from pathlib import Path
+from sqlite3 import Error as SQLiteError
 from time import perf_counter
 
 import pandas as pd
@@ -17,15 +18,21 @@ from src.phase2.ledger import Ledger
 from src.phase2.prediction import Predictor, _injuries, _roster
 from src.phase3.distribution import OutcomeDistribution, history_from_view
 from src.phase4.analysis import AnalysisStore
+from src.phase42.config import IntelligenceSettings
+from src.phase42.markets import SlateOddsStore
 from src.phase42.service import IntelligenceStore
-from src.phase42.slate import SlateLeg
+from src.phase42.slate import SlateLeg, combination_issues
 from src.phase43.context import ContextResearch, _observed_before, _serializable
+from src.phase43.odds import quote_state
 from src.phase43.reports import condition_title
 from src.phase46.failures import failure_path
 from src.phase46.registry import registry_path
+from src.phase5.final_prediction import (JOINT_SLOTS, combination_card, generate_joint_models, in_probability_range,
+                                        joint_allowed, leg_allowed, order_joint_candidates, should_expand,
+                                        validated_model)
 
 
-VERSION = "phase5-evidence-1"
+VERSION = "phase51-evidence-1"
 MODE_LIMITS = {"quick": 4, "deep": 8, "maximum": 14}
 MAX_ITEMS = 12
 INJURY_UNCERTAIN = {"questionable", "doubtful", "probable", "uncertain", "out", "confirmed_unavailable", "missing"}
@@ -81,7 +88,7 @@ def _mode(value):
     return value
 
 
-def eligible_slate(settings, *, now=None, game_id=None, view=None):
+def eligible_slate(settings, *, now=None, game_id=None, game_ids=(), view=None):
     """Select all upcoming games on the current NBA slate or one requested matchup."""
     at = timestamp(now if now is not None else utc_now())
     view = view if view is not None else ParquetStore(settings.phase1.root).view()
@@ -94,8 +101,11 @@ def eligible_slate(settings, *, now=None, game_id=None, view=None):
              and _clock(row.get("tipoff_at")) and timestamp(row["tipoff_at"]) > at
              and not row.get("actual_tipoff_at")]
     games.sort(key=lambda row: (timestamp(row["tipoff_at"]), str(row["game_id"])))
+    selected = {str(value) for value in game_ids}
     if game_id is not None:
-        return [game for game in games if str(game["game_id"]) == str(game_id)]
+        selected.add(str(game_id))
+    if selected:
+        return [game for game in games if str(game["game_id"]) in selected]
     if not games:
         return []
     zone = settings.phase1.timezone
@@ -107,11 +117,11 @@ def _freshness_status(observed, at, hours):
     return "missing" if observed is None else "stale" if at - observed > pd.Timedelta(hours=hours) else "fresh"
 
 
-def evidence_freshness(settings, *, now=None, game_id=None, view=None, games=None):
+def evidence_freshness(settings, *, now=None, game_id=None, game_ids=(), view=None, games=None):
     """Report the existing schedule, roster and injury clock coverage before any refresh."""
     at = timestamp(now if now is not None else utc_now())
     view = view if view is not None else ParquetStore(settings.phase1.root).view()
-    games = eligible_slate(settings, now=at, game_id=game_id, view=view) if games is None else games
+    games = eligible_slate(settings, now=at, game_id=game_id, game_ids=game_ids, view=view) if games is None else games
     checks = view.read("schedule_checks")
     if not checks.empty and "count" in checks:
         checks = checks.loc[pd.to_numeric(checks["count"], errors="coerce").gt(0)]
@@ -242,12 +252,11 @@ def _team_menu(record, game):
     return sorted(outcomes, key=lambda row: row["rank"])
 
 
-def _joint_menu(feed, games, at, analyses, teams):
-    feed_time = _clock(feed.get("at"))
-    if not feed_time or feed_time > at:
-        return []
-    results = []
-    for model in feed.get("candidates", ()):
+def _joint_menu(models, games, at, analyses, teams, request, freshness, availability, odds):
+    results, seen = [], set()
+    for model, created_at in models:
+        if not joint_allowed(model, request):
+            continue
         gids = {str(value) for value in model.get("game_ids", ())}
         if not gids or not gids <= games.keys() or not (_clock(model.get("cutoff_at")) and _clock(model["cutoff_at"]) <= at):
             continue
@@ -255,13 +264,16 @@ def _joint_menu(feed, games, at, analyses, teams):
             legs = [SlateLeg.parse(row).to_dict() for row in model["legs"]]
         except (KeyError, ValueError, TypeError):
             continue
-        if (not 2 <= len(legs) <= 5 or {leg["game_id"] for leg in legs} != gids
+        if (not 2 <= len(legs) <= 5 or {leg["game_id"] for leg in legs} != gids or combination_issues(legs, games)
                 or any(not _clock(row.get("prediction_timestamp")) or not _clock(row.get("data_cutoff"))
                        or _clock(row["data_cutoff"]) > _clock(row["prediction_timestamp"])
                        or _clock(row["prediction_timestamp"]) > at
                        or _clock(row["prediction_timestamp"]) >= timestamp(games[leg["game_id"]]["tipoff_at"])
                        or _clock(row["tipoff_at"]) != timestamp(games[leg["game_id"]]["tipoff_at"])
                        for row, leg in zip(model["legs"], legs, strict=True))):
+            continue
+        identity = tuple(sorted(map(repr, (_expression(leg) for leg in legs))))
+        if identity in seen:
             continue
         review = model.get("selection_review") or {}
         inputs = model.get("input_snapshots") or {}
@@ -280,13 +292,39 @@ def _joint_menu(feed, games, at, analyses, teams):
                not any(p.get("player_id") == leg["player_id"] for p in player_rows[leg["game_id"]].get("players", ())))
                for leg in legs):
             continue
+        if any(availability.get((leg["game_id"], leg["player_id"])) in {"out", "confirmed_unavailable"}
+               for leg in legs if leg["player_id"]):
+            continue
+        flags = []
+        if any(freshness["by_game"][gid]["schedule"]["status"] != "fresh" for gid in gids):
+            flags.append("stale_schedule")
+        if any(freshness["by_game"][leg["game_id"]][kind].get(str(leg["team_id"]), {}).get("status") != "fresh"
+               for leg in legs if leg["player_id"] for kind in ("rosters", "injuries")):
+            flags.append("stale_player_context")
+        if any(availability.get((leg["game_id"], leg["player_id"])) in INJURY_UNCERTAIN
+               for leg in legs if leg["player_id"]):
+            flags.append("participation_uncertain")
+        if flags:
+            review = review | {"status": "abstained", "reasons": sorted(set(review.get("reasons", ())) | set(flags))}
+        model = model | {"selection_review": review}
+        if not joint_allowed(model, request):
+            continue
+        tipoffs = {gid: games[gid]["tipoff_at"] for gid in gids}
+        if quote_state(model.get("market_quote"), at, tipoffs=tipoffs) != "current":
+            try:
+                quote = odds.exact(legs, at, tipoffs=tipoffs)
+            except (KeyError, SQLiteError, TypeError, ValueError):
+                quote = None
+            if quote:
+                model = model | {"market_quote": quote}
+        seen.add(identity)
         results.append({"kind": "joint", "legs": legs, "model": model, "joint_players": player_rows, "joint_teams": team_rows,
-                        "status": "research_only", "reasons": list(review.get("reasons") or ["joint_model_experimental"]),
-                        "rank": (bool(review.get("status") == "abstained"), abs(.45 - model["probability"])),
-                        "provenance": {"kind": "saved_slate_simulation", "input_snapshots": inputs,
-                                      "cutoff_at": model["cutoff_at"], "created_at": feed["at"],
+                        "current_availability": availability, "status": "retained" if validated_model(model) else "research_only",
+                        "reasons": list(review.get("reasons") or ([] if validated_model(model) else ["joint_model_experimental"])),
+                        "provenance": {"kind": model.get("research_source", "saved_slate_simulation"), "input_snapshots": inputs,
+                                      "cutoff_at": model["cutoff_at"], "created_at": created_at,
                                       "model_version": model.get("model_version")}})
-    return sorted(results, key=lambda row: row["rank"])
+    return order_joint_candidates(results, request)
 
 
 def _expression(leg):
@@ -305,7 +343,7 @@ def _expression(leg):
     return item.game_id, item.market_type, item.player_id, item.stat, sign, win, push
 
 
-def _shortlist(groups, maximum):
+def _shortlist(groups, maximum, mode):
     chosen, seen = [], set()
     by_game = defaultdict(list)
     for row in groups["player"]:
@@ -318,11 +356,9 @@ def _shortlist(groups, maximum):
              "team": [group[0] for group in team_games.values()],
              "joint": groups["joint"]}
     menus["player"] += sorted([row for group in by_game.values() for row in group[1:]], key=lambda row: row["rank"])
-    tickets = {"player": maximum - 2, "team": 1, "joint": 1}
-    if maximum >= 8:
-        tickets["player"], tickets["team"] = maximum - 3, 2
-    if maximum >= 14:
-        tickets["player"], tickets["joint"] = maximum - 4, 2
+    joint_slots = min(JOINT_SLOTS[mode], len(menus["joint"]))
+    team_slots = min(1 if mode == "quick" else 2, len(menus["team"]))
+    tickets = {"joint": joint_slots, "player": maximum - team_slots - joint_slots, "team": team_slots}
     players = set()
 
     def register(row):
@@ -472,7 +508,7 @@ class _Memory:
                 continue
             prospective = row.get("prospective") or {}
             if prospective.get("scored") and _number(prospective.get("brier")):
-                packet.add(candidate_id, "calibration", "Exact model calibration",
+                packet.add(candidate_id, f'calibration:{leg["leg_id"]}', "Exact model calibration",
                            f'The matched model recorded Brier {prospective["brier"]:.3f} across '
                            f'{prospective["scored"]} scoreable forecasts from {prospective.get("dates", 0)} dates.',
                            "model_forecasts", kind=row["readiness"], value=prospective,
@@ -560,7 +596,21 @@ def _save_expectation(packet, claims, candidate_id, game, player_id, metric, pre
                    "cutoff_at": packet.cutoff.isoformat()})
 
 
-def _capture(candidate, games, team_records, ctx, packet, memory, distribution, *, mode):
+def _team_projection(leg, team, side):
+    projections = (team or {}).get("projections", {})
+    market = leg["market_type"]
+    if market == "team_total":
+        return _projection(projections.get(f"{side}_score"))
+    if market == "game_total":
+        return _projection(projections.get("total"))
+    margin = _projection(projections.get("margin"))
+    if margin is not None and side == "away":
+        bounds = margin["interval"]
+        return {"expected": -margin["expected"], "interval": [-bounds[1], -bounds[0]] if bounds else None}
+    return margin
+
+
+def _capture(candidate, games, team_records, ctx, packet, memory, distribution, *, mode, quote_max_age=20):
     legs = candidate["legs"]
     gids = sorted({leg["game_id"] for leg in legs})
     model = candidate["model"]
@@ -584,7 +634,7 @@ def _capture(candidate, games, team_records, ctx, packet, memory, distribution, 
         packet.add(candidate_id, "assumptions", "Simulation assumptions", " ".join(map(str, model["assumptions"])),
                    "joint_simulation", kind="model_limitation", value={"assumptions": model["assumptions"]},
                    provenance=provenance, stance="contradicting")
-    claims, titles, gaps, forecast_legs = [], [], [], []
+    claims, titles, gaps, forecast_legs, details = [], [], [], [], []
     for index, leg in enumerate(legs):
         gid = leg["game_id"]
         game = games[gid]
@@ -622,6 +672,20 @@ def _capture(candidate, games, team_records, ctx, packet, memory, distribution, 
         result = ctx.leg(game, leg, player=player, model=leg_model, team_forecast=team)
         packet.context(candidate_id, result, game)
         gaps.extend(result["gaps"])
+        expected = (_projection(result["model"].get("projection")) if player
+                    else _team_projection(leg, team, side))
+        opponent = game["away_team"] if side == "home" else game["home_team"] if side == "away" else None
+        availability = candidate.get("current_availability", {}).get((gid, leg.get("player_id")))
+        availability = availability or leg_model.get("availability_evidence") or (player or {}).get("availability")
+        details.append(leg | {key: leg_model.get(key) for key in ("probability", "push_probability", "model_version",
+                       "historical_support", "data_cutoff", "prediction_timestamp", "validation_status")} |
+                       {"player_name": display["player_name"], "team": display.get("team"),
+                        "name": display["player_name"] or display.get("team") or f'{game["away_team"]} at {game["home_team"]}',
+                        "opponent": opponent, "home_team": game["home_team"], "away_team": game["away_team"],
+                        "home_team_id": game["home_team_id"], "away_team_id": game["away_team_id"],
+                        "tipoff_at": game["tipoff_at"], "condition": titles[-1],
+                        "availability": availability if player else None, "minutes": _projection(result["model"].get("minutes")),
+                        "expected": expected["expected"] if expected else None, "interval": expected["interval"] if expected else None})
         if player:
             pid = player["player_id"]
             _availability_evidence(packet, candidate_id, result, player, gid)
@@ -651,12 +715,15 @@ def _capture(candidate, games, team_records, ctx, packet, memory, distribution, 
                 "cutoff_at": packet.cutoff.isoformat(), "source_cutoff_at": provenance["cutoff_at"],
                 "provenance": provenance, "validation_status": status, "paper_research": True,
                 "selection_status": candidate["status"], "selection_reasons": candidate["reasons"]}
+    combo = combination_card(candidate_id, model, details, at=packet.cutoff,
+                             quote_max_age=quote_max_age) if candidate["kind"] == "joint" else None
     return {"id": candidate_id, "kind": candidate["kind"], "game_id": gids[0] if len(gids) == 1 else None,
             "game_ids": gids, "title": " · ".join(titles), "status": candidate["status"],
             "selection_reasons": candidate["reasons"], "validation_status": status, "probability": model_number,
             "model_version": provenance.get("model_version"), "simulation_samples": n,
             "support": candidate.get("support"), "provenance": provenance,
-            "condition_titles": titles, "legs": legs, "evidence_ids": packet.ids(candidate_id),
+            "condition_titles": titles, "legs": legs, "condition_details": details, "combination": combo,
+            "evidence_ids": packet.ids(candidate_id),
             "supporting_evidence": [key for key in packet.ids(candidate_id) if packet.evidence[key]["stance"] == "supporting"],
             "contradicting_evidence": [key for key in packet.ids(candidate_id) if packet.evidence[key]["stance"] == "contradicting"],
             "missing_information": list(dict.fromkeys(gaps)),
@@ -714,15 +781,16 @@ def _line_sensitivity(packet, candidate_id, leg, forecast, provenance):
                    provenance=provenance | {"method": "Weighted observed box score donors", "cutoff_at": forecast.cutoff})
 
 
-def prepare_evidence(settings, *, mode="deep", game_id=None, now=None, view=None, cancelled=None):
+def prepare_evidence(settings, *, mode="deep", game_id=None, game_ids=(), request=None, now=None, view=None, cancelled=None):
     """Prepare one chronological, replayable evidence packet. No provider or model service calls."""
     started = perf_counter()
     at = timestamp(now if now is not None else utc_now())
     mode = _mode(mode)
+    request = request or {}
     stopped = cancelled or (lambda: False)
     root, env = settings.phase1.root, settings.environment
     view = view if view is not None else ParquetStore(root).view()
-    game_rows = eligible_slate(settings, now=at, game_id=game_id, view=view)
+    game_rows = eligible_slate(settings, now=at, game_id=game_id, game_ids=game_ids, view=view)
     freshness = evidence_freshness(settings, now=at, view=view, games=game_rows)
     games = {str(game["game_id"]): game for game in game_rows}
     analyses, intelligence = AnalysisStore(root, env), IntelligenceStore(root, env)
@@ -730,12 +798,15 @@ def prepare_evidence(settings, *, mode="deep", game_id=None, now=None, view=None
     memory = _Memory(root, env, at)
     predictor = Predictor(settings.model_directory, targets=settings.targets)
     feed = intelligence.slate()
+    config = IntelligenceSettings.load(getattr(settings, "intelligence_config", Path("phase42.toml")))
+    odds = SlateOddsStore(root, environment=env)
     coverage, groups = {}, defaultdict(list)
     # Read archived forecasts before starting calculations, so all roles use exactly
     # the same saved cutoff/identity proofs even if the worker commits a new window.
     archived = {gid: _saved(analyses, game, at) for gid, game in games.items()}
     teams = {gid: _saved(intelligence, game, at) for gid, game in games.items()}
     group_states = {}
+    availability = {}
     packet = _Packet(at)
     research = []
     # Keep CPU free for the independent game-aware worker.
@@ -758,8 +829,13 @@ def prepare_evidence(settings, *, mode="deep", game_id=None, now=None, view=None
                 except (OSError, ValueError, KeyError) as error:
                     failure = str(error)
             reports = ctx._availability(game)
-            player_candidates = _player_menu(record, game, reports, freshness["by_game"][gid]["rosters"], preview=preview)
-            team_candidates = _team_menu(teams[gid], game)
+            availability.update({(gid, row["player_id"]): row["availability"] for row in reports if row.get("player_id")})
+            player_candidates = [row for row in _player_menu(record, game, reports, freshness["by_game"][gid]["rosters"], preview=preview)
+                                 if leg_allowed(row["legs"][0], request) and in_probability_range(row["model"]["probability"], request)
+                                 and (request.get("include_experimental", True) or row["model"].get("validation_status") in MODEL_ROLES)]
+            team_candidates = [row for row in _team_menu(teams[gid], game) if leg_allowed(row["legs"][0], request)
+                               and in_probability_range(row["model"]["probability"], request)
+                               and (request.get("include_experimental", True) or row["model"].get("validation_status") in MODEL_ROLES)]
             groups["player"].extend(player_candidates)
             groups["team"].extend(team_candidates)
             coverage[gid] = {"player_forecast": "preview" if preview else "saved" if record else "unavailable",
@@ -772,8 +848,16 @@ def prepare_evidence(settings, *, mode="deep", game_id=None, now=None, view=None
             group_states[gid] = {"rosters": [{key: row.get(key) for key in ("player_id", "player_name", "team_id",
                                 "position", "snapshot_id", "retrieved_at")} for row in rosters],
                                  "injuries": reports, "pregame_lineup": ctx._pregame_lineup(game)}
-        groups["joint"] = _joint_menu(feed, games, at, analyses, intelligence) if not stopped() else []
-        chosen = _shortlist(groups, MODE_LIMITS[mode])
+        feed_time = _clock(feed.get("at"))
+        saved_models = [(model, feed["at"]) for section in ("market_candidates", "candidates")
+                        for model in feed.get(section, ())] if feed_time and feed_time <= at else []
+        if not stopped():
+            groups["joint"] = _joint_menu(saved_models, games, at, analyses, intelligence, request, freshness, availability, odds)
+            if should_expand(groups["joint"], request, mode):
+                generated = generate_joint_models(view, games, archived, teams, request, at=at, config=config, cancelled=stopped)
+                groups["joint"] = _joint_menu([*saved_models, *((model, at.isoformat()) for model in generated)], games, at,
+                                              analyses, intelligence, request, freshness, availability, odds)
+        chosen = _shortlist(groups, MODE_LIMITS[mode], mode)
         needs_distribution = mode == "maximum" or any(row["kind"] == "player" and not row["player"].get("projections")
                                                         for row in chosen)
         distribution = None
@@ -787,7 +871,8 @@ def prepare_evidence(settings, *, mode="deep", game_id=None, now=None, view=None
             if stopped():
                 break
             try:
-                research.append(_capture(candidate, games, teams, ctx, packet, memory, distribution, mode=mode))
+                research.append(_capture(candidate, games, teams, ctx, packet, memory, distribution, mode=mode,
+                                         quote_max_age=config.quote_max_age_minutes))
             except (KeyError, ValueError, TypeError) as error:
                 skipped.append({"game_ids": sorted({leg["game_id"] for leg in candidate["legs"]}),
                                 "kind": candidate["kind"], "reason": str(error)})
@@ -800,7 +885,7 @@ def prepare_evidence(settings, *, mode="deep", game_id=None, now=None, view=None
                "shortlisted_candidates": len(research), "available_evidence": len(evidence),
                "selection_abstentions": sum(row["status"] == "research_only" for row in research),
                "external_data_requests": 0, "seconds": perf_counter() - started}
-    identity = _id(VERSION, mode, at.isoformat(), list(games), latest_commit, coverage)
+    identity = _id(VERSION, mode, at.isoformat(), list(games), latest_commit, coverage, request)
     return _serializable({"version": VERSION, "id": identity, "mode": mode, "environment": env, "cutoff_at": at.isoformat(),
                           "timezone": str(settings.phase1.timezone),
                           "data_snapshot": {"last_commits": latest_commit, "schedule_game_ids": list(games)},
