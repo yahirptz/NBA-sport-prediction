@@ -1,21 +1,24 @@
 """Bounded, evidence-grounded research roles for a requested NBA analysis."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass, replace
 import json
 import re
 from time import monotonic
 import unicodedata
 
+from src.phase5.discussion import Discussion
 from src.phase5.llm import AnalysisCancelled, InvalidOllamaResponse, OllamaError, OllamaUnavailable, ensure_active
 from src.phase5.settings import DEFAULT_RESPONSE_TOKENS
 
 
 INSTRUCTIONS_VERSION = "basketball-analysts-4"
+COLLABORATIVE_INSTRUCTIONS_VERSION = "basketball-analysts-5.1"
 ASSESSMENTS = ("supporting", "mixed", "insufficient", "reject", "descriptive")
 MAX_CONDITIONS = 14
 MAX_TOOL_REQUESTS = 4
 MAX_TEXT = 240
+PERSISTENT_MEMORY_KINDS = {"collective_memory", "individual_memory"}
 
 NUMBER_WORDS = re.compile(
     r"\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|"
@@ -96,7 +99,7 @@ ALL_ROLES = tuple(role.id for role in ROLES)
 ROLE_TOOLS = {role.id: {tool: rank for rank, tool in enumerate(role.tools)} for role in ROLES}
 MODES = {
     "quick": Budget(("statistical", "skeptic", "head"), DEFAULT_RESPONSE_TOKENS["quick"], 4096, 4, 5700, 2),
-    "deep": Budget(ALL_ROLES, DEFAULT_RESPONSE_TOKENS["deep"], 6144, 5, 9150, 6),
+    "deep": Budget(ALL_ROLES, DEFAULT_RESPONSE_TOKENS["deep"], 6144, 5, 9150, 6, batch_size=4),
     "maximum": Budget(ALL_ROLES, DEFAULT_RESPONSE_TOKENS["maximum"], 8192, 6, 13000, 10, batch_size=5),
 }
 
@@ -151,15 +154,14 @@ def _wire(value):
 def _safe_text(value):
     normalized = unicodedata.normalize("NFKC", value)
     if not normalized.strip():
-        return ""
+        return "", None
     if normalized.strip().casefold().rstrip(".") == "use short basketball prose":
-        return ""
-    if (NUMERICAL_CHAR.search(normalized) or NUMBER_WORDS.search(normalized)
-            or UNSAFE_NARRATIVE.search(normalized) or any(ch.isnumeric() for ch in normalized)):
-        return None
-    if any(mark in normalized for mark in ("<", ">", "://", "![", "](", chr(96))):
-        return None
-    return " ".join(normalized.split())
+        return "", None
+    if NUMERICAL_CHAR.search(normalized) or NUMBER_WORDS.search(normalized) or any(ch.isnumeric() for ch in normalized):
+        return "", "unverified_numerical_text"
+    if UNSAFE_NARRATIVE.search(normalized) or any(mark in normalized for mark in ("<", ">", "://", "![", "](", chr(96))):
+        return "", "unsafe_claim_text"
+    return " ".join(normalized.split()), None
 
 
 def _check_strings(value, *, length, count):
@@ -179,6 +181,9 @@ def _shape(response, *, compact=False):
     fields = set(CONDITION_FIELDS)
     normalized = []
     defaults = {"supporting": [], "contradicting": [], "uncertainties": [], "missing": [], "conclusion": ""}
+    citation_count, citation_length = (2, 20) if compact else (5, 160)
+    note_count, note_length = (1, 96) if compact else (3, MAX_TEXT)
+    conclusion_length = 112 if compact else MAX_TEXT
     for row in conditions:
         if not isinstance(row, dict) or set(row) - fields or (not compact and set(row) != fields):
             raise InvalidOllamaResponse("The analyst omitted or added a condition field.")
@@ -188,9 +193,10 @@ def _shape(response, *, compact=False):
             row = defaults | row
         if (not isinstance(row["candidate_id"], str) or not 0 < len(row["candidate_id"]) <= 160
                 or not isinstance(row["assessment"], str) or row["assessment"] not in ASSESSMENTS
-                or not isinstance(row["conclusion"], str) or len(row["conclusion"]) > MAX_TEXT
-                or not all(_check_strings(row[name], length=160, count=5) for name in ("supporting", "contradicting"))
-                or not all(_check_strings(row[name], length=MAX_TEXT, count=3)
+                or not isinstance(row["conclusion"], str) or len(row["conclusion"]) > conclusion_length
+                or not all(_check_strings(row[name], length=citation_length, count=citation_count)
+                           for name in ("supporting", "contradicting"))
+                or not all(_check_strings(row[name], length=note_length, count=note_count)
                            for name in ("uncertainties", "missing"))):
             raise InvalidOllamaResponse("The analyst returned invalid condition data.")
         normalized.append(row)
@@ -241,7 +247,8 @@ class EvidenceBook:
         allowed_roles = row.get("roles") or ()
         return (not scope or scope == candidate_id) and (not allowed_roles or role in allowed_roles or role == "head")
 
-    def compact(self, role, budget, *, candidate_ids=None, extras=None, head_refs=None, peer_results=None):
+    def compact(self, role, budget, *, candidate_ids=None, extras=None, head_refs=None, peer_results=None,
+                peer_findings=(), prioritize_memory=False):
         """Build small, stable prompts while full evidence remains available to the report."""
         extras = extras or {}
         remaining = budget.max_evidence_chars
@@ -252,7 +259,11 @@ class EvidenceBook:
             if role == "head":
                 allowed = [key for key in allowed if key in (head_refs or set())]
             ranked = sorted(allowed, key=lambda key: self._priority(self.rows[key], role))
-            selected = list(dict.fromkeys([*extras.get(candidate_id, ()),
+            memory = next((key for key in ranked if self.rows[key].get("kind") in PERSISTENT_MEMORY_KINDS), None)
+            pinned = extras.get(candidate_id, ())
+            if prioritize_memory and memory and memory not in pinned:
+                pinned = (*pinned, memory)
+            selected = list(dict.fromkeys([*pinned,
                                            *ranked[:budget.facts_per_condition * 2]]))
             facts, seen = [], set()
             covered = set()
@@ -261,7 +272,7 @@ class EvidenceBook:
                     continue
                 row = self.rows[key]
                 tool = row.get("tool")
-                if tool in covered and role not in {"head", "memory", "skeptic"} and key not in extras.get(candidate_id, ()):
+                if tool in covered and role not in {"head", "memory", "skeptic"} and key not in pinned:
                     continue
                 label = str(row.get("label", "Saved evidence"))[:110]
                 value = row.get("value")
@@ -289,6 +300,18 @@ class EvidenceBook:
                     if condition:
                         peers.append({"analyst": name, "assessment": condition.get("assessment")})
                 summary["peer_assessments"] = peers
+            if peer_findings:
+                related = [item for item in peer_findings if item["candidate_id"] == candidate_id]
+                if role == "head":
+                    discussion = [item for item in related if item["round"] >= 3]
+                    findings = [item for item in related if item["round"] == 1]
+                    related = discussion[:2] + findings[:2]
+                summary["shared_findings"] = [
+                    {"analyst": item["agent_id"], "kind": item["kind"], "assessment": item["assessment"],
+                     "status": item["status"], "finding": item["finding"][:136],
+                     "listed_references": [self.evidence_names[key] for key in item["evidence_ids"] if key in seen]}
+                    for item in related[:4]
+                ]
             context.append(summary)
         return context, presented
 
@@ -320,8 +343,22 @@ Uncertainties and missing fields describe limitations qualitatively. Keep each t
 Any meaningful conclusion must cite supporting or contradicting evidence. Use a mixed or insufficient assessment if evidence conflicts.
 Research only. Avoid endorsement or recommendation wording. Report observations and their limitations."""
 
+STAGE_PROMPTS = {
+    "independent": "Investigate independently. You are seeing source evidence before any other specialist findings.",
+    "challenge": ("Select a meaningful weakness raised or missed by the shared findings. Cite the exact saved "
+                  "evidence under contradicting. Return mixed, insufficient, or reject when the weakness matters. "
+                  "Leave a candidate's citations empty when you find no specific challenge."),
+    "response": ("Respond directly to the shared challenge. Refer to additional saved evidence relevant to that "
+                 "challenge. Explain the remaining limitation when the new evidence cannot settle it."),
+    "recheck": ("Check whether the specialist's new evidence directly answers your original challenge. Use "
+                "descriptive only when it addresses the identified concern and cite the new evidence. "
+                "Use mixed or insufficient if the disagreement is still open."),
+    "head": ("Consolidate the saved evidence and actual discussions. Retain unresolved challenges and original "
+             "validation status. Use insufficient or reject when the evidence fails to support a candidate."),
+}
 
-def _messages(role, context, *, retry=False, more_tools=True, compact=False):
+
+def _messages(role, context, *, retry=False, more_tools=True, compact=False, stage=None):
     allowed = list(role.tools) if more_tools else []
     system = _ROLE_PROMPT.format(title=role.title, instructions=role.instructions)
     system += (" Allowed read-only tools: " + ", ".join(allowed) +
@@ -329,6 +366,10 @@ def _messages(role, context, *, retry=False, more_tools=True, compact=False):
                " Tool access is unavailable for this response. Return an empty tool_requests array.")
     if retry:
         system += " The preceding response failed format validation. Use exactly the required JSON fields and aliases."
+    if stage:
+        system += " " + STAGE_PROMPTS[stage]
+        system += (" A shared finding is context. Cite only aliases listed as evidence for the same candidate, "
+                   "and cite each alias at most once across supporting and contradicting. Skip citations you cannot substantiate.")
     candidate = context[0]["id"]
     evidence = next((item["id"] for item in context[0]["evidence"]), None)
     schema_example = {"conditions": [{"candidate_id": candidate, "supporting": [evidence] if evidence else [], "contradicting": [],
@@ -339,6 +380,8 @@ def _messages(role, context, *, retry=False, more_tools=True, compact=False):
                    "a brief conclusion and any useful evidence IDs. Omit empty fields and extra explanation.")
         schema_example["conditions"] = [{"candidate_id": candidate, "assessment": "mixed",
                                          "supporting": [evidence] if evidence else []}]
+    if stage:
+        schema_example["conditions"][0]["supporting"] = []
     return [{"role": "system", "content": system},
             {"role": "user", "content": _wire({"response_example": schema_example, "saved_candidates": context})}]
 
@@ -350,17 +393,26 @@ def _validate(response, book, role, presented, *, compact=False):
         original = row["candidate_id"]
         candidate = book.candidate_id(original)
         if candidate not in presented or any(item["candidate_id"] == candidate for item in conditions):
-            rejected.append({"candidate_id": original, "reason": "unknown_or_duplicate_candidate"})
+            reason = "candidate_out_of_scope" if candidate in book.candidates else "unknown_candidate"
+            rejected.append({"candidate_id": original, "reason": "duplicate_candidate" if candidate in presented else reason})
             continue
         result = {"candidate_id": candidate, "assessment": row["assessment"], "supporting": [], "contradicting": []}
         seen = set()
         for position in ("supporting", "contradicting"):
             for submitted in row[position]:
                 identifier = book.evidence_id(submitted)
-                if (identifier in seen or identifier not in presented[candidate]
-                        or not book.allowed(candidate, identifier, role.id)):
-                    rejected.append({"candidate_id": candidate, "evidence_id": submitted,
-                                     "reason": "unknown_duplicate_or_out_of_scope_evidence"})
+                if identifier in seen:
+                    reason = "duplicate_evidence"
+                elif identifier not in book.rows:
+                    reason = "unknown_evidence"
+                elif not book.allowed(candidate, identifier, role.id):
+                    reason = "out_of_scope_evidence"
+                elif identifier not in presented[candidate]:
+                    reason = "not_presented_evidence"
+                else:
+                    reason = None
+                if reason:
+                    rejected.append({"candidate_id": candidate, "evidence_id": submitted, "reason": reason})
                     continue
                 seen.add(identifier)
                 stance = book.rows[identifier].get("stance")
@@ -371,10 +423,10 @@ def _validate(response, book, role, presented, *, compact=False):
             original_values = [row[name]] if name == "conclusion" else row[name]
             permitted = []
             for original_value in original_values:
-                cleansed = _safe_text(original_value)
-                if cleansed is None:
+                cleansed, reason = _safe_text(original_value)
+                if reason:
                     rejected.append({"candidate_id": candidate, "field": name, "original": original_value,
-                                     "reason": "unverified_numerical_or_unsafe_text"})
+                                     "reason": reason})
                 elif cleansed:
                     permitted.append(cleansed)
             result[name] = (permitted[0] if permitted else "") if name == "conclusion" else permitted
@@ -438,18 +490,45 @@ def _batch_schema(context):
                                              "tool_requests": tools}}
 
 
-def _infer(client, model, role, context, presented, *, budget, allow_tools, metrics, book, cancelled, batch=None):
+def _scoped_schema(schema, context, tools):
+    fields = schema["properties"]
+    conditions = fields["conditions"]
+    item = conditions["items"]
+    identity = {"type": "string", "enum": [candidate["id"] for candidate in context]}
+    aliases = sorted({fact["id"] for candidate in context for fact in candidate["evidence"]})
+    definitions = item["properties"] | {"candidate_id": identity}
+    for name in ("supporting", "contradicting"):
+        definitions[name] = (definitions[name] | {"items": {"type": "string", "enum": aliases}}
+                             if aliases else definitions[name] | {"maxItems": 0})
+    requests = fields["tool_requests"]
+    if tools:
+        request_item = requests["items"]
+        requests = requests | {"items": request_item | {"properties": {
+            "candidate_id": identity, "tool": {"type": "string", "enum": list(tools)},
+        }}}
+    else:
+        requests = requests | {"maxItems": 0}
+    return schema | {"properties": {"conditions": conditions | {"maxItems": len(context),
+                                                                  "items": item | {"properties": definitions}},
+                                     "tool_requests": requests}}
+
+
+def _infer(client, model, role, context, presented, *, budget, allow_tools, metrics, book, cancelled, batch=None,
+           stage=None):
     invalid = []
     compact = batch is not None
     schema = _batch_schema(context) if compact else RESPONSE_SCHEMA
     batch_fields = {"batch": batch, "candidate_count": len(context)} if compact else {}
+    if stage:
+        schema = _scoped_schema(schema, context, role.tools if allow_tools else ())
+        batch_fields["stage"] = stage
     for index in range(2):
         ensure_active(cancelled)
         started = monotonic()
         receipts = {}
         try:
             result, receipts = client.chat(model, _messages(role, context, retry=bool(index), more_tools=allow_tools,
-                                                           compact=compact),
+                                                           compact=compact, stage=stage),
                                            schema, max_tokens=budget.max_tokens, num_ctx=budget.num_ctx,
                                            cancelled=cancelled)
             checked, requests = _validate(result, book, role, presented, compact=compact)
@@ -477,26 +556,29 @@ def _metric_summary(calls, usage, started):
 
 
 def _role_result(client, model, role, book, budget, output, previous, calls, usage, *, tools, cancelled, progress,
-                 candidate_ids=None, batch=None):
-    bank, offered = book.compact(role.id, budget, candidate_ids=candidate_ids, head_refs=previous, peer_results=output)
+                 candidate_ids=None, batch=None, stage=None, peer_findings=(), priority=None):
+    bank, offered = book.compact(role.id, budget, candidate_ids=candidate_ids, extras=priority, head_refs=previous,
+                                 peer_results=output, peer_findings=peer_findings, prioritize_memory=bool(stage))
     if batch is not None and not any(offered.values()):
         return {"state": "completed", "conditions": [_missing_condition(key) for key in offered],
                 "verified_claims": [], "rejected_claims": [], "format_issues": []}
     allow_tools = tools is not None and bool(role.tools) and usage["used"] < budget.tool_limit
     record, requests, invalid = _infer(client, model, role, bank, offered, budget=budget, allow_tools=allow_tools,
-                                       metrics=calls, book=book, cancelled=cancelled, batch=batch)
+                                       metrics=calls, book=book, cancelled=cancelled, batch=batch, stage=stage)
     if requests:
         extra = _tool_results(role, requests, book=book, tools=tools, budget=budget, usage=usage, offered=offered,
                               cancelled=cancelled, progress=progress)
         new_facts = {key: [item for item in ids if item not in offered[key]] for key, ids in extra.items()}
         if any(new_facts.values()):
-            updated, expanded = book.compact(role.id, budget, candidate_ids=candidate_ids, extras=extra,
-                                             head_refs=previous, peer_results=output)
+            pinned = {key: (*extra.get(key, ()), *(priority or {}).get(key, ())) for key in offered}
+            updated, expanded = book.compact(role.id, budget, candidate_ids=candidate_ids, extras=pinned,
+                                             head_refs=previous, peer_results=output, peer_findings=peer_findings,
+                                             prioritize_memory=bool(stage))
             prior_rejected = record["rejected_claims"]
             try:
                 record, extra_requests, extra_invalid = _infer(client, model, role, updated, expanded, budget=budget,
                                                                 allow_tools=False, metrics=calls, book=book,
-                                                                cancelled=cancelled, batch=batch)
+                                                                cancelled=cancelled, batch=batch, stage=stage)
                 invalid.extend(extra_invalid)
                 record["rejected_claims"] = prior_rejected + record["rejected_claims"]
                 if extra_requests:
@@ -517,7 +599,7 @@ def _missing_condition(candidate_id):
 
 
 def _batched_role_result(client, model, role, book, budget, output, previous, calls, usage, *, tools, cancelled,
-                        progress, receipt):
+                        progress, receipt, stage=None, peer_findings=(), priority=None):
     keys = tuple(book.candidates)
     merged = {"conditions": [], "verified_claims": [], "rejected_claims": [], "format_issues": []}
     batches = [keys[index:index + budget.batch_size] for index in range(0, len(keys), budget.batch_size)]
@@ -528,7 +610,7 @@ def _batched_role_result(client, model, role, book, budget, output, previous, ca
             ensure_active(cancelled)
             result = _role_result(client, model, role, book, budget, output, previous, calls, usage,
                                   tools=tools, cancelled=cancelled, progress=progress, candidate_ids=batch_keys,
-                                  batch=index)
+                                  batch=index, stage=stage, peer_findings=peer_findings, priority=priority)
         except (AnalysisCancelled, OllamaUnavailable) as error:
             stopped = error
             break
@@ -551,7 +633,7 @@ def _batched_role_result(client, model, role, book, budget, output, previous, ca
 
 
 def run_analysts(client, model, evidence, *, analysis_id, mode="deep", tools=None, progress=None, cancelled=None,
-                 response_tokens=None):
+                 response_tokens=None, collaborate=False):
     """Run local analysts only after a caller explicitly starts a manual research session."""
     if mode not in MODES:
         raise ValueError("Choose quick, deep, or maximum research.")
@@ -564,62 +646,131 @@ def run_analysts(client, model, evidence, *, analysis_id, mode="deep", tools=Non
         raise ValueError("Reduce the research shortlist before inference.")
     output, calls, claims, rejects = {}, [], [], []
     usage = {"used": 0, "cache": {}, "records": []}
+    debate, review_issues = (Discussion(book, mode, progress) if collaborate else None), []
+    shared_findings = {}
+    instructions = COLLABORATIVE_INSTRUCTIONS_VERSION if debate else INSTRUCTIONS_VERSION
+
+    def receipt(role):
+        return {"agent_id": role.id, "analysis_id": analysis_id, "instructions_version": instructions,
+                "role": role.title, "model": model}
+
+    def keep_claims(result, stage):
+        agent = result["agent_id"]
+        claims.extend({"agent_id": agent, "stage": stage, **claim} for claim in result["verified_claims"])
+        rejects.extend({"agent_id": agent, "stage": stage, **claim} for claim in result["rejected_claims"])
+
+    def review(agent, activity, candidate_ids, peer_findings, priority):
+        role = next(role for role in ROLES if role.id == agent)
+        if progress is not None:
+            progress({"stage": "debate", "round": 3, "agent_id": agent, "activity": activity, "state": "running"})
+        short = replace(budget, max_tokens=min(budget.max_tokens, 420), max_evidence_chars=4000)
+        try:
+            result = receipt(role) | _role_result(
+                client, model, role, book, short, output, (), calls, usage, tools=tools, cancelled=cancelled,
+                progress=progress, candidate_ids=candidate_ids, batch=1, stage=activity, peer_findings=peer_findings,
+                priority=priority,
+            )
+        except OllamaUnavailable:
+            raise
+        except (OllamaError, TimeoutError) as error:
+            review_issues.append({"agent_id": agent, "activity": activity, "error": str(error)})
+            return {}
+        keep_claims(result, activity)
+        return result
+
+    if debate and book.candidates:
+        debate.phase(1)
     stopped, stop_status = None, None
     for role in ROLES:
         if role.id not in budget.roles:
             continue
         try:
             ensure_active(cancelled)
-        except AnalysisCancelled as error:
-            stopped, stop_status = str(error), "cancelled"
+            if debate and role.id == "head" and book.candidates:
+                debate.phase(2)
+                shared_findings = debate.publish()
+                debate.phase(3)
+                debate.review(review, [specialist for specialist in ROLES if specialist.id in budget.roles])
+                debate.phase(4)
+        except (AnalysisCancelled, OllamaUnavailable) as error:
+            stopped = str(error)
+            stop_status = "cancelled" if isinstance(error, AnalysisCancelled) else "unavailable"
             break
         if not book.candidates:
             break
+        round_number = 4 if role.id == "head" else 1
+        pulse = {"stage": "analyst", "agent_id": role.id} | ({"round": round_number} if debate else {})
         if progress is not None:
-            progress({"stage": "analyst", "agent_id": role.id, "state": "running", "completed": len(output),
-                      "failed": sum(item["state"] == "failed" for item in output.values())})
+            progress(pulse | {"state": "running", "completed": len(output),
+                              "failed": sum(item["state"] == "failed" for item in output.values())})
         previous = {claim["evidence_id"] for claim in claims}
-        receipt = {"agent_id": role.id, "analysis_id": analysis_id, "instructions_version": INSTRUCTIONS_VERSION,
-                   "role": role.title, "model": model}
+        role_receipt = receipt(role)
+        stage = ("head" if role.id == "head" else "independent") if debate else None
+        context = debate.head_context() if stage == "head" else ()
+        priority = defaultdict(list)
+        for row in context:
+            if row["status"] == "unresolved":
+                priority[row["candidate_id"]].extend(row["evidence_ids"])
         try:
-            if budget.batch_size:
+            if budget.batch_size and (mode == "maximum" or collaborate and len(book.candidates) > budget.batch_size):
                 measured, failure = _batched_role_result(client, model, role, book, budget, output, previous, calls,
                                                          usage, tools=tools, cancelled=cancelled, progress=progress,
-                                                         receipt=receipt)
-                result = receipt | measured
+                                                         receipt=role_receipt, stage=stage, peer_findings=context,
+                                                         priority=priority)
+                result = role_receipt | measured
                 if failure is not None:
                     stopped = str(failure)
                     stop_status = "cancelled" if isinstance(failure, AnalysisCancelled) else "unavailable"
             else:
-                result = receipt | _role_result(client, model, role, book, budget, output, previous, calls, usage,
-                                               tools=tools, cancelled=cancelled, progress=progress)
+                result = role_receipt | _role_result(client, model, role, book, budget, output, previous, calls, usage,
+                                                     tools=tools, cancelled=cancelled, progress=progress, stage=stage,
+                                                     peer_findings=context, priority=priority)
         except AnalysisCancelled as error:
             stopped, stop_status = str(error), "cancelled"
             break
         except (OllamaError, TimeoutError) as error:
-            result = receipt | {"state": "failed", "conditions": [], "verified_claims": [], "rejected_claims": [],
-                                "error": str(error)}
+            result = role_receipt | {"state": "failed", "conditions": [], "verified_claims": [], "rejected_claims": [],
+                                     "error": str(error)}
             if isinstance(error, OllamaUnavailable):
                 stopped, stop_status = str(error), "unavailable"
         output[role.id] = result
         if role.id == "head":
             skeptical = {item["candidate_id"] for item in output.get("skeptic", {}).get("conditions", ())
                          if item["assessment"] == "reject"}
+            if debate:
+                skeptical.update(item["candidate_id"] for item in debate.messages
+                                  if item["kind"] == "challenge" and item["assessment"] == "reject")
             for item in result["conditions"]:
                 if item["candidate_id"] in skeptical:
                     item["assessment"] = "reject"
                     item["skeptic_rejection"] = True
-        claims.extend({"agent_id": role.id, **claim} for claim in result["verified_claims"])
-        rejects.extend({"agent_id": role.id, **claim} for claim in result["rejected_claims"])
+        keep_claims(result, stage)
+        if debate:
+            if stage == "head":
+                debate.record_head(result)
+            else:
+                debate.record_independent(result)
         if progress is not None:
-            progress({"stage": "analyst", "agent_id": role.id, "state": result["state"], "completed": len(output),
-                      "failed": sum(item["state"] == "failed" for item in output.values()), "result": result})
+            progress(pulse | {"state": result["state"], "completed": len(output),
+                              "failed": sum(item["state"] == "failed" for item in output.values()), "result": result})
         if stopped is not None:
             break
     status = stop_status or ("no_candidates" if not book.candidates else
                              "partial" if any(item["state"] != "completed" for item in output.values()) else "completed")
-    return {"analysis_id": analysis_id, "instructions_version": INSTRUCTIONS_VERSION, "mode": mode, "status": status,
+    citation_summary = {"verified": len(claims), "unique_evidence": len({row["evidence_id"] for row in claims}),
+                        "rejected_by_reason": dict(Counter(row["reason"] for row in rejects))}
+    collaboration = {"enabled": bool(debate), "review_issues": review_issues}
+    result = {"analysis_id": analysis_id, "instructions_version": instructions, "mode": mode, "status": status,
             "reason": stopped, "analysts": output, "head": output.get("head"), "verified_claims": claims,
             "rejected_claims": rejects, "tool_requests": usage["records"],
             "metrics": _metric_summary(calls, usage, started) | {"response_token_limit": budget.max_tokens,
-                                                                "context_window": budget.num_ctx}}
+                                                                "context_window": budget.num_ctx,
+                                                                "citation_summary": citation_summary},
+            "collaboration": collaboration}
+    if debate:
+        result.update(discussion=debate.messages, disagreements=debate.disagreements,
+                      head_decision=debate.decision(output.get("head")))
+        collaboration["resolved"] = sum(row["status"] == "resolved" for row in debate.disagreements)
+        collaboration["unresolved"] = len(debate.disagreements) - collaboration["resolved"]
+        collaboration["shared_findings"] = shared_findings
+    return result

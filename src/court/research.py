@@ -69,14 +69,15 @@ def render_condition_evidence(research, *, key):
                 st.write(gap)
 
 
-def _copy(text):
+def _copy(text, *, key="daily"):
     encoded = base64.b64encode(text.encode()).decode()
-    st.html(f'''<button type="button" class="cp-action" id="cp-copy-report">Copy Research Report</button>
-<span class="cp-note" id="cp-copy-status" role="status"></span>
+    suffix = base64.urlsafe_b64encode(key.encode()).decode().rstrip("=")
+    st.html(f'''<button type="button" class="cp-action" id="cp-copy-report-{suffix}">Copy Research Report</button>
+<span class="cp-note" id="cp-copy-status-{suffix}" role="status"></span>
 <script>
 (() => {{
-  const button = document.getElementById('cp-copy-report');
-  const status = document.getElementById('cp-copy-status');
+  const button = document.getElementById('cp-copy-report-{suffix}');
+  const status = document.getElementById('cp-copy-status-{suffix}');
   const report = new TextDecoder().decode(Uint8Array.from(atob('{encoded}'), char => char.charCodeAt(0)));
   button.addEventListener('click', async () => {{
     try {{ await navigator.clipboard.writeText(report); status.textContent = ' Report copied'; }}

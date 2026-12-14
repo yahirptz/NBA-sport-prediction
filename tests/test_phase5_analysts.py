@@ -274,6 +274,17 @@ def test_maximum_batches_every_finalist_with_short_schema_and_preserves_refs():
     assert {item["batch"] for item in report["metrics"]["call_metrics"]} == {1, 2, 3}
 
 
+def test_collaborative_deep_batches_a_full_shortlist_into_four_conditions():
+    client = BatchModel()
+    snapshot = _wide_snapshot()
+    snapshot["candidates"] = snapshot["candidates"][:8]
+    report = run_analysts(client, "local", snapshot, analysis_id="deep", mode="deep", collaborate=True)
+    assert report["status"] == "completed"
+    assert [len(call[0]) for call in client.calls] == [4] * 18
+    assert all(row["completed_batches"] == 2 for row in report["analysts"].values())
+    assert all(call[2]["max_tokens"] == 620 for call in client.calls)
+
+
 def test_maximum_batch_boundary_denies_tool_access_outside_presented_finalists():
     class Tools:
         def call(self, _name, _args):

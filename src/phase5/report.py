@@ -94,6 +94,67 @@ def _conclusion(entry):
     return None
 
 
+def _combination_lines(card, zone, *, experimental=False):
+    title = ("Experimental paper combination" if experimental else
+             "Paper alternative with validated model estimates" if card.get("research_only") else
+             "Validated statistical combination")
+    lines = [f"### {title}", "",
+             f'**{len(card["legs"])} conditions · Estimated joint probability {card["probability"]:.1%}**', ""]
+    for leg in card["legs"]:
+        line = leg.get("condition") or leg.get("name") or "Saved statistical condition"
+        probability = leg.get("probability")
+        odds = f"{probability:.1%}" if isinstance(probability, (int, float)) else "Probability unavailable"
+        expected = leg.get("expected")
+        detail = [odds, _report_time(leg.get("tipoff_at"), zone)]
+        if isinstance(expected, (int, float)):
+            detail.insert(1, f"Projected {expected:.2f}")
+        if leg.get("availability"):
+            detail.append(str(leg["availability"]).replace("_", " "))
+        lines.append(f'- **{_inline(line)}** · {_inline(" · ".join(detail))}')
+    if card.get("simulations"):
+        lines.append(f'- **Scenario draws** · {card["simulations"]:,} per game')
+    independence = card.get("independence_probability")
+    if isinstance(independence, (int, float)):
+        lines.append(f"- **Independence comparison** · {independence:.1%}")
+    if card.get("sampling_interval"):
+        low, high = card["sampling_interval"]
+        lines.append(f"- **Monte Carlo sampling interval** · {low:.1%}–{high:.1%}")
+    fair, market = card.get("fair_odds") or {}, card.get("market_odds") or {}
+    if fair.get("decimal"):
+        lines.append(f'- **Model-implied fair odds** · {fair["decimal"]:.2f} decimal')
+    if market.get("price_kind") == "verified_quote":
+        lines.append(f'- **Verified market odds at the evidence cutoff** · '
+                     f'{_inline(market["bookmaker"])} · {market["decimal_odds"]:.2f} decimal')
+    else:
+        lines.append("- Verified exact market odds unavailable at the evidence cutoff.")
+    for assumption in card.get("assumptions") or ():
+        lines.append(f"- {_inline(assumption)}")
+    return [*lines, ""]
+
+
+def _final_lines(final, zone):
+    lines = ["## AI's Final Prediction", ""]
+    primary = final.get("primary")
+    if primary:
+        lines += _combination_lines(primary, zone)
+    else:
+        lines += ["**No Validated Combination Available**", ""]
+        lines += [f'- {_inline(reason)}' for reason in final.get("reasons", ())]
+        lines.append("")
+    alternatives = final.get("alternatives") or ()
+    if alternatives:
+        lines += ["## Alternative research combinations", ""]
+        for card in alternatives:
+            lines += _combination_lines(card, zone, experimental=not card.get("validated_combination"))
+    if final.get("summary"):
+        lines += ["## Head Analyst assessment", "", _inline(final["summary"]), ""]
+    if final.get("contradictions"):
+        lines += ["### Important contradictory evidence", ""]
+        lines += [f'- {_inline(item)}' for item in final["contradictions"]]
+        lines.append("")
+    return lines
+
+
 def render_report(snapshot, results, request, *, status="completed", model_info=None, refresh=None):
     """Only frozen Python evidence renders numbers. Analyst prose is displayed separately."""
     games = snapshot.get("games", ())
@@ -109,6 +170,9 @@ def render_report(snapshot, results, request, *, status="completed", model_info=
     ]
     if status != "completed":
         lines += [f'**Incomplete report** · {_inline(status.replace("_", " "))}', ""]
+    final = results.get("final_prediction")
+    if final:
+        lines += _final_lines(final, zone)
     if games:
         lines += ["## Slate", ""]
         for game in games:
@@ -188,6 +252,20 @@ def render_report(snapshot, results, request, *, status="completed", model_info=
             if anchor and not quick:
                 lines += [_evidence_line(anchor)]
             lines.append("")
+    discussion = results.get("discussion") or ()
+    if discussion:
+        lines += ["## Analyst discussion", ""]
+        for row in discussion:
+            finding = row.get("finding")
+            if not finding:
+                continue
+            role = row.get("role") or row.get("agent_id", "Analyst")
+            reviewed = "Evidence verified" if row.get("verified") else "Evidence unavailable"
+            detail = row.get("status")
+            refs = ", ".join(row.get("evidence_ids", ()))
+            lines.append(f'- **{_inline(role)}** · {_inline(finding)} · {reviewed}'
+                         f'{f" · {_inline(detail)}" if detail else ""}{f" · Evidence {_inline(refs)}" if refs else ""}')
+        lines.append("")
     metrics = results.get("metrics", {})
     if metrics:
         calls, elapsed = metrics.get("calls", 0), metrics.get("elapsed_seconds")
@@ -198,9 +276,12 @@ def render_report(snapshot, results, request, *, status="completed", model_info=
     lines += ["## Evidence scope", "", "Recent windows share appearances. Contextual associations and opportunity proxies carry their recorded sample and source limitations.", ""]
     markdown = "\n".join(lines)
     plain = unescape(re.sub(r"\*\*|`", "", re.sub(r"^#{1,4}\s*", "", markdown, flags=re.M)))
-    return {"schema": "courtpredict-ai-report-1", "status": status, "markdown": markdown, "text": plain,
-            "snapshot": snapshot, "analysis": results, "model": model_info or {},
-            "refresh": refresh or {}, "metrics": metrics}
+    report = {"schema": "courtpredict-ai-report-2" if final else "courtpredict-ai-report-1",
+              "status": status, "markdown": markdown, "text": plain, "snapshot": snapshot,
+              "analysis": results, "model": model_info or {}, "refresh": refresh or {}, "metrics": metrics}
+    if final:
+        report["final_prediction"] = final
+    return report
 
 
 def export_json(report):

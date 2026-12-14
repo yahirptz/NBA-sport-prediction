@@ -22,7 +22,13 @@ def main(argv=None):
     begin = commands.add_parser("run", help="Explicitly run and save a local analysis")
     begin.add_argument("--mode", choices=MODES, default="deep")
     begin.add_argument("--model")
-    begin.add_argument("--game")
+    begin.add_argument("--game", action="append", default=[], help="Repeat to analyze multiple selected games")
+    begin.add_argument("--legs", type=int, choices=(2, 3, 4, 5))
+    begin.add_argument("--scope", choices=("both", "player", "team"), default="both")
+    begin.add_argument("--stat", action="append", default=[])
+    begin.add_argument("--exclude-stat", action="append", default=[])
+    begin.add_argument("--probability", nargs=2, type=float, metavar=("MIN", "MAX"), default=(0.0, 1.0))
+    begin.add_argument("--validated-only", action="store_true")
     begin.add_argument("--no-refresh", action="store_true")
     worker = commands.add_parser("worker", help="Execute a previously requested analysis")
     worker.add_argument("--run-id", required=True)
@@ -57,7 +63,10 @@ def main(argv=None):
     try:
         if args.command == "run":
             store.recover()
-            request = research_request(args.mode, args.model or research.preferred_model, args.game,
+            request = research_request(args.mode, args.model or research.preferred_model, game_ids=args.game,
+                                       leg_count=args.legs, research_scope=args.scope, categories=args.stat,
+                                       excluded_categories=args.exclude_stat, probability_range=args.probability,
+                                       include_experimental=not args.validated_only,
                                        refresh=not args.no_refresh, register=args.archive_root is None)
             run_id = store.start(request)["id"]
         else:
