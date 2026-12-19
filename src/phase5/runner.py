@@ -6,7 +6,7 @@ import subprocess
 import sys
 from time import monotonic, sleep
 
-from src.phase1.storage import utc_now
+from src.phase1.storage import timestamp, utc_now
 from src.phase5.final_prediction import final_prediction
 from src.phase5.refresh import read_request, request_refresh
 from src.phase5.report import render_report
@@ -54,11 +54,11 @@ def _records(snapshot, analysis, final):
         forecast = settle.get("forecast")
         if forecast:
             card = published.get(candidate["id"])
+            forecast = forecast | {"analyst_claims": [row for row in analysis.get("verified_claims", ())
+                                                       if row.get("candidate_id") == candidate["id"]]}
             if card:
                 decision = "primary" if final["primary"] and card["id"] == final["primary"]["id"] else "alternative"
-                forecast = forecast | {"selection_role": decision, "consolidated_prediction": card,
-                                       "analyst_claims": [row for row in analysis.get("verified_claims", ())
-                                                          if row.get("candidate_id") == candidate["id"]]}
+                forecast = forecast | {"selection_role": decision, "consolidated_prediction": card}
             forecasts.append(forecast)
         expectations.extend(settle.get("expectations", ()))
     return forecasts, expectations
@@ -76,6 +76,13 @@ def _partial(events):
     return {"analysts": analytics, "discussion": discussion}
 
 
+def _comparison_deadline(snapshot):
+    members = {gid for candidate in snapshot.get("candidates", ()) if candidate.get("combination")
+               for gid in candidate["game_ids"]}
+    return min((timestamp(game["tipoff_at"]) for game in snapshot.get("games", ())
+                if str(game["game_id"]) in members), default=None)
+
+
 def run_saved(settings, store, run_id, *, config=None, client=None, frozen_evidence=None, collaborate=True,
               use_memory=True):
     """Execute only a previously created explicit request and retain any partial evidence."""
@@ -86,7 +93,7 @@ def run_saved(settings, store, run_id, *, config=None, client=None, frozen_evide
 
     config = config or ResearchSettings.load()
     owns_client = client is None
-    snapshot, results, model_info, refresh, memory_backfill = {}, {}, {}, {}, {}
+    snapshot, results, model_info, refresh, memory_backfill, controls = {}, {}, {}, {}, {}, {}
     with store.worker(run_id):
         stored = store.get(run_id)
         request = research_request(**stored["request"])
@@ -113,6 +120,7 @@ def run_saved(settings, store, run_id, *, config=None, client=None, frozen_evide
             snapshot = (prepare_evidence(settings, mode=request["mode"], game_id=request["game_id"],
                                          game_ids=request["game_ids"], request=request, cancelled=cancelled)
                         if frozen_evidence is None else frozen_evidence)
+            without_memory = snapshot
             if use_memory and "analyst_memory" not in snapshot:
                 if request["register"]:
                     memory_backfill = backfill_memory(store, snapshot["cutoff_at"])
@@ -130,8 +138,27 @@ def run_saved(settings, store, run_id, *, config=None, client=None, frozen_evide
             else:
                 results = run_analysts(client, request["model"], snapshot, analysis_id=run_id, mode=request["mode"],
                                        tools=ResearchTools(snapshot), progress=progress, cancelled=cancelled,
-                                       response_tokens=config.response_token_limit(request["mode"]), collaborate=collaborate)
+                                       response_tokens=config.response_token_limit(request["mode"]), collaborate=collaborate,
+                                       instruction_profile="phase52")
             abort_if_cancelled()
+            if request["compare"] and results.get("status") == "completed":
+                scheduled = _comparison_deadline(snapshot)
+                buffer = {"quick": 180, "deep": 420, "maximum": 720}[request["mode"]]
+                for name, packet, shared in (("independent", without_memory, False), ("collaborative", without_memory, True),
+                                              ("memory", snapshot, True)):
+                    if scheduled is None or (scheduled - timestamp(utc_now())).total_seconds() < buffer:
+                        store.checkpoint(run_id, "phase", {"state": "comparison_window_closed"})
+                        break
+                    abort_if_cancelled()
+                    store.checkpoint(run_id, "phase", {"state": f"comparison_{name}"})
+                    try:
+                        controls[name] = run_analysts(client, request["model"], packet, analysis_id=run_id, mode=request["mode"],
+                                                    tools=ResearchTools(packet), cancelled=cancelled, collaborate=shared,
+                                                    skepticism=False, instruction_profile="phase52",
+                                                    response_tokens=config.response_token_limit(request["mode"]))
+                    except (OllamaError, OSError, ValueError, TypeError, KeyError) as error:
+                        store.checkpoint(run_id, "diagnostic", {"message": f"{name} comparison: {str(error)[:400]}"})
+                abort_if_cancelled()
             phase = ("completed" if results.get("status") in {"completed", "no_candidates"} else
                      "failed" if results.get("status") == "unavailable" else "partial")
         except AnalysisCancelled as error:
@@ -146,6 +173,8 @@ def run_saved(settings, store, run_id, *, config=None, client=None, frozen_evide
         if memory_backfill:
             results["memory_backfill"] = memory_backfill
         metrics = results.setdefault("metrics", {})
+        if "elapsed_seconds" in metrics:
+            metrics["inference_elapsed_seconds"] = metrics["elapsed_seconds"]
         metrics["elapsed_seconds"] = monotonic() - started
         metrics["candidates"] = len(snapshot.get("candidates", ()))
         metrics["direct_external_requests"] = 0
@@ -161,6 +190,14 @@ def run_saved(settings, store, run_id, *, config=None, client=None, frozen_evide
                                  assessed_at=utc_now() if request["register"] else snapshot.get("cutoff_at"))
         results["final_prediction"] = final
         report = render_report(snapshot, results, request, status=phase, model_info=model_info, refresh=refresh)
+        if request["compare"] and snapshot and phase == "completed":
+            from src.phase5.comparison import build_comparison
+
+            try:
+                report["comparison"] = build_comparison(snapshot, request, controls | {"skepticism": results},
+                                                        assessed_at=utc_now() if request["register"] else snapshot["cutoff_at"])
+            except (ValueError, TypeError, KeyError) as error:
+                store.checkpoint(run_id, "diagnostic", {"message": f"Comparison not registered: {str(error)[:400]}"})
         official = phase == "completed" and request["register"]
         forecasts, expectations = _records(snapshot, results, final) if official else ([], [])
         return store.finish(run_id, phase, report, games=snapshot.get("games", ()), forecasts=forecasts,

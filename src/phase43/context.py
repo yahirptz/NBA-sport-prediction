@@ -547,6 +547,13 @@ class ContextResearch:
         if "prior_minutes_10" in player_boxes:
             projected = (player.get("minutes_source") or {}).get("expected") if isinstance(player.get("minutes_source"), dict) else None
             observed = _value(player_boxes.minutes.tail(10).mean())
+            if projected is not None:
+                scope = player_boxes.loc[player_boxes.team_id.eq(team_id)].tail(40)
+                known = scope.prior_minutes_10.notna()
+                similar = scope.prior_minutes_10.between(projected - 4, projected + 4)
+                split("comparable_pregame_minutes", scope.loc[known & similar, "game_id"],
+                      scope.loc[known & ~similar, "game_id"],
+                      label="Same-team appearances with prior workload within four minutes of the current projection")
             if projected is not None and observed is not None and projected > observed + 2:
                 previous = player_boxes.prior_minutes_10
                 active = previous.gt(player_boxes.prior_career_minutes + 2)
@@ -557,16 +564,43 @@ class ContextResearch:
                          and row["player_id"] is not None and row["player_id"] != player["player_id"]
                          and row["availability"] in {"out", "confirmed_unavailable"}}.items())[:3]
         if absent and "played" in self.boxes:
+            teammate_games = {}
             for teammate, report in absent:
                 status = self.boxes.loc[self.boxes.player_id.eq(teammate) & self.boxes.team_id.eq(team_id)]
                 verified = status.loc[status.game_id.isin(player_boxes.loc[player_boxes.team_id.eq(team_id), "game_id"])]
                 without = verified.loc[verified.played.eq(False), "game_id"]
                 with_teammate = verified.loc[verified.played.eq(True), "game_id"]
+                teammate_games[teammate] = set(without), set(with_teammate)
                 pattern = f"Without {report['player_name'] or teammate} in verified teammate boxes"
                 split(f"without_teammate:{teammate}", without, with_teammate, label=pattern)
                 patterns[-1]["teammate_participation"] = [
                     {"game_id": str(row["game_id"]), "played": _value(row["played"]), "revision": _value(row.get("revision")),
                      "source": _value(row.get("source"))} for row in verified.to_dict("records") if pd.notna(row.get("played"))]
+            if len(teammate_games) > 1:
+                missing_all = set.intersection(*(pair[0] for pair in teammate_games.values()))
+                played_all = set.intersection(*(pair[1] for pair in teammate_games.values()))
+                if missing_all:
+                    split("simultaneous_teammate_absences", sorted(missing_all), sorted(played_all),
+                          label="Same-team appearances with all listed unavailable teammates absent")
+                    fields = {"minutes": "minutes", "fga": "field-goal attempts", "usage_pct": "usage",
+                              "reb": "rebounds", "ast": "assists"}
+                    columns = [field for field in fields if field in player_boxes]
+                    grouped = [player_boxes.loc[player_boxes.game_id.isin(group)] for group in (missing_all, played_all)]
+                    stats = [{column: _value(pd.to_numeric(group[column], errors="coerce").mean()) for column in columns}
+                             for group in grouped]
+                    lines = [f'{fields[field]} {stats[0][field]:.1f} vs {stats[1][field]:.1f}' for field in columns
+                             if stats[0][field] is not None and stats[1][field] is not None]
+                    if lines:
+                        evidence.add("simultaneous_teammate_workload", "Observed workload with simultaneous absences",
+                                     f'{len(grouped[0])} all-absent vs {len(grouped[1])} all-playing appearances. '
+                                     + ", ".join(lines) + ".",
+                                     method="Exact verified participation groups on the current team, descriptive comparison",
+                                     status="descriptive", observations=[
+                                         {**row, "kind": "player_box_metrics"} for group in grouped
+                                         for row in group.reindex(columns=["game_id", "game_date", "revision", "source",
+                                                                           *columns]).to_dict("records")],
+                                     summary={"sample_size": len(grouped[0]), "comparison_size": len(grouped[1]),
+                                              "absent_means": stats[0], "available_means": stats[1]})
         return patterns
 
     def player(self, game, player, condition, *, model=None, team_forecast=None, quote=None):

@@ -209,9 +209,12 @@ class ReportWorker:
     """One local, read-only evidence job at a time beside the game scheduler."""
 
     def __init__(self, settings):
+        from src.phase5.store import AnalysisStore as AIAnalysisStore
+
         self.settings = settings
         self.store = ParquetStore(settings.phase1.root)
         self.intelligence = IntelligenceStore(settings.phase1.root, settings.environment)
+        self.archive = AIAnalysisStore(settings.phase1.root, settings.environment)
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="slate-research")
         self.pending = None
         self.last = None
@@ -219,7 +222,6 @@ class ReportWorker:
 
     def poll(self, now, *, evaluated=False):
         from src.phase45.store import lineage
-        from src.phase5.store import AnalysisStore as AIAnalysisStore
 
         self.errors_due |= evaluated
         if self.pending is not None:
@@ -234,9 +236,8 @@ class ReportWorker:
             self.pending = None
         feed = self.intelligence.slate()
         view = self.store.view()
-        archive = AIAnalysisStore(self.settings.phase1.root, self.settings.environment)
         schedule_marks = tuple(commit.name for commit in view.commits if (commit / "games.parquet").is_file()
-                               ) if archive.path.is_file() else ()
+                               ) if self.archive.path.is_file() else ()
         key = (feed.get("day"), feed.get("at"), lineage(view), schedule_marks)
         if not self.errors_due and (not key[1] or key == self.last):
             return
@@ -270,6 +271,12 @@ class ReportWorker:
             refresh_settlements(self.settings, view, now if self.settings.environment == "simulation" else None)
         except (OSError, SQLiteError, ValueError, TypeError, KeyError, RuntimeError):
             LOG.exception("Archived AI research evaluations could not be updated")
+        from src.phase5.accountability import backfill_accountability
+
+        try:
+            backfill_accountability(self.archive, limit=6)
+        except (OSError, SQLiteError, ValueError, TypeError, KeyError, RuntimeError):
+            LOG.exception("Archived analyst accountability could not be refreshed")
 
     def close(self):
         self.pool.shutdown(wait=True, cancel_futures=True)

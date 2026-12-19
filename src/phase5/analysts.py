@@ -14,6 +14,18 @@ from src.phase5.settings import DEFAULT_RESPONSE_TOKENS
 
 INSTRUCTIONS_VERSION = "basketball-analysts-4"
 COLLABORATIVE_INSTRUCTIONS_VERSION = "basketball-analysts-5.1"
+ACCOUNTABLE_INSTRUCTIONS_VERSION = "basketball-analysts-5.2"
+ROLE_ENHANCEMENTS = {
+    "statistical": "Use the exact registered line. Separate description from prediction. Identify conditional probabilities and interval limits.",
+    "offensive": "Connect expected workload to the selected condition. Distinguish minutes, opportunities, and conversion without inferring cause.",
+    "defensive": "Identify how the opponent changes opportunity. Preserve contradictory rebounding or efficiency evidence and mark proxies.",
+    "injury_rotation": "Distinguish observed availability, projected participation, and minutes. Check simultaneous teammate absences and sample size.",
+    "matchup": "Use systematically matched games. Cite both similar results and differences in rotation, pace, or opponent.",
+    "correlation": "Compare frozen joint and marginal estimates. Cite dependence assumptions, shared game risks, or available counterexamples.",
+    "memory": "Prefer current evidence and exact role matches. Look for reviewed counterexamples before generalizing a prior outcome.",
+    "skeptic": "Challenge a specific condition, source, sample, or mechanism. A lost forecast alone does not establish that a challenge was correct.",
+    "head": "Tie the decision to each selected condition. Distinguish eligibility, likelihood, and what remains uncertain. Keep material dissent.",
+}
 ASSESSMENTS = ("supporting", "mixed", "insufficient", "reject", "descriptive")
 MAX_CONDITIONS = 14
 MAX_TOOL_REQUESTS = 4
@@ -633,12 +645,24 @@ def _batched_role_result(client, model, role, book, budget, output, previous, ca
 
 
 def run_analysts(client, model, evidence, *, analysis_id, mode="deep", tools=None, progress=None, cancelled=None,
-                 response_tokens=None, collaborate=False):
+                 response_tokens=None, collaborate=False, skepticism=True, excluded_roles=(),
+                 instruction_profile="phase51"):
     """Run local analysts only after a caller explicitly starts a manual research session."""
     if mode not in MODES:
         raise ValueError("Choose quick, deep, or maximum research.")
+    if instruction_profile not in {"phase51", "phase52"}:
+        raise ValueError("Unknown research instruction version")
+    excluded = set(excluded_roles) | ({"skeptic"} if not skepticism else set())
+    if excluded - (set(ALL_ROLES) - {"head"}):
+        raise ValueError("Choose recognized specialist roles for the comparison")
+    roles = [role for role in ROLES if role.id not in excluded]
+    if instruction_profile == "phase52":
+        roles = [replace(role, instructions=f"{role.instructions} {ROLE_ENHANCEMENTS[role.id]}") for role in roles]
     started = monotonic()
     budget = MODES[mode]
+    compact_quick = instruction_profile == "phase52" and mode == "quick"
+    if compact_quick:
+        budget = replace(budget, batch_size=4)
     if response_tokens is not None:
         budget = replace(budget, max_tokens=response_tokens)
     book = EvidenceBook(evidence)
@@ -648,7 +672,8 @@ def run_analysts(client, model, evidence, *, analysis_id, mode="deep", tools=Non
     usage = {"used": 0, "cache": {}, "records": []}
     debate, review_issues = (Discussion(book, mode, progress) if collaborate else None), []
     shared_findings = {}
-    instructions = COLLABORATIVE_INSTRUCTIONS_VERSION if debate else INSTRUCTIONS_VERSION
+    instructions = (ACCOUNTABLE_INSTRUCTIONS_VERSION if instruction_profile == "phase52" else
+                    COLLABORATIVE_INSTRUCTIONS_VERSION if debate else INSTRUCTIONS_VERSION)
 
     def receipt(role):
         return {"agent_id": role.id, "analysis_id": analysis_id, "instructions_version": instructions,
@@ -660,7 +685,7 @@ def run_analysts(client, model, evidence, *, analysis_id, mode="deep", tools=Non
         rejects.extend({"agent_id": agent, "stage": stage, **claim} for claim in result["rejected_claims"])
 
     def review(agent, activity, candidate_ids, peer_findings, priority):
-        role = next(role for role in ROLES if role.id == agent)
+        role = next(role for role in roles if role.id == agent)
         if progress is not None:
             progress({"stage": "debate", "round": 3, "agent_id": agent, "activity": activity, "state": "running"})
         short = replace(budget, max_tokens=min(budget.max_tokens, 420), max_evidence_chars=4000)
@@ -681,7 +706,7 @@ def run_analysts(client, model, evidence, *, analysis_id, mode="deep", tools=Non
     if debate and book.candidates:
         debate.phase(1)
     stopped, stop_status = None, None
-    for role in ROLES:
+    for role in roles:
         if role.id not in budget.roles:
             continue
         try:
@@ -689,8 +714,9 @@ def run_analysts(client, model, evidence, *, analysis_id, mode="deep", tools=Non
             if debate and role.id == "head" and book.candidates:
                 debate.phase(2)
                 shared_findings = debate.publish()
-                debate.phase(3)
-                debate.review(review, [specialist for specialist in ROLES if specialist.id in budget.roles])
+                if "skeptic" not in excluded:
+                    debate.phase(3)
+                    debate.review(review, [specialist for specialist in roles if specialist.id in budget.roles])
                 debate.phase(4)
         except (AnalysisCancelled, OllamaUnavailable) as error:
             stopped = str(error)
@@ -712,7 +738,8 @@ def run_analysts(client, model, evidence, *, analysis_id, mode="deep", tools=Non
             if row["status"] == "unresolved":
                 priority[row["candidate_id"]].extend(row["evidence_ids"])
         try:
-            if budget.batch_size and (mode == "maximum" or collaborate and len(book.candidates) > budget.batch_size):
+            if budget.batch_size and (mode == "maximum" or compact_quick
+                                      or collaborate and len(book.candidates) > budget.batch_size):
                 measured, failure = _batched_role_result(client, model, role, book, budget, output, previous, calls,
                                                          usage, tools=tools, cancelled=cancelled, progress=progress,
                                                          receipt=role_receipt, stage=stage, peer_findings=context,
@@ -759,7 +786,7 @@ def run_analysts(client, model, evidence, *, analysis_id, mode="deep", tools=Non
                              "partial" if any(item["state"] != "completed" for item in output.values()) else "completed")
     citation_summary = {"verified": len(claims), "unique_evidence": len({row["evidence_id"] for row in claims}),
                         "rejected_by_reason": dict(Counter(row["reason"] for row in rejects))}
-    collaboration = {"enabled": bool(debate), "review_issues": review_issues}
+    collaboration = {"enabled": bool(debate), "skepticism": "skeptic" not in excluded, "review_issues": review_issues}
     result = {"analysis_id": analysis_id, "instructions_version": instructions, "mode": mode, "status": status,
             "reason": stopped, "analysts": output, "head": output.get("head"), "verified_claims": claims,
             "rejected_claims": rejects, "tool_requests": usage["records"],

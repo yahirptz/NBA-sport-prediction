@@ -3,8 +3,8 @@
 import pytest
 
 from src.phase42.slate import SlateLeg
-from src.phase5.final_prediction import combination_card, final_prediction, joint_allowed
-from src.phase5.report import render_report
+from src.phase5.final_prediction import coherent_probability, combination_card, final_prediction, joint_allowed
+from src.phase5.report import reconcile_publication, render_report
 from src.phase5.runner import _records
 from src.phase5.settings import research_request
 from src.phase5.settlement import publication_at
@@ -112,3 +112,26 @@ def test_research_controls_constrain_categories_scope_length_and_probability():
         research_request("deep", "qwen2.5:3b", probability_range=(.7, .3))
     with pytest.raises(ValueError):
         research_request("deep", "qwen2.5:3b", game_ids=["unknown"])
+
+
+def test_probability_bounds_and_publication_preserve_the_displayed_leg_contract():
+    snapshot, analysis = _case(validated=True)
+    request = research_request("deep", "qwen3:8b")
+    final = final_prediction(snapshot, analysis, request)
+    original = final["primary"]
+    assert coherent_probability(original)
+    assert not coherent_probability(original | {"probability": .9})
+    assert not coherent_probability(original | {"probability": .01})
+    assert not coherent_probability(original | {"independence_probability": .3})
+    assert not coherent_probability(original | {"push_probability": .8})
+    forecasts, expectations = _records(snapshot, analysis, final)
+    wrong_legs = [original["legs"][0] | {"probability": .64}, original["legs"][1]]
+    incorrect = forecasts[0] | {"consolidated_prediction": original | {"legs": wrong_legs}}
+    receipt = publication_at(GAMES, [incorrect], expectations, AT)
+    assert not receipt["forecasts"]
+    assert receipt["excluded"][0]["reason"] == "displayed_forecast_mismatch"
+    report = render_report(snapshot, analysis | {"final_prediction": final}, request)
+    reconciled = reconcile_publication(report, receipt, request)
+    assert reconciled["final_prediction"]["primary"] is None
+    assert reconciled["final_prediction"]["status"] == "abstained"
+    assert "No Validated Combination Available" in reconciled["markdown"]

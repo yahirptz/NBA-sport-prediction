@@ -54,6 +54,8 @@ def _forecast(row, games, published):
     if not _number(row.get("probability")) or not 0 <= row["probability"] <= 1:
         return None, "unverified_probability"
     try:
+        from src.phase5.final_prediction import coherent_probability
+
         legs = [SlateLeg.parse(leg) for leg in row["legs"]]
         members = {leg.game_id for leg in legs}
         if reason := _before(row, members, games, published):
@@ -62,9 +64,18 @@ def _forecast(row, games, published):
             return None, "team_not_in_game"
         if not 1 <= len(legs) <= 5 or len(legs) > 1 and combination_issues(legs, games):
             return None, "invalid_combination"
+        if len(legs) > 1 and not coherent_probability(row, require_marginals=False):
+            return None, "incoherent_joint_probability"
+        card = row.get("consolidated_prediction")
+        if card and (card.get("id") != row.get("id") or card.get("probability") != row["probability"]
+                     or [SlateLeg.parse(leg) for leg in card["legs"]] != legs
+                     or [leg.get("probability") for leg in card["legs"]] != [leg.get("probability") for leg in row["legs"]]
+                     or not coherent_probability(card, require_marginals=False)):
+            return None, "displayed_forecast_mismatch"
         for leg in row["legs"]:
-            if leg.get("cutoff_at") and timestamp(leg["cutoff_at"]) > published:
-                return None, "future_evidence"
+            for clock in ("cutoff_at", "data_cutoff", "prediction_timestamp"):
+                if leg.get(clock) and timestamp(leg[clock]) > published:
+                    return None, "future_evidence"
     except (KeyError, TypeError, ValueError):
         return None, "invalid_statistical_condition"
     key = _digest(sorted(leg.leg_id for leg in legs))
@@ -116,8 +127,11 @@ def publication_at(games, forecasts, expectations, published_at):
         for row in records:
             accepted, reason = register(row, slate, published)
             if accepted and accepted["key"] in selected:
-                if timestamp(accepted["cutoff_at"]) > timestamp(selected[accepted["key"]]["cutoff_at"]):
-                    retained = selected[accepted["key"]]
+                prior = selected[accepted["key"]]
+                order = {None: 0, "alternative": 1, "primary": 2}
+                rank = lambda item: (order.get(item.get("selection_role"), 0), timestamp(item["cutoff_at"]))
+                if rank(accepted) > rank(prior):
+                    retained = prior
                     selected[accepted["key"]] = accepted
                 else:
                     retained = accepted
@@ -219,6 +233,8 @@ def _condition(old, observations):
         game = observations[item["game_id"]]
         if game["status"] == "final":
             result = settle_leg(SlateLeg.parse(item), game["players"], game["score"], game["schedule"])
+            if result["status"] == "pending":
+                result["status"] = "unavailable"
             result |= {"box_revision": game["box_revision"], "observed_at": game["observed_at"]}
         else:
             result = {key: value for key, value in game.items() if key in {"status", "reason"}}
@@ -227,9 +243,23 @@ def _condition(old, observations):
     if "pending" in statuses:
         status = "pending" if len(statuses) == 1 else "partial"
     else:
-        status = next(test for test in ("void", "lost", "push", "won") if test in statuses)
+        status = next(test for test in ("unavailable", "void", "lost", "push", "won") if test in statuses)
     outcome = int(status == "won") if statuses <= {"won", "lost"} else None
-    return old | {"legs": legs, "status": status, "outcome": outcome}
+    return old | {"legs": legs, "status": status, "outcome": outcome, "leg_counts": dict(Counter(row["status"] for row in legs)),
+                  "exact_outcome": outcome}
+
+
+def _game_context(observation, participants):
+    if observation.get("status") != "final":
+        return {"status": observation.get("status"), "reason": observation.get("reason")}
+    home, away = observation["score"]
+    fields = ("played", "starter", "minutes", "pts", "fga", "fgm", "fg3a", "fg3m", "fta", "ftm",
+              "reb", "oreb", "dreb", "ast", "pf", "tov", "usage_pct")
+    selected = {str(player): {name: row[name] for name in fields if row.get(name) is not None}
+                for player, row in observation["players"].items() if player in participants}
+    return {"status": "final", "box_revision": observation["box_revision"], "observed_at": observation["observed_at"],
+            "home_score": home, "away_score": away, "total": home + away, "margin": home - away,
+            "overtime_periods": observation.get("schedule", {}).get("overtime_periods"), "players": selected}
 
 
 def _measurement(old, observation):
@@ -327,9 +357,21 @@ def refresh_settlements(settings, view, now=None):
         observed.update(_previous_voids(previous))
         conditions = [_condition(case, observed) for case in entry["forecasts"]]
         claims = [_measurement(case, observed[case["game_id"]]) for case in entry["expectations"]]
+        players = {}
+        for row in [*(leg for case in conditions for leg in case["legs"]), *claims]:
+            if row.get("player_id") is not None:
+                players.setdefault(row["game_id"], set()).add(row["player_id"])
+        for case in conditions:
+            for claim in case.get("analyst_claims", ()):
+                proof, value = claim.get("provenance") or {}, claim.get("value")
+                gid, player = proof.get("game_id"), proof.get("player_id")
+                if (gid in case["game_ids"] and _number(player) and int(player) == player
+                        and isinstance(value, dict) and value.get("availability")):
+                    players.setdefault(gid, set()).add(int(player))
         outcomes = {"forecasts": conditions, "expectations": claims}
+        context = {gid: _game_context(observation, players.get(gid, ())) for gid, observation in observed.items()}
         revision = _digest((source_revision, outcomes))
         totals = {section: dict(Counter(case["status"] for case in items)) for section, items in outcomes.items()}
-        written += store.append_grade(identity, revision, outcomes | {"version": revision, "evaluated_at": _stamp(at),
+        written += store.append_grade(identity, revision, outcomes | {"game_context": context, "version": revision, "evaluated_at": _stamp(at),
                                                                       "source_revision": source_revision, "summary": totals})
     return {"runs": len(work), "updated": written}

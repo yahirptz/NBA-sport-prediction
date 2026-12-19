@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pandas as pd
 
-from src.phase5.memory import attach_memory, backfill_memory, run_memory
+from src.phase5.memory import _reliability_level, _source_patterns, attach_memory, backfill_memory, collective_learning, run_memory
 from src.phase5.settlement import refresh_settlements
 from src.phase5.store import AnalysisStore
 
@@ -181,6 +181,89 @@ def test_recurrent_errors_count_distinct_games_and_dates_despite_repeated_analys
     assert pattern["reliability"] == "single_verified_measurement"
     assert enriched["evidence"][pattern["id"]]["kind"] == "collective_memory"
     assert len(enriched["analyst_memory"]["records"]) <= 5
+
+
+def test_memory_matches_current_team_and_ages_from_original_context(tmp_path):
+    store = AnalysisStore(tmp_path, "simulation")
+    identity, game = _write(store, "0022600010", CREATED, TIP)
+    view = _Boxes(game)
+    view.release(game, FIRST_BOX)
+    assert _settle(tmp_path, view, FIRST_BOX)["updated"] == 1
+
+    upcoming = _prepared("0022600011", "2027-01-11T20:00:00Z", "2027-01-11T22:00:00Z")[3]
+    moved = upcoming["candidates"][0]["settlement"]["forecast"]["legs"][0]
+    moved["team_id"] = 103
+    upcoming["games"][0]["home_team_id"] = 103
+    assert attach_memory(store, upcoming)["analyst_memory"]["records"] == []
+
+    next_season = _prepared("0022700011", "2027-11-01T20:00:00Z", "2027-11-01T22:00:00Z")[3]
+    assert attach_memory(store, next_season)["analyst_memory"]["records"] == []
+    assert {row["reliability_level"] for row in run_memory(store, identity, at=next_season["cutoff_at"])} == {
+        "contradicted_or_outdated_finding",
+    }
+    assert collective_learning(store, at=next_season["cutoff_at"])["levels"]["contradicted_or_outdated_finding"] > 0
+
+
+def test_memory_modes_use_the_same_underlying_evidence(tmp_path):
+    store = AnalysisStore(tmp_path, "simulation")
+    _, game = _write(store, "0022600010", CREATED, TIP)
+    view = _Boxes(game)
+    view.release(game, FIRST_BOX)
+    assert _settle(tmp_path, view, FIRST_BOX)["updated"] == 1
+    snapshot = _prepared("0022600011", "2027-01-11T20:00:00Z", "2027-01-11T22:00:00Z")[3]
+    individual = attach_memory(store, snapshot, mode="individual")
+    shared = attach_memory(store, snapshot, mode="shared")
+    both = attach_memory(store, snapshot, mode="counterexamples")
+    assert {row["evaluation_status"] for row in individual["analyst_memory"]["records"]} == {"verified", "won"}
+    assert set(individual["analyst_memory"]["by_role"]) == {"injury_rotation"}
+    assert {row["evaluation_status"] for row in shared["analyst_memory"]["records"]} == {"source_verified"}
+    assert both["analyst_memory"]["records"][0]["counterexamples"]
+    stripped = attach_memory(store, both, mode="none")
+    assert stripped["evidence"] == snapshot["evidence"]
+    assert stripped["candidates"] == snapshot["candidates"]
+    assert stripped["analyst_memory"]["records"] == []
+
+
+def test_collective_learning_preserves_conflicting_observations_and_respects_cutoff(tmp_path):
+    store = AnalysisStore(tmp_path, "simulation")
+    games = []
+    for day, game in zip((10, 11, 12, 13), ("0022600010", "0022600011", "0022600012", "0022600013"), strict=True):
+        _, game = _write(store, game, f"2027-01-{day}T19:00:00Z", f"2027-01-{day}T22:00:00Z")
+        games.append(game)
+    view = _Boxes(*games)
+    for game, day, minutes in zip(games, (11, 12, 13, 14), (20., 21., 18., 32.), strict=True):
+        view.release(game, f"2027-01-{day}T01:00:00Z", minutes=minutes)
+    assert _settle(tmp_path, view, "2027-01-14T01:00:00Z")["updated"] == 4
+    before = collective_learning(store, at="2027-01-13T18:00:00Z")
+    assert before["expectations"] == {"pending": 3}
+    assert before["recurring_findings"] == [] and before["recent_lessons"] == []
+    reopened = AnalysisStore(tmp_path, "simulation")
+    result = collective_learning(reopened, at="2027-01-14T01:00:00Z")
+    assert result["sessions"] == 4 and result["expectations"] == {"verified": 4}
+    finding, = result["recurring_findings"]
+    assert finding["distinct_games"] == 4 and finding["counterexample_games"] == 3
+    proof = finding["examples"]
+    assert len(proof["supporting"]) == 3 and proof["opposing"][0]["actual"] == 32
+    assert proof["newer_counterexample"]
+    assert all(lesson["source_run_id"] for lesson in result["recent_lessons"])
+
+
+def test_study_reliability_needs_documented_samples_and_source_patterns_are_deduplicated():
+    calibration = {"label": "Exact model calibration", "kind": "validated_production",
+                   "value": {"scored": 30, "dates": 6}}
+    source = {"evaluation_status": "source_verified", "supporting_evidence": [calibration]}
+    assert _reliability_level(source) == "prospectively_supported_predictive_finding"
+    calibration["value"]["scored"] = None
+    assert _reliability_level(source) == "single_observed_example"
+    calibration["kind"] = "historically_validated_challenger"
+    assert _reliability_level(source) == "historically_supported_predictive_finding"
+    assert _reliability_level(source | {"evaluation_status": "hypothesis"}) == "unverified_hypothesis"
+    previous = {"kind": "reviewed_historical_pattern", "text": "Rotation changes affected estimated minutes.",
+                "value": {"dates": 4, "sample_size": 17}, "provenance": {"pattern_id": "historic-rotation"}}
+    first = source | {"supporting_evidence": [previous], "source_run_id": "archived"}
+    second = first | {"source_run_id": "later-duplicate"}
+    patterns = _source_patterns([first, second])
+    assert len(patterns) == 1 and patterns[0]["sample_size"] == 17
 
 
 def test_report_and_forecast_grading_are_independent_of_legacy_memory_errors(tmp_path, monkeypatch):

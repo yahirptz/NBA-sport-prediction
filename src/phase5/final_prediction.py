@@ -3,7 +3,7 @@
 from collections import defaultdict
 from dataclasses import replace
 from itertools import zip_longest
-from math import isfinite
+from math import isfinite, prod
 from numbers import Real
 
 from src.phase1.storage import timestamp
@@ -48,6 +48,36 @@ def in_probability_range(probability, request):
     return _number(probability) and low <= probability <= high
 
 
+def coherent_probability(forecast, *, require_marginals=True):
+    """Check bounds for the all-conditions-win event using its original point estimates."""
+    probability = forecast.get("probability")
+    legs = forecast.get("legs") or ()
+    if not all(isinstance(leg, dict) for leg in legs):
+        return False
+    marginals = [leg.get("probability") for leg in legs]
+    if not _number(probability) or not 0 <= probability <= 1 or not legs:
+        return False
+    if not any(value is not None for value in marginals) and not require_marginals:
+        return True
+    if any(not _number(value) or not 0 <= value <= 1 for value in marginals):
+        return False
+    tolerance = 1e-6
+    lower = max(0, sum(marginals) - len(marginals) + 1)
+    if not lower - tolerance <= probability <= min(marginals) + tolerance:
+        return False
+    independent = forecast.get("independence_probability", forecast.get("independence"))
+    if independent is not None and (not _number(independent) or abs(independent - prod(marginals)) > tolerance):
+        return False
+    for row in [forecast, *legs]:
+        win, push, loss = (row.get(key) for key in ("probability", "push_probability", "loss_probability"))
+        amounts = [value for value in (win, push, loss) if value is not None]
+        if any(not _number(value) or not 0 <= value <= 1 for value in amounts) or sum(amounts) > 1 + tolerance:
+            return False
+        if len(amounts) == 3 and abs(sum(amounts) - 1) > tolerance:
+            return False
+    return True
+
+
 def validated_model(model):
     """Require an endorsed, calibrated joint model and an unchanged validated price on each leg."""
     review = model.get("selection_review") or {}
@@ -62,7 +92,8 @@ def validated_model(model):
 
 def joint_allowed(model, request):
     legs = model.get("legs") or ()
-    return (len(legs) in lengths(request) and in_probability_range(model.get("probability"), request)
+    return (len(legs) in lengths(request) and coherent_probability(model)
+            and in_probability_range(model.get("probability"), request)
             and all(leg_allowed(leg, request) for leg in legs)
             and (request.get("include_experimental", True) or validated_model(model)))
 
@@ -188,7 +219,8 @@ def combination_card(candidate_id, model, legs, *, at, quote_max_age):
                                               "assessed_at", "settlement_verified")}
         market.update({key: quote.get(key) for key in ("provider", "published_at", "retrieved_at", "expires_at", "quote_id")})
     return {"id": candidate_id, "legs": legs, "game_ids": [str(game) for game in model["game_ids"]],
-            "probability": model["probability"], "probability_calibrated": model.get("probability_calibrated"),
+            "probability": model["probability"], "push_probability": model.get("push_probability"),
+            "loss_probability": model.get("loss_probability"), "probability_calibrated": model.get("probability_calibrated"),
             "joint_calibration": model.get("joint_calibration"),
             "scenario_inputs": model.get("input_snapshots"), "model_version": model.get("model_version"),
             "validation_status": model.get("validation_status", "experimental"), "validated_combination": validated_model(model),
@@ -214,8 +246,25 @@ def _finding(candidate, analysis, evidence):
     conclusion = head.get("conclusion") or ""
     if len(conclusion.split()) < 5:
         conclusion = ""
+    rationale = []
+    cited = set(head.get("supporting") or ()) | set(head.get("contradicting") or ())
+    for leg in candidate["combination"]["legs"]:
+        related = [evidence[key] for key in candidate.get("evidence_ids", ()) if key in evidence
+                   and (evidence[key].get("provenance") or {}).get("leg_id") == leg.get("leg_id")]
+        related.sort(key=lambda row: (row["id"] not in cited, row.get("tool") not in {
+            "recent_hit_rates", "season_hit_rate", "opponent_defense", "opportunities", "matchup_history",
+        }))
+        supportive = [row for row in related if row.get("stance") == "supporting"][:1]
+        adverse = [row for row in related if row.get("stance") == "contradicting"][:1]
+        context = [row for row in related if not row.get("stance") and row.get("tool") in {
+            "opportunities", "recent_hit_rates", "season_hit_rate", "opponent_defense", "matchup_history",
+        }][:2]
+        if supportive or adverse or context:
+            rationale.append({"leg_id": leg["leg_id"], "condition": leg.get("condition") or leg.get("name"),
+                              "supporting": supportive, "contradicting": adverse, "context": context})
     return {"summary": conclusion, "agreement": positions,
             "contradictions": cautions[:4], "disagreements": disagreement,
+            "leg_research": rationale,
             "skeptic_rejected": positions.get("skeptic") == "reject",
             "head_assessment": head.get("assessment"), "head_reviewed": bool(head)}
 

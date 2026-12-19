@@ -28,7 +28,7 @@ LEGS = [
 def combination(identity="combination"):
     return {"id": identity, "title": "Two-game combination", "legs": LEGS, "probability": .48, "cutoff_at": AT,
             "fair_odds": {"decimal": 2.08, "american": 108}, "sampling_interval": [.47, .49], "simulations": 12000,
-            "independence_probability": .49, "model_version": "joint-v1"}
+            "independence_probability": .62 * .78, "model_version": "joint-v1"}
 
 
 def test_card_discloses_original_simulation_and_requires_verified_market_quote():
@@ -86,7 +86,7 @@ render_app(ServiceSettings.load(root={str(tmp_path)!r}), now={AT!r})
     assert "Skeptic Analyst" in rendered and "Small comparable rotation sample" in rendered
     assert "Successful" in rendered
     headers = [node.value for node in app.subheader]
-    assert headers.index("AI's Final Prediction") < headers.index("AI Prediction History")
+    assert headers.index("AI's Best Research Prediction") < headers.index("AI Prediction History")
     assert {item.proto.label for item in app.get("download_button")} == {"Download Markdown", "Download text", "Download JSON"}
 
 

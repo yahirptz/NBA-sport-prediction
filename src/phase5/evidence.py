@@ -32,7 +32,7 @@ from src.phase5.final_prediction import (JOINT_SLOTS, combination_card, generate
                                         validated_model)
 
 
-VERSION = "phase51-evidence-1"
+VERSION = "phase52-evidence-1"
 MODE_LIMITS = {"quick": 4, "deep": 8, "maximum": 14}
 MAX_ITEMS = 12
 INJURY_UNCERTAIN = {"questionable", "doubtful", "probable", "uncertain", "out", "confirmed_unavailable", "missing"}
@@ -393,7 +393,7 @@ def _tool_for(claim):
         return "season_hit_rate"
     if key in {"recent_workload", "career"}:
         return "player_statistics"
-    if key.startswith("without_teammate"):
+    if key.startswith(("without_teammate", "simultaneous_teammate")):
         return "teammate_absence"
     if key.startswith(("forecast_on_court:", "on_court:")):
         return "opportunities"
@@ -448,7 +448,8 @@ class _Packet:
             statement = _compact_statement(claim)
             self.add(candidate_id, claim["id"], claim["label"], statement, _tool_for(claim),
                      kind=claim["validation_status"], value=claim["summary"],
-                     provenance={"original_claim_id": claim["id"], "observations": [ref for ref in refs if ref in self.observations],
+                     provenance={"original_claim_id": claim["id"], "leg_id": result["condition"]["leg_id"],
+                                 "observations": [ref for ref in refs if ref in self.observations],
                                  "source": claim["source"], "cutoff_at": claim["cutoff_at"],
                                  "method": claim["method"], "sample_test": claim.get("test")}, stance=support)
 
@@ -696,6 +697,13 @@ def _capture(candidate, games, team_records, ctx, packet, memory, distribution, 
                               "Saved conditional playing-time estimate", "projected_minutes", team_id=player["team_id"])
             _save_expectation(packet, claims, candidate_id, gid, pid, leg["stat"], _projection(result["model"].get("projection")),
                               "Saved statistical distribution", "player_statistics", team_id=player["team_id"])
+            if mode != "quick":
+                projections = player.get("projections") or {}
+                for metric in ("fga", "fg3a", "fta", "oreb", "dreb", "ast", "pts"):
+                    if metric != leg["stat"]:
+                        _save_expectation(packet, claims, candidate_id, gid, pid, metric,
+                                          _projection(projections.get(metric)), "Saved workload distribution",
+                                          "player_statistics", team_id=player["team_id"])
             for metric, point in result["context"].get("on_court_opportunities", {}).get("projections", {}).items():
                 _save_expectation(packet, claims, candidate_id, gid, pid, metric, _projection(point),
                                   "Play-by-play event-rate estimate", "opportunities", team_id=player["team_id"])

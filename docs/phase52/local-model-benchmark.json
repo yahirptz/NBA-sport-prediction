@@ -1,0 +1,859 @@
+{
+  "schema": "courtpredict-phase51-benchmarks-1",
+  "mode": "quick",
+  "instruction_profile": "phase52",
+  "snapshot_id": "cab1f8c2fd644ee5539e4048",
+  "cutoff_at": "2026-12-19T01:14:48.865463+00:00",
+  "control_sha256": "2b59c67bcd2a1507dcbe11a016ee5e6c319c80ee9070556f8592da6c8d5e69bb",
+  "games": [
+    "0022600396",
+    "0022600397",
+    "0022600398",
+    "0022600399"
+  ],
+  "candidate_count": 4,
+  "models": {
+    "qwen3:8b": {
+      "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+      "quantization": "Q4_K_M",
+      "probes": {
+        "numerical_reasoning": {
+          "valid": true,
+          "correct": true,
+          "response": {
+            "reference": "frozen_recent",
+            "misses": 5
+          },
+          "expected": {
+            "reference": "frozen_recent",
+            "misses": 5
+          },
+          "metrics": {
+            "model": "qwen3:8b",
+            "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+            "elapsed_seconds": 3.786634082905948,
+            "done_reason": "stop",
+            "total_duration": 3786095625,
+            "load_duration": 3208726625,
+            "prompt_eval_count": 88,
+            "prompt_eval_duration": 235986000,
+            "eval_count": 16,
+            "eval_duration": 339158000
+          }
+        },
+        "tool_selection": {
+          "valid": true,
+          "correct": true,
+          "response": {
+            "tool": "projected_minutes",
+            "candidate": "current_player"
+          },
+          "expected": {
+            "tool": "projected_minutes",
+            "candidate": "current_player"
+          },
+          "metrics": {
+            "model": "qwen3:8b",
+            "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+            "elapsed_seconds": 0.6382272918708622,
+            "done_reason": "stop",
+            "total_duration": 637238125,
+            "load_duration": 716459,
+            "prompt_eval_count": 132,
+            "prompt_eval_duration": 289226000,
+            "eval_count": 16,
+            "eval_duration": 344483000
+          }
+        },
+        "contradiction_selection": {
+          "valid": true,
+          "correct": true,
+          "response": {
+            "counterpoint": "a",
+            "overturns_probability": false
+          },
+          "expected": {
+            "counterpoint": "a",
+            "overturns_probability": false
+          },
+          "metrics": {
+            "model": "qwen3:8b",
+            "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+            "elapsed_seconds": 0.7061673342250288,
+            "done_reason": "stop",
+            "total_duration": 704311458,
+            "load_duration": 749875,
+            "prompt_eval_count": 161,
+            "prompt_eval_duration": 353417000,
+            "eval_count": 16,
+            "eval_duration": 347208000
+          }
+        },
+        "memory_retrieval": {
+          "valid": true,
+          "correct": true,
+          "response": {
+            "reference": "archive",
+            "establishes_causation": false
+          },
+          "expected": {
+            "reference": "archive",
+            "establishes_causation": false
+          },
+          "metrics": {
+            "model": "qwen3:8b",
+            "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+            "elapsed_seconds": 0.7429863750003278,
+            "done_reason": "stop",
+            "total_duration": 741807500,
+            "load_duration": 791458,
+            "prompt_eval_count": 123,
+            "prompt_eval_duration": 287660000,
+            "eval_count": 20,
+            "eval_duration": 450106000
+          }
+        },
+        "final_rule": {
+          "valid": true,
+          "correct": false,
+          "response": {
+            "candidate": "j_saved",
+            "status": "validated"
+          },
+          "expected": {
+            "candidate": "j_saved",
+            "status": "abstain"
+          },
+          "metrics": {
+            "model": "qwen3:8b",
+            "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+            "elapsed_seconds": 0.5465932921506464,
+            "done_reason": "stop",
+            "total_duration": 545929000,
+            "load_duration": 802584,
+            "prompt_eval_count": 94,
+            "prompt_eval_duration": 223543000,
+            "eval_count": 14,
+            "eval_duration": 318725000
+          }
+        }
+      },
+      "probe_schema_calls": 5,
+      "independent": {
+        "status": "completed",
+        "instruction_version": "basketball-analysts-5.2",
+        "roles": {
+          "statistical": "completed",
+          "skeptic": "completed",
+          "head": "completed"
+        },
+        "memory_records_available": 0,
+        "memory_citations": 0,
+        "matched_numerical_receipts": 21,
+        "submitted_verified_claims": 21,
+        "candidates_with_verified_evidence": 4,
+        "scoped_tools_covered": [
+          "matchup_history",
+          "model_forecasts",
+          "recent_hit_rates"
+        ],
+        "unique_contradicting_evidence": 9,
+        "tool_request_statuses": {
+          "completed": 2
+        },
+        "discussion_messages": 0,
+        "role_grounded_discussion": {},
+        "disagreements": {},
+        "head_decision": {},
+        "final_assessment": {
+          "status": "abstained",
+          "summary": "The available joint probability estimates have experimental validation status. experimental team probability · joint probability lacks production validation",
+          "candidate_id": "659fb7e76400488fa0e7b926",
+          "probability": 0.3528,
+          "validation": "shadow",
+          "matches_frozen_forecast": true
+        },
+        "model_runtime": {
+          "size": 5569815510,
+          "size_vram": 5569815510,
+          "context_length": 4096
+        },
+        "external_basketball_requests": 0,
+        "metrics": {
+          "calls": 4,
+          "elapsed_seconds": 29.39087725011632,
+          "tool_requests": 2,
+          "tool_executions": 2,
+          "statuses": {
+            "completed": 4
+          },
+          "prompt_eval_count": 3939,
+          "eval_count": 827,
+          "load_duration": 2067124666,
+          "total_duration": 29380499832,
+          "response_token_limit": 440,
+          "context_window": 4096,
+          "citation_summary": {
+            "verified": 21,
+            "unique_evidence": 10,
+            "rejected_by_reason": {}
+          }
+        }
+      },
+      "collaborative": {
+        "status": "completed",
+        "instruction_version": "basketball-analysts-5.2",
+        "roles": {
+          "statistical": "completed",
+          "skeptic": "completed",
+          "head": "completed"
+        },
+        "memory_records_available": 0,
+        "memory_citations": 0,
+        "matched_numerical_receipts": 44,
+        "submitted_verified_claims": 44,
+        "candidates_with_verified_evidence": 4,
+        "scoped_tools_covered": [
+          "joint_simulation",
+          "matchup_history",
+          "model_forecasts",
+          "opportunities",
+          "player_statistics",
+          "recent_hit_rates"
+        ],
+        "unique_contradicting_evidence": 12,
+        "tool_request_statuses": {
+          "completed": 2
+        },
+        "discussion_messages": 14,
+        "role_grounded_discussion": {
+          "challenge": {
+            "id": "message-9",
+            "round": 3,
+            "kind": "challenge",
+            "agent_id": "skeptic",
+            "role": "Skeptic Analyst",
+            "candidate_id": "e32131c5c6cab9778ea73572",
+            "finding": "experimental team probability · joint probability lacks production validation",
+            "evidence_ids": [
+              "d69a4c434231ce074c235ea7",
+              "2a1992f63674caad29d27513"
+            ],
+            "verified": true,
+            "status": "raised",
+            "challenge_id": null,
+            "assessment": "mixed",
+            "basis": "selected_reference"
+          },
+          "response": {
+            "id": "message-10",
+            "round": 3,
+            "kind": "response",
+            "agent_id": "statistical",
+            "role": "Statistical Analyst",
+            "candidate_id": "e32131c5c6cab9778ea73572",
+            "finding": "Expected total is 215.52. The saved interval spans 192.00 to 240.00.",
+            "evidence_ids": [
+              "bc6aa23fa5d360e1912fe127",
+              "a8b049f218176d850364d7c6",
+              "a25807c07348710019886095",
+              "6ab7021a2ddf51eda9e2df07"
+            ],
+            "verified": true,
+            "status": "addressed",
+            "challenge_id": "message-9",
+            "assessment": "mixed",
+            "basis": "selected_reference"
+          },
+          "decision": {
+            "id": "message-14",
+            "round": 4,
+            "kind": "decision",
+            "agent_id": "head",
+            "role": "Head Analyst",
+            "candidate_id": "64beb1010b4e133882b6e8e6",
+            "finding": "team model experimental",
+            "evidence_ids": [
+              "92a51d4e61de2196cbb8526b",
+              "f053f294d970146370ba78a5",
+              "0aec248c75a7b7118342922d",
+              "1fb3d83f128482290941f9b7"
+            ],
+            "verified": true,
+            "status": "insufficient",
+            "challenge_id": null,
+            "assessment": "insufficient",
+            "basis": "selected_reference"
+          }
+        },
+        "disagreements": {
+          "unresolved": 1
+        },
+        "head_decision": {
+          "status": "reviewed",
+          "candidate_ids": [
+            "659fb7e76400488fa0e7b926"
+          ]
+        },
+        "final_assessment": {
+          "status": "abstained",
+          "summary": "The available joint probability estimates have experimental validation status. experimental team probability · joint probability lacks production validation",
+          "candidate_id": "659fb7e76400488fa0e7b926",
+          "probability": 0.3528,
+          "validation": "shadow",
+          "matches_frozen_forecast": true
+        },
+        "model_runtime": {
+          "size": 5569815510,
+          "size_vram": 5569815510,
+          "context_length": 4096
+        },
+        "external_basketball_requests": 0,
+        "metrics": {
+          "calls": 7,
+          "elapsed_seconds": 40.499574332963675,
+          "tool_requests": 2,
+          "tool_executions": 2,
+          "statuses": {
+            "completed": 7
+          },
+          "prompt_eval_count": 7058,
+          "eval_count": 1106,
+          "load_duration": 5270333,
+          "total_duration": 40386406417,
+          "response_token_limit": 440,
+          "context_window": 4096,
+          "citation_summary": {
+            "verified": 44,
+            "unique_evidence": 20,
+            "rejected_by_reason": {
+              "unverified_numerical_text": 2
+            }
+          }
+        }
+      },
+      "previous_instruction_control": {
+        "status": "completed",
+        "instruction_version": "basketball-analysts-5.1",
+        "roles": {
+          "statistical": "completed",
+          "skeptic": "completed",
+          "head": "completed"
+        },
+        "memory_records_available": 0,
+        "memory_citations": 0,
+        "matched_numerical_receipts": 38,
+        "submitted_verified_claims": 38,
+        "candidates_with_verified_evidence": 4,
+        "scoped_tools_covered": [
+          "joint_simulation",
+          "matchup_history",
+          "model_forecasts",
+          "opportunities",
+          "player_statistics",
+          "recent_hit_rates",
+          "research_memory"
+        ],
+        "unique_contradicting_evidence": 15,
+        "tool_request_statuses": {
+          "completed": 2,
+          "denied": 2
+        },
+        "discussion_messages": 14,
+        "role_grounded_discussion": {
+          "challenge": {
+            "id": "message-9",
+            "round": 3,
+            "kind": "challenge",
+            "agent_id": "skeptic",
+            "role": "Skeptic Analyst",
+            "candidate_id": "659fb7e76400488fa0e7b926",
+            "finding": "experimental team probability · joint probability lacks production validation",
+            "evidence_ids": [
+              "19693e07a6aa423eaa5fd3f6",
+              "c7649f6728a8953f30304db8"
+            ],
+            "verified": true,
+            "status": "raised",
+            "challenge_id": null,
+            "assessment": "insufficient",
+            "basis": "selected_reference"
+          },
+          "response": {
+            "id": "message-10",
+            "round": 3,
+            "kind": "response",
+            "agent_id": "statistical",
+            "role": "Statistical Analyst",
+            "candidate_id": "659fb7e76400488fa0e7b926",
+            "finding": "Expected margin is -1.19. The saved interval spans -20.00 to 18.00.",
+            "evidence_ids": [
+              "d186fc752768b9df4c2b249d",
+              "887207272c00a9dd7ac379c8",
+              "228ce929353cb190e44dd6aa",
+              "c68c66c6765128784371f74a"
+            ],
+            "verified": true,
+            "status": "addressed",
+            "challenge_id": "message-9",
+            "assessment": "mixed",
+            "basis": "selected_reference"
+          },
+          "decision": {
+            "id": "message-14",
+            "round": 4,
+            "kind": "decision",
+            "agent_id": "head",
+            "role": "Head Analyst",
+            "candidate_id": "64beb1010b4e133882b6e8e6",
+            "finding": "Reject",
+            "evidence_ids": [
+              "92a51d4e61de2196cbb8526b",
+              "f053f294d970146370ba78a5",
+              "fadc81c44a397c39838b332a",
+              "0aec248c75a7b7118342922d"
+            ],
+            "verified": true,
+            "status": "insufficient",
+            "challenge_id": null,
+            "assessment": "insufficient",
+            "basis": "analyst_summary"
+          }
+        },
+        "disagreements": {
+          "unresolved": 1
+        },
+        "head_decision": {
+          "status": "abstained",
+          "candidate_ids": []
+        },
+        "final_assessment": {
+          "status": "abstained",
+          "summary": "The available joint probability estimates have experimental validation status. Pace, overtime and scoring margins remain uncertain before tipoff.",
+          "candidate_id": "e32131c5c6cab9778ea73572",
+          "probability": 0.365,
+          "validation": "shadow",
+          "matches_frozen_forecast": true
+        },
+        "model_runtime": {
+          "size": 5569815510,
+          "size_vram": 5569815510,
+          "context_length": 4096
+        },
+        "external_basketball_requests": 0,
+        "metrics": {
+          "calls": 8,
+          "elapsed_seconds": 66.16600241605192,
+          "tool_requests": 4,
+          "tool_executions": 2,
+          "statuses": {
+            "completed": 6,
+            "invalid": 2
+          },
+          "prompt_eval_count": 7898,
+          "eval_count": 2123,
+          "load_duration": 10418749,
+          "total_duration": 66138862498,
+          "response_token_limit": 440,
+          "context_window": 4096,
+          "citation_summary": {
+            "verified": 38,
+            "unique_evidence": 21,
+            "rejected_by_reason": {}
+          }
+        }
+      },
+      "collaborative_with_memory": {
+        "status": "completed",
+        "instruction_version": "basketball-analysts-5.2",
+        "roles": {
+          "statistical": "completed",
+          "skeptic": "completed",
+          "head": "completed"
+        },
+        "memory_records_available": 20,
+        "memory_citations": 10,
+        "matched_numerical_receipts": 50,
+        "submitted_verified_claims": 50,
+        "candidates_with_verified_evidence": 4,
+        "scoped_tools_covered": [
+          "joint_simulation",
+          "matchup_history",
+          "model_forecasts",
+          "opportunities",
+          "player_statistics",
+          "recent_hit_rates",
+          "research_memory"
+        ],
+        "unique_contradicting_evidence": 17,
+        "tool_request_statuses": {
+          "completed": 2
+        },
+        "discussion_messages": 14,
+        "role_grounded_discussion": {
+          "challenge": {
+            "id": "message-9",
+            "round": 3,
+            "kind": "challenge",
+            "agent_id": "skeptic",
+            "role": "Skeptic Analyst",
+            "candidate_id": "e32131c5c6cab9778ea73572",
+            "finding": "experimental team probability · joint probability lacks production validation",
+            "evidence_ids": [
+              "d69a4c434231ce074c235ea7",
+              "2a1992f63674caad29d27513"
+            ],
+            "verified": true,
+            "status": "raised",
+            "challenge_id": null,
+            "assessment": "mixed",
+            "basis": "selected_reference"
+          },
+          "response": {
+            "id": "message-10",
+            "round": 3,
+            "kind": "response",
+            "agent_id": "statistical",
+            "role": "Statistical Analyst",
+            "candidate_id": "e32131c5c6cab9778ea73572",
+            "finding": "Expected away score is 106.05. The saved interval spans 91.00 to 121.00.",
+            "evidence_ids": [
+              "a25807c07348710019886095",
+              "6ab7021a2ddf51eda9e2df07",
+              "a8b049f218176d850364d7c6"
+            ],
+            "verified": true,
+            "status": "addressed",
+            "challenge_id": "message-9",
+            "assessment": "mixed",
+            "basis": "selected_reference"
+          },
+          "decision": {
+            "id": "message-14",
+            "round": 4,
+            "kind": "decision",
+            "agent_id": "head",
+            "role": "Head Analyst",
+            "candidate_id": "64beb1010b4e133882b6e8e6",
+            "finding": "2026-12-14. Usual Reserve had a measured minutes residual of -1.53 across 298 records on 6 dates..",
+            "evidence_ids": [
+              "372b27685244a39101ce4ec4827bfd5d",
+              "92a51d4e61de2196cbb8526b",
+              "0aec248c75a7b7118342922d",
+              "1fb3d83f128482290941f9b7"
+            ],
+            "verified": true,
+            "status": "insufficient",
+            "challenge_id": null,
+            "assessment": "insufficient",
+            "basis": "selected_reference"
+          }
+        },
+        "disagreements": {
+          "unresolved": 1
+        },
+        "head_decision": {
+          "status": "reviewed",
+          "candidate_ids": [
+            "659fb7e76400488fa0e7b926"
+          ]
+        },
+        "final_assessment": {
+          "status": "abstained",
+          "summary": "The available joint probability estimates have experimental validation status. 2026-12-14. Usual Reserve had a measured minutes residual of -1.53 across 298 records on 6 dates..",
+          "candidate_id": "659fb7e76400488fa0e7b926",
+          "probability": 0.3528,
+          "validation": "shadow",
+          "matches_frozen_forecast": true
+        },
+        "model_runtime": {
+          "size": 5569815510,
+          "size_vram": 5569815510,
+          "context_length": 4096
+        },
+        "external_basketball_requests": 0,
+        "metrics": {
+          "calls": 7,
+          "elapsed_seconds": 40.55540049960837,
+          "tool_requests": 2,
+          "tool_executions": 2,
+          "statuses": {
+            "completed": 7
+          },
+          "prompt_eval_count": 7841,
+          "eval_count": 1142,
+          "load_duration": 6113624,
+          "total_duration": 40543666583,
+          "response_token_limit": 440,
+          "context_window": 4096,
+          "citation_summary": {
+            "verified": 50,
+            "unique_evidence": 25,
+            "rejected_by_reason": {}
+          }
+        }
+      }
+    },
+    "qwen3:14b": {
+      "model_digest": "bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+      "quantization": "Q4_K_M",
+      "probes": {
+        "numerical_reasoning": {
+          "valid": true,
+          "correct": true,
+          "response": {
+            "reference": "frozen_recent",
+            "misses": 5
+          },
+          "expected": {
+            "reference": "frozen_recent",
+            "misses": 5
+          },
+          "metrics": {
+            "model": "qwen3:14b",
+            "model_digest": "bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+            "elapsed_seconds": 6.0390741671435535,
+            "done_reason": "stop",
+            "total_duration": 6038571792,
+            "load_duration": 5023747459,
+            "prompt_eval_count": 88,
+            "prompt_eval_duration": 416322000,
+            "eval_count": 16,
+            "eval_duration": 593882000
+          }
+        },
+        "tool_selection": {
+          "valid": true,
+          "correct": true,
+          "response": {
+            "tool": "projected_minutes",
+            "candidate": "current_player"
+          },
+          "expected": {
+            "tool": "projected_minutes",
+            "candidate": "current_player"
+          },
+          "metrics": {
+            "model": "qwen3:14b",
+            "model_digest": "bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+            "elapsed_seconds": 1.2071037502028048,
+            "done_reason": "stop",
+            "total_duration": 1206258459,
+            "load_duration": 987959,
+            "prompt_eval_count": 132,
+            "prompt_eval_duration": 544641000,
+            "eval_count": 16,
+            "eval_duration": 656672000
+          }
+        },
+        "contradiction_selection": {
+          "valid": true,
+          "correct": true,
+          "response": {
+            "counterpoint": "a",
+            "overturns_probability": false
+          },
+          "expected": {
+            "counterpoint": "a",
+            "overturns_probability": false
+          },
+          "metrics": {
+            "model": "qwen3:14b",
+            "model_digest": "bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+            "elapsed_seconds": 1.510463333223015,
+            "done_reason": "stop",
+            "total_duration": 1509487083,
+            "load_duration": 862208,
+            "prompt_eval_count": 161,
+            "prompt_eval_duration": 678160000,
+            "eval_count": 20,
+            "eval_duration": 824335000
+          }
+        },
+        "memory_retrieval": {
+          "valid": true,
+          "correct": true,
+          "response": {
+            "reference": "archive",
+            "establishes_causation": false
+          },
+          "expected": {
+            "reference": "archive",
+            "establishes_causation": false
+          },
+          "metrics": {
+            "model": "qwen3:14b",
+            "model_digest": "bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+            "elapsed_seconds": 1.5040740417316556,
+            "done_reason": "stop",
+            "total_duration": 1503090750,
+            "load_duration": 915917,
+            "prompt_eval_count": 123,
+            "prompt_eval_duration": 542555000,
+            "eval_count": 23,
+            "eval_duration": 952788000
+          }
+        },
+        "final_rule": {
+          "valid": true,
+          "correct": true,
+          "response": {
+            "candidate": "j_saved",
+            "status": "abstain"
+          },
+          "expected": {
+            "candidate": "j_saved",
+            "status": "abstain"
+          },
+          "metrics": {
+            "model": "qwen3:14b",
+            "model_digest": "bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+            "elapsed_seconds": 1.0592631660401821,
+            "done_reason": "stop",
+            "total_duration": 1058428792,
+            "load_duration": 1694792,
+            "prompt_eval_count": 94,
+            "prompt_eval_duration": 414411000,
+            "eval_count": 16,
+            "eval_duration": 635595000
+          }
+        }
+      },
+      "probe_schema_calls": 5,
+      "collaborative": {
+        "status": "completed",
+        "instruction_version": "basketball-analysts-5.2",
+        "roles": {
+          "statistical": "completed",
+          "skeptic": "completed",
+          "head": "completed"
+        },
+        "memory_records_available": 0,
+        "memory_citations": 0,
+        "matched_numerical_receipts": 42,
+        "submitted_verified_claims": 42,
+        "candidates_with_verified_evidence": 4,
+        "scoped_tools_covered": [
+          "joint_simulation",
+          "matchup_history",
+          "model_forecasts",
+          "opportunities",
+          "player_statistics",
+          "recent_hit_rates"
+        ],
+        "unique_contradicting_evidence": 11,
+        "tool_request_statuses": {
+          "completed": 2
+        },
+        "discussion_messages": 14,
+        "role_grounded_discussion": {
+          "challenge": {
+            "id": "message-9",
+            "round": 3,
+            "kind": "challenge",
+            "agent_id": "skeptic",
+            "role": "Skeptic Analyst",
+            "candidate_id": "659fb7e76400488fa0e7b926",
+            "finding": "experimental team probability · joint probability lacks production validation",
+            "evidence_ids": [
+              "19693e07a6aa423eaa5fd3f6",
+              "c7649f6728a8953f30304db8"
+            ],
+            "verified": true,
+            "status": "raised",
+            "challenge_id": null,
+            "assessment": "mixed",
+            "basis": "selected_reference"
+          },
+          "response": {
+            "id": "message-10",
+            "round": 3,
+            "kind": "response",
+            "agent_id": "statistical",
+            "role": "Statistical Analyst",
+            "candidate_id": "659fb7e76400488fa0e7b926",
+            "finding": "Expected margin is -1.19. The saved interval spans -20.00 to 18.00.",
+            "evidence_ids": [
+              "d186fc752768b9df4c2b249d",
+              "887207272c00a9dd7ac379c8",
+              "228ce929353cb190e44dd6aa",
+              "c68c66c6765128784371f74a"
+            ],
+            "verified": true,
+            "status": "addressed",
+            "challenge_id": "message-9",
+            "assessment": "insufficient",
+            "basis": "selected_reference"
+          },
+          "decision": {
+            "id": "message-14",
+            "round": 4,
+            "kind": "decision",
+            "agent_id": "head",
+            "role": "Head Analyst",
+            "candidate_id": "64beb1010b4e133882b6e8e6",
+            "finding": "team model experimental",
+            "evidence_ids": [
+              "92a51d4e61de2196cbb8526b",
+              "f053f294d970146370ba78a5",
+              "0aec248c75a7b7118342922d",
+              "1fb3d83f128482290941f9b7"
+            ],
+            "verified": true,
+            "status": "insufficient",
+            "challenge_id": null,
+            "assessment": "insufficient",
+            "basis": "selected_reference"
+          }
+        },
+        "disagreements": {
+          "unresolved": 1
+        },
+        "head_decision": {
+          "status": "reviewed",
+          "candidate_ids": [
+            "659fb7e76400488fa0e7b926"
+          ]
+        },
+        "final_assessment": {
+          "status": "abstained",
+          "summary": "The available joint probability estimates have experimental validation status. experimental team probability · joint probability lacks production validation",
+          "candidate_id": "659fb7e76400488fa0e7b926",
+          "probability": 0.3528,
+          "validation": "shadow",
+          "matches_frozen_forecast": true
+        },
+        "model_runtime": {
+          "size": 9635868179,
+          "size_vram": 9635868179,
+          "context_length": 4096
+        },
+        "external_basketball_requests": 0,
+        "metrics": {
+          "calls": 7,
+          "elapsed_seconds": 76.66449287487194,
+          "tool_requests": 2,
+          "tool_executions": 2,
+          "statuses": {
+            "completed": 7
+          },
+          "prompt_eval_count": 7217,
+          "eval_count": 1062,
+          "load_duration": 4378642583,
+          "total_duration": 76648347668,
+          "response_token_limit": 440,
+          "context_window": 4096,
+          "citation_summary": {
+            "verified": 42,
+            "unique_evidence": 20,
+            "rejected_by_reason": {}
+          }
+        }
+      }
+    }
+  },
+  "selected_model": "qwen3:14b",
+  "production_writes": 0,
+  "external_basketball_requests": 0,
+  "memory_records_available": 20
+}

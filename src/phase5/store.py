@@ -41,13 +41,13 @@ def _stamp(value):
     return timestamp(value).isoformat(timespec="microseconds")
 
 
-def _record_memory(db, write, *args):
+def _record_memory(db, write, *args, label="Analyst memory"):
     db.execute("SAVEPOINT analyst_memory_write")
     try:
         write(db, *args)
     except (sqlite3.Error, ValueError, TypeError, KeyError, OverflowError):
         db.execute("ROLLBACK TO analyst_memory_write")
-        LOG.exception("Analyst memory could not be recorded")
+        LOG.exception("%s could not be recorded", label)
     finally:
         db.execute("RELEASE analyst_memory_write")
 
@@ -240,11 +240,17 @@ class AnalysisStore:
                 from src.phase5.settlement import publication_at
 
                 publication = publication_at(games, forecasts, expectations, at)
+                if report and any(item.get("consolidated_prediction") for item in forecasts) and json.loads(row["request"]).get("register", True):
+                    from src.phase5.report import reconcile_publication
+
+                    report = reconcile_publication(report, publication, json.loads(row["request"]))
             self._terminal(db, row, max(at, row["updated_at"]), status, report, publication)
             if report:
+                from src.phase5.accountability import record_report
                 from src.phase5.memory import archive_memory
 
                 _record_memory(db, archive_memory, run_id, max(at, row["updated_at"]), report, publication)
+                _record_memory(db, record_report, run_id, report, publication, label="Analyst accountability")
         return self.get(run_id)
 
     def history(self, *, limit=50):
@@ -335,7 +341,10 @@ class AnalysisStore:
                 "INSERT OR IGNORE INTO research_grades(run_id,revision,evaluated_at,payload) VALUES (?,?,?,?)",
                 (run_id, revision, grade["evaluated_at"], _json(grade, canonical=True)))
             if recorded.rowcount:
+                from src.phase5.accountability import record_grade
                 from src.phase5.memory import review_memory
 
-                _record_memory(db, review_memory, run_id, grade)
+                derived_grade = grade | {"version": revision}
+                _record_memory(db, review_memory, run_id, derived_grade)
+                _record_memory(db, record_grade, run_id, derived_grade, label="Analyst accountability")
             return bool(recorded.rowcount)

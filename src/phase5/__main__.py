@@ -29,6 +29,7 @@ def main(argv=None):
     begin.add_argument("--exclude-stat", action="append", default=[])
     begin.add_argument("--probability", nargs=2, type=float, metavar=("MIN", "MAX"), default=(0.0, 1.0))
     begin.add_argument("--validated-only", action="store_true")
+    begin.add_argument("--compare", action="store_true", help="Run the optional five-method prospective comparison")
     begin.add_argument("--no-refresh", action="store_true")
     worker = commands.add_parser("worker", help="Execute a previously requested analysis")
     worker.add_argument("--run-id", required=True)
@@ -37,6 +38,14 @@ def main(argv=None):
     details.add_argument("--format", choices=("json", "markdown", "text"), default="markdown")
     history = commands.add_parser("history")
     history.add_argument("--limit", type=int, default=15)
+    review = commands.add_parser("postgame", help="Read a saved verified postgame review")
+    review.add_argument("run_id")
+    review.add_argument("--explain", action="store_true", help="Request an optional on-device explanation")
+    review.add_argument("--model")
+    commands.add_parser("analyst-profiles", help="Read the archived analyst performance records")
+    commands.add_parser("collective-learning", help="Read the current individual and shared memory summary")
+    commands.add_parser("compare-history", help="Summarize matched, pre-registered research methods")
+    commands.add_parser("audit-predictions", help="Audit exact publication and settlement of paper combinations")
     stop = commands.add_parser("cancel")
     stop.add_argument("run_id")
     args = parser.parse_args(argv)
@@ -60,6 +69,24 @@ def main(argv=None):
     if args.command == "cancel":
         print(json.dumps(store.cancel(args.run_id), ensure_ascii=False))
         return 0
+    if args.command in {"postgame", "analyst-profiles", "collective-learning", "compare-history", "audit-predictions"}:
+        from src.phase5.accountability import analyst_profiles, postgame_review
+        from src.phase5.comparison import audit_predictions, comparison_summary
+        from src.phase5.memory import collective_learning
+
+        readers = {"analyst-profiles": analyst_profiles, "collective-learning": collective_learning,
+                   "compare-history": comparison_summary, "audit-predictions": audit_predictions}
+        if args.command == "postgame":
+            result = postgame_review(store, args.run_id)
+            if args.explain:
+                from src.phase5.explanation import explain_postgame
+
+                result = explain_postgame(result, model=args.model or research.preferred_model,
+                                          endpoint=research.endpoint, timeout=research.inference_timeout_seconds)
+        else:
+            result = readers[args.command](store)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
     try:
         if args.command == "run":
             store.recover()
@@ -67,7 +94,7 @@ def main(argv=None):
                                        leg_count=args.legs, research_scope=args.scope, categories=args.stat,
                                        excluded_categories=args.exclude_stat, probability_range=args.probability,
                                        include_experimental=not args.validated_only,
-                                       refresh=not args.no_refresh, register=args.archive_root is None)
+                                       refresh=not args.no_refresh, register=args.archive_root is None, compare=args.compare)
             run_id = store.start(request)["id"]
         else:
             run_id = args.run_id
