@@ -42,6 +42,8 @@ Phase 5.1 adds **AI's Final Prediction**, evidence-backed analyst discussion, in
 
 Phase 5.2 adds postgame research reviews, individual analyst performance, collective learning, and an optional pregame comparison of five selection methods. In **AI Research Center**, turn on **Compare five research methods** before running analysis to archive a matched study. Evaluations use verified final box scores in the background. [Phase 5.2 implementation report](PHASE_5_2_IMPLEMENTATION_REPORT.md)
 
+Phase 5.3 adds **Bet Tracker** for previously placed wagers, bankroll accounting, Quick Add confirmation, local screenshot OCR, and a P&L calendar. Personal records stay in a separate SQLite database. The existing worker checks verified basketball outcomes, while financial returns use confirmed ticket terms or the actual return you record. [Phase 5.3 implementation report](PHASE_5_3_IMPLEMENTATION_REPORT.md)
+
 CourtPredict forecasts games between NBA franchises in the preseason, regular season, NBA Cup championship, Play-In and playoffs. Matchup pages identify forecasts that apply regular-season-validated models to other phases.
 
 Economy is the default. The worker refreshes availability near 180 and 15 minutes before tipoff, saves its final forecast locally around five minutes before tipoff, and starts shared result checks around three hours after tipoff. Optional advanced polling and market odds are disabled by default. Advanced history can be imported explicitly. All Phase 4.2 joint and team probabilities currently have research status. [Scheduler and provider limits](phase1.toml) · [Slate settings](phase42.toml) · [Phase 4.2 implementation and verification](docs/phase42-report.md)

@@ -14,3 +14,9 @@ data/phase1/
 
 # Local backups
 backups/
+
+# Private personal tracker exports and databases
+tracker.sqlite3*
+courtpredict-tracker.json
+courtpredict-tracker.sqlite3*
+courtpredict-wagers.csv

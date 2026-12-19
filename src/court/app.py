@@ -10,7 +10,8 @@ PAGES = {
     "ai-research": "AI Research Center",
     "predictions": "Player Predictions", "combinations": "Full-Slate Parlay Research",
     "players": "Player Explorer", "teams": "Team Analysis", "injuries": "Injury Report",
-    "history": "Prediction History", "performance": "Model Performance", "learning": "Learning Activity", "settings": "Settings",
+    "bet-tracker": "Bet Tracker", "history": "Prediction History", "performance": "Model Performance",
+    "learning": "Learning Activity", "settings": "Settings",
 }
 
 
@@ -60,6 +61,10 @@ def render_app(service=None, *, now=None):
         from src.court.ai_research import render_ai_research
 
         render_ai_research(data)
+    elif route == "bet-tracker":
+        from src.court.bet_tracker import render_bet_tracker
+
+        render_bet_tracker(data)
     elif route == "daily-research":
         from src.court.research import render_research
 

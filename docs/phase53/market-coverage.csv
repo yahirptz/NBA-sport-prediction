@@ -1,0 +1,33 @@
+market,recordable,automatic_NBA_full_game,automatic_NBA_period,statistical_prediction_coverage,exact_prospective_validation
+Points,Yes,Verified full box,Complete reconciled play-by-play,Existing model family,Requires an exact independently validated model and market
+Rebounds,Yes,Verified full box,Complete reconciled play-by-play,Existing model family,Requires an exact independently validated model and market
+Assists,Yes,Verified full box,Complete reconciled play-by-play,Existing model family,Requires an exact independently validated model and market
+Made threes,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Three-point attempts,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Field goals made,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Field-goal attempts,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Free throws made,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Free-throw attempts,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Steals,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Blocks,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Turnovers,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Offensive rebounds,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Defensive rebounds,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Personal fouls,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Minutes played,Yes,Verified full box,Manual or unavailable,Requires separate forecast evidence,Requires an exact independently validated model and market
+Fantasy score,Yes,"Full box, confirmed scoring weights",Manual or unavailable,Requires separate forecast evidence,Requires an exact independently validated model and market
+Points + rebounds + assists,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Points + rebounds,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Points + assists,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Rebounds + assists,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Steals + blocks,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Double-double,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Triple-double,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Moneyline,Yes,Verified full box,Complete reconciled play-by-play,Existing model family,Requires an exact independently validated model and market
+Point spread,Yes,Verified full box,Complete reconciled play-by-play,Existing model family,Requires an exact independently validated model and market
+Game total,Yes,Verified full box,Complete reconciled play-by-play,Existing model family,Requires an exact independently validated model and market
+Team total,Yes,Verified full box,Complete reconciled play-by-play,Existing model family,Requires an exact independently validated model and market
+Winning margin,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Both teams to reach a scoring threshold,Yes,Verified full box,Complete reconciled play-by-play,Requires separate forecast evidence,Requires an exact independently validated model and market
+Overtime periods,Yes,Verified full box,Manual or unavailable,Requires separate forecast evidence,Requires an exact independently validated model and market
+Custom selection,Yes,Manual only,Manual or unavailable,Requires separate forecast evidence,Requires an exact independently validated model and market

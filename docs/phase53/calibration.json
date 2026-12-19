@@ -1,0 +1,150 @@
+{
+  "schema": "phase53-paper-calibration-v1",
+  "as_of": "2026-12-19T14:23:01.431158+00:00",
+  "archive": {
+    "n": 18,
+    "brier": 0.20274804799652102,
+    "log_loss": 0.5934893959324979,
+    "mean_probability": 0.3492944911111111,
+    "success_rate": 0.2777777777777778
+  },
+  "archive_overlap_groups": 5,
+  "bands": {
+    "20–40%": {
+      "n": 11,
+      "brier": 0.1892976610406425,
+      "log_loss": 0.5635481250953057,
+      "mean_probability": 0.29582497090909093,
+      "success_rate": 0.2727272727272727
+    },
+    "40–60%": {
+      "n": 7,
+      "brier": 0.22388437035575864,
+      "log_loss": 0.6405399643909427,
+      "mean_probability": 0.4333180228571428,
+      "success_rate": 0.2857142857142857
+    }
+  },
+  "matched_shadow": {
+    "original": {
+      "n": 12,
+      "brier": 0.14555411545002828,
+      "log_loss": 0.47237258310603053,
+      "mean_probability": 0.3363100333333333,
+      "success_rate": 0.08333333333333333
+    },
+    "intercept": {
+      "n": 12,
+      "brier": 0.15458603249069106,
+      "log_loss": 0.490545694108075,
+      "mean_probability": 0.34223460778692516,
+      "success_rate": 0.08333333333333333
+    },
+    "game_day_groups": 3,
+    "brier_improvement_interval": {
+      "lower": -0.028931535299049366,
+      "upper": 0.00020919518710124999,
+      "win_fraction": 0.3333333333333333
+    },
+    "evaluations": [
+      {
+        "id": "52f63176ccffc2c21727892c",
+        "day_group": "2026-12-15",
+        "fit_rows": 6,
+        "original": 0.4268,
+        "calibration_shadow": 0.45898297195050486,
+        "actual": 0
+      },
+      {
+        "id": "652e2c4843989fc002b90fc9",
+        "day_group": "2026-12-15",
+        "fit_rows": 6,
+        "original": 0.4456,
+        "calibration_shadow": 0.47801837199051167,
+        "actual": 0
+      },
+      {
+        "id": "8d06a936752ef85778aec223",
+        "day_group": "2026-12-15",
+        "fit_rows": 6,
+        "original": 0.42473415999999997,
+        "calibration_shadow": 0.4568855218400738,
+        "actual": 0
+      },
+      {
+        "id": "71e5d9ff7729d16ef593e48a",
+        "day_group": "2026-12-17",
+        "fit_rows": 9,
+        "original": 0.282,
+        "calibration_shadow": 0.2885149631049898,
+        "actual": 0
+      },
+      {
+        "id": "773372e63121655e249d8aa2",
+        "day_group": "2026-12-17",
+        "fit_rows": 9,
+        "original": 0.4158,
+        "calibration_shadow": 0.4235824928295773,
+        "actual": 0
+      },
+      {
+        "id": "934fdf373f6bb2b143f5907a",
+        "day_group": "2026-12-17",
+        "fit_rows": 9,
+        "original": 0.311472,
+        "calibration_shadow": 0.31836593806327235,
+        "actual": 0
+      },
+      {
+        "id": "c54eb580c1d6f6160195b303",
+        "day_group": "2026-12-17",
+        "fit_rows": 9,
+        "original": 0.33759936,
+        "calibration_shadow": 0.3447820068046913,
+        "actual": 0
+      },
+      {
+        "id": "f80612d7f8cfc59f42ad25ab",
+        "day_group": "2026-12-17",
+        "fit_rows": 9,
+        "original": 0.24385536,
+        "calibration_shadow": 0.24979566788473223,
+        "actual": 0
+      },
+      {
+        "id": "294e4d67b31ddb9f150f4a50",
+        "day_group": "2026-12-18",
+        "fit_rows": 14,
+        "original": 0.3256,
+        "calibration_shadow": 0.3093086371329355,
+        "actual": 0
+      },
+      {
+        "id": "548af551385e1442538e6381",
+        "day_group": "2026-12-18",
+        "fit_rows": 14,
+        "original": 0.24821640000000003,
+        "calibration_shadow": 0.2344508829660932,
+        "actual": 0
+      },
+      {
+        "id": "9b6ab1d9608e8fbcda1b0052",
+        "day_group": "2026-12-18",
+        "fit_rows": 14,
+        "original": 0.23664312,
+        "calibration_shadow": 0.22332876603640378,
+        "actual": 0
+      },
+      {
+        "id": "b2fcd50f2f79221a153290f1",
+        "day_group": "2026-12-18",
+        "fit_rows": 14,
+        "original": 0.3374,
+        "calibration_shadow": 0.3207990728393165,
+        "actual": 1
+      }
+    ]
+  },
+  "status": "diagnostic_only",
+  "published_probability_changes": 0
+}
