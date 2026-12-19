@@ -120,9 +120,10 @@ def _runtime(client, name):
         return {}
 
 
-def _research(client, name, snapshot, mode, *, collaborate, budget):
+def _research(client, name, snapshot, mode, *, collaborate, budget, instruction_profile="phase51"):
     result = run_analysts(client, name, snapshot, analysis_id="isolated-benchmark", mode=mode,
-                          tools=ResearchTools(snapshot), collaborate=collaborate, response_tokens=budget)
+                          tools=ResearchTools(snapshot), collaborate=collaborate, response_tokens=budget,
+                          instruction_profile=instruction_profile)
     forecast = final_prediction(snapshot, result, {"include_experimental": True},
                                 completed=result["status"] == "completed")
     evidence = snapshot["evidence"]
@@ -178,6 +179,8 @@ def main(argv=None):
     parser.add_argument("--baseline", help="Local model used for both independent and memory controls")
     parser.add_argument("--mode", default="quick", choices=["quick", "deep", "maximum"])
     parser.add_argument("--config", default="phase5.toml")
+    parser.add_argument("--instruction-profile", choices=("phase51", "phase52"), default="phase51")
+    parser.add_argument("--compare-instructions", action="store_true", help="Repeat the baseline model with the other instruction version")
     parser.add_argument("--resume", action="store_true", help="Keep matching finished runs and run only missing treatments")
     options = parser.parse_args(argv)
     if options.baseline and options.baseline not in options.models:
@@ -195,13 +198,15 @@ def main(argv=None):
     hashed = json.dumps({key: baseline.get(key) for key in ("id", "cutoff_at", "games", "candidates", "evidence")},
                         sort_keys=True, ensure_ascii=False).encode()
     output = {"schema": "courtpredict-phase51-benchmarks-1", "mode": options.mode,
+              "instruction_profile": options.instruction_profile,
               "snapshot_id": baseline["id"], "cutoff_at": baseline["cutoff_at"], "control_sha256": sha256(hashed).hexdigest(),
               "games": [row["game_id"] for row in baseline["games"]],
               "candidate_count": len(baseline["candidates"]), "models": {}, "selected_model": None,
               "production_writes": 0, "external_basketball_requests": 0}
     if options.resume:
         previous = json.loads(options.output.read_text())
-        if any(previous[key] != output[key] for key in ("schema", "mode", "snapshot_id", "control_sha256")):
+        if (any(previous[key] != output[key] for key in ("schema", "mode", "snapshot_id", "control_sha256"))
+                or previous.get("instruction_profile", "phase51") != options.instruction_profile):
             parser.error("Resume requires matching benchmark schema, research mode and frozen control")
         output = previous | output
         output["models"] = {name: row for name, row in previous["models"].items() if name in options.models}
@@ -222,12 +227,19 @@ def main(argv=None):
                 run["probes"] = _run_probes(client, name, baseline)
                 run["probe_schema_calls"] = len(run["probes"])
             if use_control and "independent" not in run:
-                run["independent"] = _research(client, name, baseline, options.mode, collaborate=False, budget=budget)
+                run["independent"] = _research(client, name, baseline, options.mode, collaborate=False, budget=budget,
+                                               instruction_profile=options.instruction_profile)
             if "collaborative" not in run:
-                run["collaborative"] = _research(client, name, baseline, options.mode, collaborate=True, budget=budget)
+                run["collaborative"] = _research(client, name, baseline, options.mode, collaborate=True, budget=budget,
+                                                 instruction_profile=options.instruction_profile)
+            if use_control and options.compare_instructions and "previous_instruction_control" not in run:
+                other_profile = "phase51" if options.instruction_profile == "phase52" else "phase52"
+                run["previous_instruction_control"] = _research(client, name, baseline, options.mode, collaborate=True,
+                                                                 budget=budget, instruction_profile=other_profile)
             if available_memory and use_control and "collaborative_with_memory" not in run:
                 print(f"Benchmarking the frozen memory treatment with {name}", flush=True)
-                run["collaborative_with_memory"] = _research(client, name, enriched, options.mode, collaborate=True, budget=budget)
+                run["collaborative_with_memory"] = _research(client, name, enriched, options.mode, collaborate=True, budget=budget,
+                                                             instruction_profile=options.instruction_profile)
             _write(options.output, output)
         output["selected_model"] = max(output["models"], key=lambda name: model_rank(output["models"][name]))
     _write(options.output, output)

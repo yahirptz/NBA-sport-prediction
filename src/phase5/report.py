@@ -152,7 +152,42 @@ def _final_lines(final, zone):
         lines += ["### Important contradictory evidence", ""]
         lines += [f'- {_inline(item)}' for item in final["contradictions"]]
         lines.append("")
+    featured = primary or next(iter(alternatives), {})
+    if featured.get("leg_research"):
+        lines += ["### Basketball evidence by condition", ""]
+        for leg in featured["leg_research"]:
+            lines += [f'**{_inline(leg.get("condition") or "Condition")}**', ""]
+            for group in ("supporting", "context", "contradicting"):
+                lines.extend(_evidence_line(row) for row in leg[group])
+            lines.append("")
     return lines
+
+
+def reconcile_publication(report, publication, request):
+    """Keep the archived headline aligned with the forecasts that passed the commit-time gates."""
+    final = report.get("final_prediction")
+    if not final:
+        return report
+    ids = {row["id"] for row in publication["forecasts"] if row.get("consolidated_prediction")}
+    primary = final.get("primary")
+    alternatives = final.get("alternatives") or []
+    retained = [card for card in alternatives if card["id"] in ids]
+    lost_headline = primary is not None and primary["id"] not in ids
+    if not lost_headline and len(alternatives) == len(retained):
+        return report
+    reason = "One or more draft combinations could not be registered at the pregame publication cutoff."
+    corrected = final | {"alternatives": retained}
+    if lost_headline or (not primary and alternatives and alternatives[0]["id"] not in ids):
+        featured = retained[0] if retained else {}
+        corrected |= {"primary": None, "status": "abstained", "reasons": [reason],
+                      "summary": featured.get("summary") or reason,
+                      "agreement": featured.get("agreement", {}), "contradictions": featured.get("contradictions", [])}
+    analysis = (report.get("analysis") or {}) | {"final_prediction": corrected}
+    if report.get("snapshot") and report.get("markdown"):
+        generated = render_report(report["snapshot"], analysis, request, status=report.get("status", "completed"),
+                                  model_info=report.get("model"), refresh=report.get("refresh"))
+        return report | generated
+    return report | {"final_prediction": corrected, "analysis": analysis}
 
 
 def render_report(snapshot, results, request, *, status="completed", model_info=None, refresh=None):

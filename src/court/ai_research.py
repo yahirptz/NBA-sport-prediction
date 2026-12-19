@@ -5,6 +5,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from src.court.ai_learning import render_learning, render_postgame
 from src.court.ai_results import ROUNDS, render_details, render_final, render_history
 from src.court.components import label, section, time_label
 from src.court.data import STATS
@@ -159,9 +160,10 @@ def _settings(connection, config, games):
                                      format_func=categories.get, placeholder="No exclusions")
         low, high = st.slider("Research probability range", min_value=0, max_value=100, value=(0, 100), format="%d%%")
         experimental = st.checkbox("Show experimental research combinations separately", value=True)
+        compare = st.checkbox("Compare five research methods", help="Runs additional local analyses against the same frozen slate.")
     return mode, model, selected, {"leg_count": legs, "research_scope": scope, "categories": included,
                                    "excluded_categories": excluded, "probability_range": (low / 100, high / 100),
-                                   "include_experimental": experimental}, error
+                                   "include_experimental": experimental, "compare": compare}, error
 
 
 def render_ai_research(data):
@@ -228,7 +230,10 @@ def render_ai_research(data):
     best = render_final(saved, data)
     _receipt(saved)
     render_details(saved, best)
+    if saved:
+        render_postgame(store, saved["id"], data.zone, case_id=best["id"] if best else None)
     render_history(store, data)
+    render_learning(store, data)
     _archived_reports(store, data, records, latest)
     if selected_games:
         with st.expander("Upcoming slate and source freshness"):

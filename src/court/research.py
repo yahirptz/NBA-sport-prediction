@@ -1,5 +1,6 @@
 """Browse and export local research reports and their underlying observations."""
 import base64
+from html import escape
 import json
 
 import pandas as pd
@@ -69,10 +70,10 @@ def render_condition_evidence(research, *, key):
                 st.write(gap)
 
 
-def _copy(text, *, key="daily"):
+def _copy(text, *, key="daily", button_label="Copy Research Report"):
     encoded = base64.b64encode(text.encode()).decode()
     suffix = base64.urlsafe_b64encode(key.encode()).decode().rstrip("=")
-    st.html(f'''<button type="button" class="cp-action" id="cp-copy-report-{suffix}">Copy Research Report</button>
+    st.html(f'''<button type="button" class="cp-action" id="cp-copy-report-{suffix}">{escape(button_label)}</button>
 <span class="cp-note" id="cp-copy-status-{suffix}" role="status"></span>
 <script>
 (() => {{

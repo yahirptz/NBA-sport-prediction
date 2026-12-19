@@ -18,7 +18,7 @@ from src.phase5.report import STATUS_TEXT, export_json
 from src.phase5.settings import MODES
 
 SETTLEMENT_LABELS = {"pending": "Awaiting verified results", "partial": "Partially settled", "won": "Successful",
-                     "lost": "Unsuccessful", "push": "Pushed", "void": "Voided"}
+                     "lost": "Unsuccessful", "push": "Pushed", "void": "Voided", "unavailable": "Unavailable"}
 SETTLEMENT_TONES = {"won": "good", "lost": "warn", "push": "", "void": ""}
 ROUNDS = {1: "Independent findings", 2: "Shared findings", 3: "Challenges and responses", 4: "Head Analyst decision"}
 
@@ -112,7 +112,7 @@ def _leg_html(leg, grade, settings, zone):
 
 
 def combination_html(combination, settings, zone, *, grade=None, published_at=None, validated=False,
-                     registration_state=None, archived=False):
+                     registration_state=None, archived=False, mode=None):
     """Render original marginals and simulation values, with optional postgame receipts."""
     grade = grade or {}
     legs = combination.get("legs") or ()
@@ -140,7 +140,7 @@ def combination_html(combination, settings, zone, *, grade=None, published_at=No
     style = " cp-ai-validated" if validated else ""
     tag = chip(designation, "good" if validated else "experiment")
     when_text = f'{"Published" if published_at else "Reviewed" if reviewed_at else "Evidence cutoff"} {when}' if stamp else ""
-    summary = " · ".join(part for part in (result, when_text) if part)
+    summary = " · ".join(part for part in (result, when_text, MODES.get(mode)) if part)
     return (f'<article class="cp-ai-result{style}"><div class="cp-ai-result-header"><div>'
             f'<div class="cp-pair">{tag}{chip(f"{len(legs)} conditions")}</div><h3>{_safe(title)}</h3>'
             f'<p>{_safe(summary)}</p></div><div class="cp-ai-joint"><strong>{pct(combination.get("probability"))}</strong>'
@@ -166,7 +166,7 @@ def _forecast_parts(saved, case):
 
 
 def render_final(saved, data):
-    section("AI's Final Prediction")
+    section("AI's Best Research Prediction")
     if not saved:
         empty("Ready for your next analysis", "Run AI Analysis to review the upcoming slate.")
         return None
@@ -186,7 +186,17 @@ def render_final(saved, data):
         st.html('<article class="cp-ai-abstention"><h3>No Validated Combination Available</h3>'
                 f'{f"<p>{_safe(detail)}</p>" if detail else ""}</article>')
     if best:
-        st.html(combination_html(best, data.settings, data.zone, validated=bool(primary), **_forecast_parts(saved, best)))
+        mode = saved.get("request", {}).get("mode")
+        st.html(combination_html(best, data.settings, data.zone, validated=bool(primary), mode=mode, **_forecast_parts(saved, best)))
+        a, b, c = st.columns(3)
+        with a:
+            title = best.get("title") or "CourtPredict research combination"
+            text = "\n".join([title, *(f'{_condition(leg)} · {pct(leg.get("probability"))}' for leg in best["legs"]),
+                              f'Joint model estimate {pct(best.get("probability"))}',
+                              "Paper research" if not primary else "Validated research"])
+            _copy(text, key="ai-combination", button_label="Copy Combination")
+        b.button("View Full Research", on_click=lambda: st.session_state.update(cp_ai_open="report"))
+        c.button("View Analyst Discussion", on_click=lambda: st.session_state.update(cp_ai_open="discussion"))
     more = alternatives if primary else alternatives[1:]
     if more:
         with st.expander("Alternative research combinations"):
@@ -246,7 +256,8 @@ def _discussion(analysis, evidence, key):
         return
     disagreements = analysis.get("disagreements") or ()
     challenge_states = {item.get("challenge_id", item.get("id")): item.get("status") for item in disagreements}
-    with st.expander("Analyst discussion and disagreements"):
+    with st.expander("Analyst discussion and disagreements",
+                     expanded=key == "latest" and st.session_state.get("cp_ai_open") == "discussion"):
         available = tuple(stage for stage in ROUNDS if any(message.get("round") == stage for message in messages))
         chosen = st.selectbox("Discussion stage", available, format_func=ROUNDS.get,
                               index=available.index(3) if 3 in available else 0, key=f"cp-ai-round-{key}") if available else None
@@ -362,8 +373,17 @@ def render_details(saved, best, *, suffix="latest", archive=False):
     analysis = report.get("analysis") or {}
     if not archive:
         _supporting(report, best)
+    if best and best.get("leg_research"):
+        with st.expander("Basketball evidence by condition"):
+            for leg in best["leg_research"]:
+                st.markdown(f'**{_safe(leg.get("condition") or "Condition")}**')
+                for group in ("supporting", "context", "contradicting"):
+                    for row in leg[group]:
+                        st.write(row["text"])
+                        st.caption(f'{label(group)} · {row["id"]}')
     if report.get("markdown"):
-        with st.expander("Original research report" if archive else "Individual condition research"):
+        with st.expander("Original research report" if archive else "Individual condition research",
+                         expanded=not archive and st.session_state.get("cp_ai_open") == "report"):
             _downloads(saved, report, suffix)
             st.markdown(report["markdown"])
     _discussion(analysis, (report.get("snapshot") or {}).get("evidence") or {}, suffix)
@@ -470,12 +490,15 @@ def render_history(store, data):
     selected = visible[st.selectbox("Saved combination", range(len(visible)), format_func=describe)]
     case = selected["combination"]
     st.html(combination_html(case, data.settings, data.zone, grade=selected["grade"],
-                             published_at=selected["published_at"], validated=selected["kind"] == "primary", archived=True))
+                             published_at=selected["published_at"], validated=selected["kind"] == "primary", archived=True,
+                             mode=selected["request"].get("mode")))
     saved = store.get(selected["run_id"], events=False)
     if saved:
         render_details(saved, case, suffix="history", archive=True)
+        from src.court.ai_learning import render_postgame
         from src.phase5.memory import run_memory
 
+        render_postgame(store, selected["run_id"], data.zone, case_id=case["id"])
         lessons = [item for item in run_memory(store, selected["run_id"], at=data.now)
                    if item.get("candidate_id") == case["id"]]
         if lessons:

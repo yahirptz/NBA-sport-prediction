@@ -53,7 +53,7 @@ class ResearchSettings:
 
 def research_request(mode, model, game_id=None, *, game_ids=(), leg_count=None, research_scope="both",
                      categories=(), excluded_categories=(), probability_range=(0.0, 1.0),
-                     include_experimental=True, refresh=True, register=True):
+                     include_experimental=True, refresh=True, register=True, compare=False):
     from src.phase42.slate import MARKETS, PLAYER_STATS
 
     if mode not in MODES:
@@ -84,4 +84,5 @@ def research_request(mode, model, game_id=None, *, game_ids=(), leg_count=None, 
             "categories": tuple(dict.fromkeys(categories or ())),
             "excluded_categories": tuple(dict.fromkeys(excluded_categories or ())),
             "probability_range": tuple(probability_range),
-            "include_experimental": bool(include_experimental), "refresh": bool(refresh), "register": bool(register)}
+            "include_experimental": bool(include_experimental), "refresh": bool(refresh), "register": bool(register),
+            "compare": bool(compare)}
