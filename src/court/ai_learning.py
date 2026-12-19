@@ -133,6 +133,21 @@ def render_learning(store, data):
     _analyst_dashboard(store)
     _collective_dashboard(store, data.zone)
     _comparison_dashboard(store)
+    with st.expander("Paper forecast calibration"):
+        if st.button("Check archived calibration", key="paper-calibration-audit"):
+            from src.phase5.comparison import audit_predictions
+            from src.phase53.calibration import analyze_archive
+
+            st.session_state["paper-calibration-result"] = analyze_archive(audit_predictions(store))
+        if report := st.session_state.get("paper-calibration-result"):
+            archive, shadow = report["archive"], report["matched_shadow"]
+            st.write(f'{archive["n"]} exactly evaluated combinations across {report["archive_overlap_groups"]} date groups')
+            st.caption(f'Mean saved probability {pct(archive["mean_probability"])} · '
+                       f'Observed success {pct(archive["success_rate"])}')
+            st.write(f'{shadow["original"]["n"]} matched chronological scores · '
+                     f'Original Brier {number(shadow["original"]["brier"], decimals=4)} · '
+                     f'Calibration candidate Brier {number(shadow["intercept"]["brier"], decimals=4)}')
+            st.caption("Diagnostic only. Published forecasts keep their original probabilities.")
 
 
 def render_postgame(store, run_id, zone, *, case_id=None):
