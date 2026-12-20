@@ -1,6 +1,7 @@
 """Entry, correction, and bankroll actions for the personal tracker."""
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from hashlib import sha256
 from html import escape
 import json
 from pathlib import Path
@@ -8,11 +9,10 @@ from sqlite3 import Error as SQLiteError
 
 import streamlit as st
 
-from src.court.bet_tracker import cards, link, market_name, money, sport_name, units, wager_card
+from src.court.bet_tracker import cards, check_results, link, market_name, money, sport_name, units, wager_card
 from src.court.components import label, pct, time_label
 from src.phase1.storage import timestamp
 from src.phase53.analytics import calendar_day, event_day
-from src.phase53.imports import recognize
 from src.phase53.markets import DIRECTIONS, MARKET_DEFINITIONS, PERIODS, market_support
 from src.phase53.parser import Resolver, SPORTS, local_hint, parse_text
 from src.phase53.pricing import quote_potential, quote_stake
@@ -171,17 +171,91 @@ def _manual_selection(entry, token):
         return row, usable
 
 
-def _slip_import():
-    with st.popover("Import Bet Slip"):
-        upload = st.file_uploader("Screenshot", type=("png", "jpg", "jpeg", "webp"), key="bt-ocr-file")
-        if upload is not None and st.button("Read screenshot", key="bt-read-slip"):
+def _slip_source(data, store, zone, *, position=False):
+    modes = ("Type selections", "Upload screenshots", "Paste shared link")
+    key = "bt-position-source" if position else "bt-slip-source"
+    mode = st.radio("Quick Add method", modes[:2] if position else modes, horizontal=True,
+                    key=key, label_visibility="collapsed")
+    draft_key = key + "-draft"
+    signature = None
+    if mode == "Upload screenshots":
+        from src.phase53.screenshot_import import recognize_slip
+
+        uploads = st.file_uploader("Screenshots from one slip", type=("png", "jpg", "jpeg", "webp"),
+                                   accept_multiple_files=True, key=key + "-images")
+        signature = tuple(sorted(upload.file_id for upload in uploads))
+        if st.button("Read screenshots", key="bt-read-slip", disabled=not uploads):
+            st.session_state.pop(draft_key, None)
             try:
-                result = recognize(upload.getvalue())
+                content = [upload.getvalue() for upload in uploads]
+                if store.import_exists(*(sha256(payload).hexdigest() for payload in content)):
+                    raise ValueError("A screenshot in this upload is already attached to a saved slip.")
+                with st.spinner("Reading screenshots locally…"):
+                    imported = recognize_slip(content)
+                sources = [imported["fingerprint"], *imported["image_fingerprints"]]
+                if store.import_exists(*sources):
+                    raise ValueError("This screenshot slip is already recorded.")
+                st.session_state[draft_key] = imported | {"method": mode, "signature": signature}
             except ValueError as error:
-                st.error(str(error))
+                st.warning(str(error))
+    elif mode == "Paste shared link":
+        from src.phase53.shared_links import import_shared_link, shared_link_identity
+
+        url = st.text_input("Shared slip URL", placeholder="https://polymarket.us/combos/…", key=key + "-url")
+        requested = st.button("Import from Link", key="bt-read-link", disabled=not url.strip())
+        try:
+            signature = shared_link_identity(url)["source_key"] if url.strip() else None
+        except ValueError as error:
+            if requested:
+                st.warning(str(error))
+        if requested and signature:
+            st.session_state.pop(draft_key, None)
+            try:
+                fingerprint = sha256(signature.encode()).hexdigest()
+                if store.import_exists(fingerprint):
+                    raise ValueError("This shared slip is already recorded.")
+                with st.spinner("Reading the public slip…"):
+                    imported = import_shared_link(store.path.parent / "shared-links", url, now=data.now, zone=zone)
+                if imported.get("error"):
+                    raise ValueError(imported["error"])
+                st.session_state[draft_key] = imported | {"method": mode, "signature": signature, "fingerprint": fingerprint}
+            except ValueError as error:
+                st.warning(str(error))
+    draft = st.session_state.get(draft_key) or {}
+    if draft.get("method") == mode and draft.get("signature") == signature:
+        return draft
+    return None
+
+
+def _import_sources(draft):
+    return {"import_hash": draft["fingerprint"], "import_fingerprints": draft.get("image_fingerprints", ())} if draft else {}
+
+
+def _review_import(data, snapshot, parsed, draft, text, zone, sport, event):
+    if draft["method"] == "Upload screenshots":
+        from src.phase53.screenshot_import import review_screenshot
+
+        return review_screenshot(draft, parsed)
+    if text.strip() == draft["text"].strip():
+        entries = []
+        for selection in draft["selections"]:
+            selected = _parse(data, snapshot, selection["text"], zone, sport, selection.get("event_date") or event)["entries"]
+            if len(selected) == 1:
+                entry, = selected
             else:
-                st.session_state["bt-redesign-ocr"] = result
-        return st.session_state.get("bt-redesign-ocr")
+                entry = {"leg": {"sport": selection["sport"], "label": selection["title"], "market": "custom",
+                                 "operator": "=", "threshold": "0", "period": "full_game", "manual": True},
+                         "issues": ["Confirm this selection from the shared slip."]}
+            leg = entry["leg"]
+            if selection.get("event_date") and not leg.get("event_date"):
+                leg["event_date"] = selection["event_date"]
+            if selection.get("tipoff_at") and not leg.get("tipoff_at"):
+                leg["tipoff_at"] = selection["tipoff_at"]
+            entries.append(entry)
+        sports = list(dict.fromkeys(item["leg"]["sport"] for item in entries))
+        parsed |= {"entries": entries, "sports": sports, "sport": sports[0] if len(sports) == 1 else "MIXED"}
+    return parsed | {"platform": draft["platform"], "stake": None, "stake_units": None, "odds": None,
+                     "multiplier": None, "potential_total": None, "actual_return": None}
 
 
 def _quote_receipt(expression, stake, unit, price_input, potential_input):
@@ -227,21 +301,31 @@ def entry(data, store, snapshot, zone, *, wager=None):
         _position_entry(data, store, snapshot, zone, wager=wager)
         return
     st.subheader("Edit ticket" if wager else "Quick Add")
-    if not wager:
-        imported = _slip_import()
-    else:
-        imported = None
-    if imported and store.import_exists(imported["fingerprint"]):
-        st.warning("This screenshot already has a recorded ticket.")
-        imported = None
-    elif imported and imported.get("text"):
-        st.caption("Screenshot text is ready to review.")
-    elif imported:
-        st.caption(imported["warning"])
+    imported = _slip_source(data, store, zone) if not wager else None
+    shared = imported and imported["method"] == "Paste shared link"
+    if imported:
+        for warning in imported.get("warnings", ()):
+            st.caption(warning)
+        if shared:
+            displayed = imported.get("displayed_multiplier")
+            if displayed:
+                st.caption(f'Current shared multiplier {displayed}×. Enter the terms from your original ticket.')
+            elif imported.get("text"):
+                st.caption("Enter the terms from your original ticket.")
+        elif imported.get("text"):
+            st.caption("Screenshot text is ready to review.")
+            if shown := imported.get("displayed_odds"):
+                st.caption(f'Displayed price {", ".join(shown) if isinstance(shown, (list, tuple)) else shown}. Confirm your original odds.')
+        if imported.get("position_fields") and st.button("Review prediction-market position", key="bt-review-position-ocr"):
+            st.session_state["bt-position-source"] = "Upload screenshots"
+            st.session_state["bt-position-source-draft"] = imported | {"signature": ()}
+            st.session_state.pop("bt-slip-source-draft", None)
+            st.query_params.update({"view": "bet-tracker", "tab": "quick", "record": "market"})
+            st.rerun()
     token = f'bt-edit-{wager["id"]}' if wager else "bt-add"
     if imported:
         token += "-" + imported["fingerprint"][:12]
-    names = {row["id"]: row["name"] for row in snapshot["platforms"] if row["kind"] != "prediction_market"}
+    names = {row["id"]: row["name"] for row in snapshot["platforms"]}
     old_unit = dollars(wager["unit_cents"] if wager else snapshot["settings"]["unit_cents"])
     now = data.now.tz_convert(zone)
     placed = datetime.fromisoformat(wager["placed_at"]).astimezone(zone) if wager else now
@@ -252,15 +336,16 @@ def entry(data, store, snapshot, zone, *, wager=None):
                             placeholder="NBA: Wemby over 24.5 points\nNFL: Chiefs moneyline on 2026-12-20", height=112,
                             key=token + "-text")
         a, b, c = st.columns((1.2, 1, 1.30), vertical_alignment="top")
-        preference = wager.get("platform") if wager else None
+        preference = wager.get("platform") if wager else (imported or {}).get("platform")
         platform = _options(a, "Platform", [None, *names], preference, token + "-platform",
                             lambda item: names.get(item, "Choose platform"))
-        stake = b.text_input("Stake", str(dollars(wager["stake_cents"])) if wager else "",
+        stake = b.text_input("Original stake" if shared else "Stake", str(dollars(wager["stake_cents"])) if wager else "",
                              placeholder="25.00", key=token + "-stake")
         denom = b.radio("Stake in", ("dollars", "units"), horizontal=True, format_func=str.capitalize, key=token + "-denom")
-        price = c.text_input("Odds or multiplier", _price_text(wager), placeholder="+150, 2.50 or 2.5x", key=token + "-odds")
+        price = c.text_input("Original odds or multiplier" if shared else "Odds or multiplier", _price_text(wager),
+                             placeholder="+150, 2.50 or 2.5x", key=token + "-odds")
         initial_return = wager.get("potential_total_cents") if wager else None
-        override = c.text_input("Potential payout override",
+        override = c.text_input("Original potential payout" if shared else "Potential payout override",
                                 str(dollars(initial_return)) if initial_return is not None else "",
                                 placeholder="Optional total return", key=token + "-override")
         if stake.strip():
@@ -284,6 +369,8 @@ def entry(data, store, snapshot, zone, *, wager=None):
                 if not text.strip():
                     raise ValueError("Enter at least one selection.")
                 parsed = _resolved_review(data, snapshot, text, zone, sport, event, wager)
+                if imported:
+                    parsed = _review_import(data, snapshot, parsed, imported, text, zone, sport, event)
                 st.session_state[token + "-draft"] = {"parsed": parsed, "text": text, "sport": sport, "event": event,
                                                        "review_id": st.session_state.get(token + "-revision", 0) + 1}
                 st.session_state[token + "-revision"] = st.session_state[token + "-draft"]["review_id"]
@@ -308,6 +395,14 @@ def entry(data, store, snapshot, zone, *, wager=None):
         st.markdown("#### Review ticket")
         for warning in parsed.get("warnings", ()):
             st.caption(warning)
+        count = len(parsed["entries"])
+        expected = (imported or {}).get("expected_legs")
+        st.caption(f'{count} {"selection" if count == 1 else "selections"}' + (f' of {expected} shown on the slip' if expected else ""))
+        complete = True
+        if expected and expected != count:
+            st.warning("The selection count differs from the slip. Add missing selections or confirm the list after review.")
+        if (expected and expected != count) or parsed.get("requires_review"):
+            complete = st.checkbox("Confirm the selections shown", key=identifier + "-confirm-count")
         st.caption(f'{names[now_platform]} · {label(wager["kind"] if wager else default_kind)}'
                    if now_platform in names else "Choose a sportsbook or pick’em platform above.")
         try:
@@ -322,7 +417,7 @@ def entry(data, store, snapshot, zone, *, wager=None):
         if parsed.get("actual_return") is not None:
             st.caption(f'The slip states {parsed["actual_return"]} returned. Confirm this under the ticket after saving.')
         original_terms = (wager or {}).get("payout_terms") or {}
-        legs, ready = [], True
+        legs, ready = [], complete
         for i, item in enumerate(parsed["entries"]):
             leg, usable = _manual_selection(item, f"{identifier}-{i}")
             legs.append(leg)
@@ -330,8 +425,12 @@ def entry(data, store, snapshot, zone, *, wager=None):
         with st.expander("Recorded ticket terms"):
             kind = _options(st, "Ticket type", ["single", "parlay", "pickem"],
                             (wager or {}).get("kind", default_kind), identifier + "-kind", label)
-            confirmed = st.checkbox("I verified the platform payout terms", bool(original_terms.get("confirmed")),
-                                    key=identifier + "-verified-price")
+            confirmed = False
+            if profile.get("kind") == "prediction_market":
+                st.caption("Enter the actual platform payout with Settle Bet after settlement.")
+            else:
+                confirmed = st.checkbox("I verified the platform payout terms", bool(original_terms.get("confirmed")),
+                                        key=identifier + "-verified-price")
             terms = {"confirmed": True} if confirmed else None
             if confirmed and kind == "single":
                 terms["push_returns_stake"] = st.checkbox("A push returns the stake", bool(original_terms.get("push_returns_stake")),
@@ -365,13 +464,13 @@ def entry(data, store, snapshot, zone, *, wager=None):
                                          "wager_date": day,
                                          "event_date": parsed.get("event_date"), "odds": odds, "multiplier": multiplier,
                                          "payout_terms": terms, "potential_total": now_potential, "note": note,
-                                         "import_hash": (imported or {}).get("fingerprint")},
+                                         **_import_sources(imported)},
                                         wager_id=wager["id"] if wager else None)
             except (ValueError, KeyError, TypeError) as error:
                 st.error(str(error))
             else:
                 st.session_state.pop(token + "-draft", None)
-                st.session_state.pop("bt-redesign-ocr", None)
+                st.session_state.pop("bt-slip-source-draft", None)
                 st.session_state["bt-message"] = "Ticket saved."
                 st.query_params.from_dict({"view": "bet-tracker", "tab": "history", "ticket": saved["id"]})
                 st.rerun()
@@ -386,6 +485,8 @@ def ticket(data, store, snapshot, zone, wager):
     header = (link("‹ All bets", styling="bt-back", tab="history") + '<nav>' + link(
         "Edit ticket", styling="bt-secondary", tab="history", ticket=identity, action="edit") + '</nav>')
     st.html(f'<div class="bt-detail-actions">{header}</div>')
+    if wager["legs"] and st.button("Check Results", key=f"bt-{identity}-check"):
+        check_results(data, store, wager_ids=[identity])
     if action == "settle":
         _settlement_form(data, store, zone, wager)
     st.html(wager_card(data, wager, zone, ticket_link=False))
@@ -538,20 +639,34 @@ def _position_entry(data, store, snapshot, zone, *, wager=None):
     current = data.now.tz_convert(zone)
     placed = datetime.fromisoformat(wager["placed_at"]).astimezone(zone) if wager else current
     st.subheader("Edit position" if wager else "Record a prediction-market position")
+    imported = _slip_source(data, store, zone, position=True) if not wager else None
+    suggested = (imported or {}).get("position_fields") or {}
+    if imported:
+        key += "-" + imported["fingerprint"][:12]
+        for warning in imported.get("warnings", ()):
+            st.caption(warning)
+        if evidence := imported.get("evidence_text") or imported.get("text"):
+            with st.expander("Review screenshot text"):
+                st.text(evidence)
     with st.container(key="bt-entry-panel", border=True):
         a, b = st.columns((1, 2))
-        platform = _options(a, "Platform", [None, *platforms], (wager or {}).get("platform"), key + "-platform",
+        platform = _options(a, "Platform", [None, *platforms], (wager or {}).get("platform") or suggested.get("platform"), key + "-platform",
                             lambda item: platforms.get(item, "Choose platform"))
-        title = b.text_input("Market question", position.get("title", ""), placeholder="Enter the question as shown on the contract",
+        title = b.text_input("Market question", position.get("title") or suggested.get("title") or "",
+                             placeholder="Enter the question as shown on the contract",
                              key=key + "-title")
         x, y, z = st.columns(3)
-        side = x.radio("Position", ("yes", "no"), horizontal=True, index=int(position.get("side") == "no"),
+        initial_side = position.get("side") or suggested.get("side")
+        side = x.radio("Position", ("yes", "no"), horizontal=True,
+                       index=None if imported and not initial_side else int(initial_side == "no"),
                        format_func=str.capitalize, key=key + "-side")
-        price = y.text_input("Entry price per share", position.get("entry_price", ""), placeholder="0.64 or 64¢", key=key + "-price")
-        shares = z.text_input("Number of shares", position.get("quantity", ""), placeholder="25", key=key + "-shares")
+        price = y.text_input("Entry price per share", position.get("entry_price") or suggested.get("entry_price") or "",
+                             placeholder="0.64 or 64¢", key=key + "-price")
+        shares = z.text_input("Number of shares", position.get("quantity") or suggested.get("quantity") or "",
+                              placeholder="25", key=key + "-shares")
         all_in = position.get("total_cost_cents")
         inherited_cost = str(dollars(all_in)) if all_in is not None and all_in != cents(
-            Decimal(position["entry_price"]) * Decimal(position["quantity"])) else ""
+            Decimal(position["entry_price"]) * Decimal(position["quantity"])) else suggested.get("total_cost") or ""
         a, b = st.columns(2)
         costs = a.text_input("Actual total cost (optional)", inherited_cost, placeholder="Include any purchase fees", key=key + "-cost")
         reference = b.text_input("Market reference (optional)", position.get("market_reference") or "", key=key + "-ref")
@@ -569,19 +684,24 @@ def _position_entry(data, store, snapshot, zone, *, wager=None):
             event = b.date_input("Event date (optional)", value=date.fromisoformat(prior_event) if prior_event else None,
                                  key=key + "-event-date")
             note = st.text_input("Private note", (wager or {}).get("note", ""), key=key + "-note")
+        confirmed = (not (imported or {}).get("requires_review")
+                     or st.checkbox("Confirm the position details shown", key=key + "-confirm"))
         if st.button("Save position", type="primary", key=key + "-save"):
             try:
+                if not confirmed:
+                    raise ValueError("Review and confirm the details from the screenshots.")
                 effective = (wager["placed_at"] if wager and day == placed.date()
                              and clock == placed.time().replace(second=0, microsecond=0) else
                              datetime.combine(day, clock, tzinfo=zone))
                 saved = store.save_market_position({"platform": platform, "title": title, "side": side,
                                                    "entry_price": price, "quantity": shares, "total_cost": costs or None,
                                                    "market_reference": reference, "placed_at": effective, "wager_date": day,
-                                                   "event_date": event, "note": note},
+                                                   "event_date": event, "note": note, **_import_sources(imported)},
                                                   wager_id=wager["id"] if wager else None)
             except (ValueError, KeyError, TypeError) as error:
                 st.error(str(error))
             else:
+                st.session_state.pop("bt-position-source-draft", None)
                 st.session_state["bt-message"] = "Position saved."
                 st.query_params.from_dict({"view": "bet-tracker", "tab": "history", "ticket": saved["id"]})
                 st.rerun()
