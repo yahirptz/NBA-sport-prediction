@@ -23,12 +23,29 @@ def _day(at, zone):
     return timestamp(at).tz_convert(zone).date()
 
 
-def _event_day(wager, zone):
-    dates = [date.fromisoformat(str(leg["event_date"])) for leg in wager["legs"] if leg.get("event_date")]
-    dates += [_day(leg["tipoff_at"], zone) for leg in wager["legs"] if leg.get("tipoff_at")]
-    if wager.get("event_date"):
+def event_day(wager, zone):
+    """Use the last scheduled event in the slip, with the wager date as a fallback."""
+    dates = []
+    results = (wager.get("evaluation") or {}).get("legs", ())
+    for index, leg in enumerate(wager["legs"]):
+        result = results[index] if index < len(results) else {}
+        verified = result.get("verified_check") or result
+        tipoff = verified.get("event_tipoff_at") or leg.get("tipoff_at")
+        if tipoff:
+            dates.append(_day(tipoff, zone))
+        elif leg.get("event_date"):
+            dates.append(date.fromisoformat(leg["event_date"]))
+    if wager.get("event_date") and (not dates or len(dates) < len(wager["legs"])):
         dates.append(date.fromisoformat(wager["event_date"]))
-    return min(dates) if dates else _day(wager["placed_at"], zone)
+    if dates:
+        return max(dates)
+    return date.fromisoformat(wager["wager_date"]) if wager.get("wager_date") else _day(wager["placed_at"], zone)
+
+
+def calendar_day(wager, zone, *, date_basis="event"):
+    if date_basis == "settlement" and (payment := _paid(wager)):
+        return _day(payment["settled_at"], zone)
+    return date.fromisoformat(wager["calendar_date"]) if wager.get("calendar_date") else event_day(wager, zone)
 
 
 def _status(row):
@@ -101,16 +118,15 @@ def wager_matches(row, filters):
     return not filters.get("market") or any(leg["market"] in filters["market"] for leg in row["legs"])
 
 
-def calendar_summary(snapshot, year, month=None, *, filters=None, date_basis="settlement", zone="America/Chicago"):
-    """Aggregate cash exactly once per record using its settlement date by default."""
+def calendar_summary(snapshot, year, month=None, *, filters=None, date_basis="event", zone="America/Chicago"):
+    """Group each slip's latest financial result once on the selected date basis."""
     zone = ZoneInfo(str(zone))
     total = _empty()
     days = defaultdict(_empty)
     for wager in snapshot["wagers"]:
         if not wager_matches(wager, filters):
             continue
-        day = (_day(wager["payment"]["settled_at"], zone) if date_basis == "settlement" and _paid(wager)
-               else _event_day(wager, zone))
+        day = calendar_day(wager, zone, date_basis=date_basis)
         if day.year != year or month is not None and day.month != month:
             continue
         _accumulate(days[day.isoformat()], wager)
@@ -182,7 +198,7 @@ def performance(snapshot, *, filters=None, zone="America/Chicago", now=None):
             longest[mark] = max(longest[mark], run)
     for row in rows:
         _accumulate(lifetime, row)
-        row_day = _day(row["payment"]["settled_at"], zone) if _paid(row) else _event_day(row, zone)
+        row_day = calendar_day(row, zone, date_basis="settlement")
         if (row_day.year, row_day.month) == (day.year, day.month):
             _accumulate(monthly, row)
         if first <= row_day <= day:

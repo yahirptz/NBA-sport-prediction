@@ -1,5 +1,5 @@
 """Entry, correction, and bankroll actions for the personal tracker."""
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from html import escape
 import json
@@ -11,6 +11,7 @@ import streamlit as st
 from src.court.bet_tracker import cards, link, market_name, money, sport_name, units, wager_card
 from src.court.components import label, pct, time_label
 from src.phase1.storage import timestamp
+from src.phase53.analytics import calendar_day, event_day
 from src.phase53.imports import recognize
 from src.phase53.markets import DIRECTIONS, MARKET_DEFINITIONS, PERIODS, market_support
 from src.phase53.parser import Resolver, SPORTS, local_hint, parse_text
@@ -54,6 +55,26 @@ def _record_text(wager):
 
 def _price_text(wager):
     return (wager.get("odds") or (wager["multiplier"] + "x" if wager.get("multiplier") else "")) if wager else ""
+
+
+def _wager_date(today, wager, placed, key):
+    yesterday = today - timedelta(days=1)
+    original = (wager or {}).get("wager_date")
+    day = date.fromisoformat(original) if original else placed.date()
+    if not wager and (selected := st.query_params.get("day")):
+        try:
+            preferred = date.fromisoformat(selected)
+        except ValueError:
+            pass
+        else:
+            if preferred <= today:
+                day = preferred
+    choices = ("Today", "Yesterday", "Custom Date")
+    choice = st.radio("Wager date", choices, horizontal=True, index=0 if day == today else 1 if day == yesterday else 2,
+                      key=key + "-date-choice")
+    if choice == "Custom Date":
+        return st.date_input("Custom wager date", day, max_value=today, key=key + "-date") or day
+    return today if choice == "Today" else yesterday
 
 
 def _conditions_resolved(row):
@@ -188,7 +209,8 @@ def _quote_display(amount, quote):
 
 
 def _resolved_review(data, snapshot, text, zone, sport, event, wager):
-    if wager and text.strip() == _record_text(wager).strip() and not event:
+    if (wager and text.strip() == _record_text(wager).strip()
+            and (event.isoformat() if event else None) == wager.get("event_date")):
         return {"entries": [{"leg": leg} for leg in wager["legs"]], "kind": wager["kind"],
                 "sport": wager["sport"], "warnings": [], "event_date": wager.get("event_date")}
     return _parse(data, snapshot, text, zone, sport, event)
@@ -247,12 +269,15 @@ def entry(data, store, snapshot, zone, *, wager=None):
                 _quote_display(amount, quote)
             except ValueError as error:
                 st.caption(str(error))
+        day = _wager_date(now.date(), wager, placed, token)
         with st.expander("Date and sport"):
-            x, y, z = st.columns(3)
-            day = x.date_input("Placed on", placed.date(), key=token + "-date")
-            hour = y.time_input("Placement time", placed.time().replace(second=0, microsecond=0), key=token + "-time")
-            event = z.date_input("Event date", value=None, key=token + "-event-date")
+            x, y = st.columns(2)
+            hour = x.time_input("Placement time", placed.time().replace(second=0, microsecond=0), key=token + "-time")
+            previous_event = (wager or {}).get("event_date")
+            event = y.date_input("Default event date (optional)", value=date.fromisoformat(previous_event) if previous_event else None,
+                                 key=token + "-event-date")
             sport = _options(st, "Default sport for unlabeled selections", list(SPORTS), initial_sport, token + "-sport")
+        event = event or (day if not wager and day < now.date() else None)
         reviewed = st.button("Review bet", type="primary", key=token + "-review")
         if reviewed:
             try:
@@ -337,6 +362,7 @@ def entry(data, store, snapshot, zone, *, wager=None):
                 multiplier = str(quote["multiplier"]) if mode == "multiplier" else None
                 saved = store.save_wager({"platform": now_platform, "sport": parsed["sport"], "kind": kind,
                                          "stake": amount["dollars"], "legs": legs, "placed_at": placed_at,
+                                         "wager_date": day,
                                          "event_date": parsed.get("event_date"), "odds": odds, "multiplier": multiplier,
                                          "payout_terms": terms, "potential_total": now_potential, "note": note,
                                          "import_hash": (imported or {}).get("fingerprint")},
@@ -363,6 +389,7 @@ def ticket(data, store, snapshot, zone, wager):
     if action == "settle":
         _settlement_form(data, store, zone, wager)
     st.html(wager_card(data, wager, zone, ticket_link=False))
+    _calendar_date_form(store, wager, zone)
     if action != "settle":
         _settlement_form(data, store, zone, wager)
     with st.expander("AI research and record details"):
@@ -390,6 +417,35 @@ def ticket(data, store, snapshot, zone, wager):
             store.delete_wager(identity)
             st.query_params.from_dict({"view": "bet-tracker", "tab": "history"})
             st.rerun()
+
+
+def _calendar_date_form(store, wager, zone):
+    identity = wager["id"]
+    override = wager.get("calendar_date")
+    current = calendar_day(wager, zone)
+    scheduled = event_day(wager, zone)
+    with st.expander("Calendar date"):
+        st.caption(f'Calendar date {current:%b %d, %Y} · Event date or wager-date fallback {scheduled:%b %d, %Y}')
+        if wager.get("wager_date"):
+            st.caption(f'Wager date {date.fromisoformat(wager["wager_date"]):%b %d, %Y}')
+        if wager.get("entered_at"):
+            st.caption(f'Entered {time_label(wager["entered_at"], zone, full=True)}')
+        if (settlement := wager.get("payment") or wager.get("manual_settlement")):
+            st.caption(f'Settled {time_label(settlement["settled_at"], zone, full=True)}')
+        with st.form(f"bt-{identity}-calendar-date", border=False):
+            selected = st.date_input("Calendar date override", value=date.fromisoformat(override) if override else None,
+                                     key=f"bt-{identity}-calendar-{override}")
+            a, b = st.columns(2)
+            save = a.form_submit_button("Save calendar date")
+            reset = b.form_submit_button("Use event date", disabled=not override)
+        if save or reset:
+            try:
+                store.set_calendar_date(identity, None if reset else selected)
+            except ValueError as error:
+                st.error(str(error))
+            else:
+                st.session_state["bt-message"] = "Calendar date updated."
+                st.rerun()
 
 
 def bankroll(data, store, snapshot, zone):
@@ -505,10 +561,13 @@ def _position_entry(data, store, snapshot, zone, *, wager=None):
                 st.caption(f'Total cost {money(quote["total_cost"] * 100)}')
             except ValueError as error:
                 st.caption(str(error))
+        day = _wager_date(current.date(), wager, placed, key)
         with st.expander("Position details"):
             a, b = st.columns(2)
-            day = a.date_input("Purchased on", placed.date(), key=key + "-date")
-            clock = b.time_input("Purchase time", placed.time().replace(second=0, microsecond=0), key=key + "-time")
+            clock = a.time_input("Purchase time", placed.time().replace(second=0, microsecond=0), key=key + "-time")
+            prior_event = (wager or {}).get("event_date")
+            event = b.date_input("Event date (optional)", value=date.fromisoformat(prior_event) if prior_event else None,
+                                 key=key + "-event-date")
             note = st.text_input("Private note", (wager or {}).get("note", ""), key=key + "-note")
         if st.button("Save position", type="primary", key=key + "-save"):
             try:
@@ -517,7 +576,8 @@ def _position_entry(data, store, snapshot, zone, *, wager=None):
                              datetime.combine(day, clock, tzinfo=zone))
                 saved = store.save_market_position({"platform": platform, "title": title, "side": side,
                                                    "entry_price": price, "quantity": shares, "total_cost": costs or None,
-                                                   "market_reference": reference, "placed_at": effective, "note": note},
+                                                   "market_reference": reference, "placed_at": effective, "wager_date": day,
+                                                   "event_date": event, "note": note},
                                                   wager_id=wager["id"] if wager else None)
             except (ValueError, KeyError, TypeError) as error:
                 st.error(str(error))

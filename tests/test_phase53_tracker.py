@@ -219,8 +219,8 @@ def test_credits_transfers_history_cashout_and_boundary(tmp_path):
     assert b["net_profit_cents"] == -250 and b["profit_units"] == Decimal("-.5")
     assert b["recorded_cents"] == 10250 and b["promotion_cents"] == 800
     assert b["transfers_in_cents"] == b["transfers_out_cents"] == 2000
-    assert calendar_summary(data, 2026, 12)["days"]["2026-12-31"]["pnl_cents"] == -250
-    assert calendar_summary(data, 2027, 1)["total"]["settled"] == 0
+    assert calendar_summary(data, 2026, 12, date_basis="settlement")["days"]["2026-12-31"]["pnl_cents"] == -250
+    assert calendar_summary(data, 2027, 1, date_basis="settlement")["total"]["settled"] == 0
     performance_summary = performance(data, now=store.now())
     assert performance_summary["max_drawdown_cents"] == 250
     assert performance_summary["groups"]["research"]["Independent recorded wagers"]["settled"] == 1
