@@ -63,7 +63,7 @@ MARKET_DEFINITIONS = {key: Market(label, "player", (key,), tuple(aliases.split("
 MARKET_DEFINITIONS.update({key: Market(label, "player", fields, tuple(aliases.split("|")))
                            for key, (label, fields, aliases) in _COMBINATION.items()})
 MARKET_DEFINITIONS.update({
-    "moneyline": Market("Moneyline", "team", (), ("moneyline", "money line", "to win", "ml")),
+    "moneyline": Market("Moneyline", "team", (), ("moneyline", "money line", "match winner", "draw no bet", "to win", "ml")),
     "spread": Market("Point spread", "team", (), ("point spread", "spread", "to cover", "cover", "handicap")),
     "game_total": Market("Game total", "game", (), ("game total", "total points", "total")),
     "team_total": Market("Team total", "team", (), ("team total", "team points")),
@@ -74,20 +74,74 @@ MARKET_DEFINITIONS.update({
     "custom": Market("Custom selection", "manual", (), ()),
 })
 
+_EXTERNAL_PLAYER = {
+    "passing_yards": ("Passing yards", ("passing yards", "pass yards", "passing yds", "pass yds")),
+    "rushing_yards": ("Rushing yards", ("rushing yards", "rush yards", "rushing yds", "rush yds")),
+    "receiving_yards": ("Receiving yards", ("receiving yards", "receiving yds", "rec yards", "rec yds")),
+    "receptions": ("Receptions", ("receptions", "catches", "recs")),
+    "passing_touchdowns": ("Passing touchdowns", ("passing touchdowns", "passing touchdown", "passing tds", "pass tds", "pass td")),
+    "rushing_touchdowns": ("Rushing touchdowns", ("rushing touchdowns", "rushing touchdown", "rushing tds", "rush tds", "rush td")),
+    "receiving_touchdowns": ("Receiving touchdowns", ("receiving touchdowns", "receiving touchdown", "receiving tds", "rec tds", "rec td")),
+    "anytime_touchdown": ("Anytime touchdown", ("anytime touchdown", "anytime td", "atd")),
+    "goals": ("Goals", ("goals", "goal")),
+    "shots_on_target": ("Shots on target", ("shots on target", "shot on target", "sot")),
+    "aces": ("Aces", ("aces", "ace")),
+    "double_faults": ("Double faults", ("double faults", "double fault", "double-faults")),
+}
+MARKET_DEFINITIONS.update({key: Market(label, "player", (), aliases) for key, (label, aliases) in _EXTERNAL_PLAYER.items()})
+MARKET_DEFINITIONS.update({
+    "total_sets": Market("Total sets", "game", (), ("total sets", "sets")),
+    "total_games": Market("Total games", "game", (), ("total games", "games")),
+    "draw": Market("Draw", "game", (), ("draw", "tie")),
+})
+FOOTBALL_STATS = frozenset({"passing_yards", "rushing_yards", "receiving_yards", "receptions", "passing_touchdowns",
+                            "rushing_touchdowns", "receiving_touchdowns"})
+SOCCER_STATS = frozenset({"goals", "shots_on_target"})
+TENNIS_STATS = frozenset({"aces", "double_faults"})
+EXTERNAL_MARKETS = {
+    "NFL": {"moneyline", "spread", "game_total", "team_total"} | FOOTBALL_STATS,
+    "NCAAF": {"moneyline", "spread", "game_total", "team_total"} | FOOTBALL_STATS,
+    "SOCCER": {"moneyline", "spread", "game_total", "team_total", "both_teams_threshold", "draw"} | SOCCER_STATS,
+    "TENNIS": {"moneyline", "total_sets", "total_games"} | TENNIS_STATS,
+}
+
+
+def external_tracking_supported(leg):
+    sport, market = leg.get("sport"), leg.get("market")
+    if leg.get("manual") or market not in EXTERNAL_MARKETS.get(sport, ()):
+        return False
+    if leg.get("period", "full_game") not in ({"full_game", "regulation"} if sport == "SOCCER" else {"full_game"}):
+        return False
+    identity = leg.get("event_id") or leg.get("provider_event_id")
+    date = leg.get("event_date")
+    team, player = leg.get("team"), leg.get("player_name")
+    opponent = leg.get("opponent_name") or leg.get("opponent")
+    if not (identity or date):
+        return False
+    if market == "moneyline" and sport == "TENNIS":
+        return bool(player)
+    subject = MARKET_DEFINITIONS[market].subject
+    if subject == "team":
+        return bool(team)
+    if subject == "player":
+        return bool(player and (identity or team or sport == "TENNIS"))
+    return bool(identity or (team or player) and opponent)
+
 
 def market_support(leg):
     market = MARKET_DEFINITIONS[leg["market"]]
     period, nba = leg.get("period", "full_game"), leg.get("sport", "NBA") == "NBA"
     if market.subject == "player":
-        automatic = (period == "full_game" or set(market.fields) <= PERIOD_STATS)
+        automatic = bool(market.fields) and (period == "full_game" or set(market.fields) <= PERIOD_STATS)
         if leg["market"] == "fantasy_score":
             automatic = period == "full_game" and bool(leg.get("scoring_profile"))
     else:
-        automatic = market.subject in {"team", "game"} and (leg["market"] != "overtime" or period == "full_game")
+        automatic = (leg["market"] not in {"draw", "total_sets", "total_games"} and market.subject in {"team", "game"}
+                     and (leg["market"] != "overtime" or period == "full_game"))
     identified = bool(leg.get("game_id") and
                       (market.subject != "player" or leg.get("player_id")) and
                       (market.subject != "team" or leg.get("team_id")))
-    tier = automatic and identified and nba and not leg.get("manual")
+    tier = (automatic and identified and nba and not leg.get("manual")) if nba else external_tracking_supported(leg)
     exact_frozen = (period == "full_game" and leg["market"] in TARGETS and
                     leg.get("operator") == ">=" and str(leg.get("threshold")) in {
                         str(TARGETS[leg["market"]]), f'{TARGETS[leg["market"]]}.0'})
@@ -101,6 +155,9 @@ def market_support(leg):
 def condition_text(leg):
     subject = leg.get("player_name") or leg.get("team") or ""
     label = MARKET_DEFINITIONS[leg["market"]].label
+    if (MARKET_DEFINITIONS[leg["market"]].subject == "game" and subject
+            and (opponent := leg.get("opponent_name") or leg.get("opponent"))):
+        subject = f"{subject} vs {opponent}"
     if leg["market"] == "moneyline":
         condition = "To win"
     elif leg["market"] == "spread":
@@ -108,6 +165,10 @@ def condition_text(leg):
         condition = f"{line:+g} point spread"
     elif leg["market"] == "custom":
         condition = leg.get("label") or label
+    elif leg["market"] == "draw":
+        condition = "Match to draw"
+    elif leg["market"] == "anytime_touchdown":
+        condition = "Anytime touchdown"
     else:
         condition = f'{DIRECTIONS[leg["operator"]]} {leg["threshold"]} {label.lower()}'
     return " · ".join(filter(None, (subject, condition, PERIODS.get(leg.get("period", "full_game")))))

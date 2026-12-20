@@ -1,4 +1,4 @@
-"""Evaluate personal conditions from cached NBA records, independently of cash payouts."""
+"""Evaluate personal conditions from verified sports results and recorded payout terms."""
 from collections import Counter, defaultdict
 from decimal import Decimal, ROUND_HALF_UP
 from hashlib import sha256
@@ -9,6 +9,7 @@ from numbers import Real
 from src.phase1.storage import timestamp, utc_now
 from src.phase42.advanced import TABLES, read_advanced
 from src.phase53.markets import MARKET_DEFINITIONS, OPERATORS, PERIOD_STATS, market_support
+from src.phase53.pricing import quote_potential
 from src.phase53.store import BetStore, decimal_value, dollars
 from src.phase5.settlement import _outcomes, _visible
 from src.phase42.ledger import _score
@@ -16,6 +17,7 @@ from src.phase42.ledger import _score
 
 DEFINITE = {"won", "lost", "push", "void"}
 RULE_VERSION = "phase53-cached-results-v1"
+EXTERNAL_SPORTS = {"NFL", "NCAAF", "SOCCER", "TENNIS"}
 
 
 def _number(value):
@@ -217,7 +219,7 @@ def _overall(legs, kind):
             return legs[0]["status"]
         if statuses == {"won"}:
             return "won"
-        if kind != "pickem" and statuses == {"won", "lost"} or kind != "pickem" and statuses == {"lost"}:
+        if kind != "pickem" and "lost" in statuses and statuses <= {"won", "lost"}:
             return "lost"
         return "pending_verification"
     return "partially_settled" if set(DEFINITE) & statuses else "pending_verification"
@@ -227,13 +229,14 @@ def calculate_return(wager, outcomes, *, settled_at):
     """Calculate a payout only from the user-confirmed original ticket terms."""
     terms = wager.get("payout_terms") or {}
     statuses = [leg["status"] for leg in outcomes]
-    if (not terms.get("confirmed") or any(status not in DEFINITE for status in statuses)
+    if (wager.get("manual_status") or wager["kind"] == "prediction_market" or not statuses
+            or not terms.get("confirmed") or any(status not in DEFINITE for status in statuses)
             or any(leg.get("source") == "user_reported_manual_condition" for leg in outcomes)
             or any(leg.get("player_id") and leg.get("period", "full_game") != "full_game" for leg in wager.get("legs", ()))):
         return None
     stake = dollars(wager["stake_cents"])
     kind = wager["kind"]
-    multiplier = None
+    amount = None
     if kind == "pickem":
         # Tiered multiplier terms may explicitly include or exclude voided and pushed picks.
         if set(statuses) - {"won", "lost"}:
@@ -242,43 +245,75 @@ def calculate_return(wager, outcomes, *, settled_at):
         hits = statuses.count("won")
         if not isinstance(table, dict):
             return None
-        if str(hits) in table:
-            multiplier = decimal_value(table[str(hits)])
-        elif terms.get("all_or_nothing") and wager.get("multiplier"):
-            multiplier = decimal_value(wager["multiplier"]) if hits == len(statuses) else Decimal(0)
-    elif set(statuses) <= {"won", "lost"} and wager.get("odds"):
-        price = decimal_value(wager["odds"])
-        if wager["odds"].startswith(("+", "-")):
-            if abs(price) < 100 or price != price.to_integral_value():
-                return None
-            multiplier = 1 + (price / 100 if price > 0 else 100 / -price)
-        elif price > 1:
-            multiplier = price
-        if multiplier is not None and "lost" in statuses:
-            multiplier = Decimal(0)
+        try:
+            multiplier = None
+            if str(hits) in table:
+                multiplier = decimal_value(table[str(hits)])
+            elif terms.get("all_or_nothing") and wager.get("multiplier"):
+                multiplier = decimal_value(wager["multiplier"]) if hits == len(statuses) else Decimal(0)
+            if multiplier is not None and multiplier >= 0:
+                amount = (stake * multiplier).quantize(Decimal(".01"), rounding=ROUND_HALF_UP)
+        except ValueError:
+            return None
+    elif set(statuses) <= {"won", "lost"}:
+        odds, multiplier = wager.get("odds"), wager.get("multiplier")
+        try:
+            quote = quote_potential(stake, price=odds or multiplier, price_format="auto" if odds else "multiplier")
+        except ValueError:
+            return None
+        if quote["potential_total"] is not None:
+            amount = Decimal(0) if "lost" in statuses else quote["potential_total"]
     elif len(statuses) == 1 and statuses[0] in {"push", "void"} and terms.get(f"{statuses[0]}_returns_stake") is True:
-        multiplier = Decimal(1)
-    if multiplier is None or multiplier < 0:
+        amount = stake
+    if amount is None:
         return None
-    amount = (stake * multiplier).quantize(Decimal(".01"), rounding=ROUND_HALF_UP)
     status = ("void" if statuses == ["void"] else "push" if statuses == ["push"] else
               "won" if amount > stake else "push" if amount == stake else "lost")
     return {"amount": amount, "status": status, "settled_at": settled_at, "source": "confirmed_ticket_terms"}
 
 
-def refresh_settlements(settings, view, now=None, *, store=None):
-    """Refresh just the tracker using existing caches; no provider or Ollama calls."""
+def _external_work(wagers):
+    return {(wager["id"], index): leg for wager in wagers for index, leg in enumerate(wager["legs"])
+            if wager["kind"] != "prediction_market" and leg.get("sport") in EXTERNAL_SPORTS and not leg.get("manual")}
+
+
+def external_check_due(store, now):
+    from src.phase53.sports_results import external_results_due
+
+    snapshot = store.snapshot()
+    work = _external_work(snapshot["wagers"])
+    return bool(work) and external_results_due(store.path.parent / "sports-results", list(work.values()), now,
+                                                zone=snapshot["settings"]["zone"])
+
+
+def refresh_settlements(settings, view, now=None, *, store=None, refresh_external=False, external_transport=None):
+    """Refresh each ticket from independent verified observations and explicit payout terms."""
     at = timestamp(now or utc_now())
     store = store or BetStore(settings.phase1.root, environment=settings.environment)
-    wagers = store.wagers()
-    ids = {leg["game_id"] for wager in wagers for leg in wager["legs"] if market_support(leg)["automatically_settleable"]}
-    if not ids:
+    snapshot = store.snapshot()
+    wagers = snapshot["wagers"]
+    ids = {leg["game_id"] for wager in wagers for leg in wager["legs"] if leg.get("sport", "NBA") == "NBA"
+           and leg.get("game_id") and market_support(leg)["automatically_settleable"]}
+    external = _external_work(wagers)
+    if not (ids or external):
         return {"checked": 0, "updated": 0, "external_requests": 0}
-    schedules = {row["game_id"]: row for row in _visible(view, "games", ids, at)}
-    versions = {row["game_id"]: row for row in _visible(view, "box_versions", ids, at)}
+    requests, other_results = 0, {}
+    if external:
+        from src.phase53.sports_results import collect_external_results
+
+        zone = snapshot["settings"]["zone"]
+        observations, requests = collect_external_results(store.path.parent / "sports-results", list(external.values()), at, zone=zone,
+                                                         refresh=refresh_external, transport=external_transport)
+        other_results = dict(zip(external, observations, strict=True))
+        if refresh_external and external_transport is None and settings.environment == "production":
+            from src.phase53.sports_media import cache_media
+
+            requests += cache_media(store.path.parent / "sports-media", (row.get("media_url") for row in observations))
+    schedules = {row["game_id"]: row for row in _visible(view, "games", ids, at)} if ids else {}
+    versions = {row["game_id"]: row for row in _visible(view, "box_versions", ids, at)} if ids else {}
     boxes, _ = _outcomes(view, versions, at, include_derived=False)
     needs_period = {leg["game_id"] for wager in wagers for leg in wager["legs"]
-                    if leg.get("game_id") in versions and leg.get("period", "full_game") != "full_game"
+                    if leg.get("sport", "NBA") == "NBA" and leg.get("game_id") in versions and leg.get("period", "full_game") != "full_game"
                     and market_support(leg)["automatically_settleable"]}
     events = defaultdict(list)
     if needs_period:
@@ -290,11 +325,24 @@ def refresh_settlements(settings, view, now=None, *, store=None):
                 events[event["game_id"]].append(event)
     checked = updated = 0
     for wager in wagers:
-        if not any(leg.get("game_id") in ids for leg in wager["legs"]):
+        key = wager["id"]
+        if wager["kind"] == "prediction_market" or not any(
+                (leg.get("sport", "NBA") == "NBA" and leg.get("game_id") in ids) or (key, index) in other_results
+                for index, leg in enumerate(wager["legs"])):
             continue
         previous = wager.get("evaluation") or {}
-        checks = [_condition(leg, schedules.get(leg.get("game_id")), versions.get(leg.get("game_id")),
-                             boxes, events[leg.get("game_id")]) for leg in wager["legs"]]
+        checks, completion_times = [], []
+        for index, leg in enumerate(wager["legs"]):
+            game = leg.get("game_id")
+            if leg.get("sport", "NBA") == "NBA":
+                result = _condition(leg, schedules.get(game), versions.get(game), boxes, events[game])
+                completed = schedules.get(game, {}).get("completed_at") or result.get("observed_at")
+            else:
+                result = other_results.get((key, index), {"status": "pending_verification", "reason": "manual_verification_required"})
+                completed = result.get("completed_at") or result.get("observed_at")
+            if completed and result["status"] in DEFINITE:
+                completion_times.append(timestamp(completed))
+            checks.append(result)
         for index, old in enumerate(previous.get("legs", [])):
             if old.get("source") == "user_reported_manual_condition":
                 checks[index] = old | {"verified_check": checks[index]}
@@ -303,13 +351,11 @@ def refresh_settlements(settings, view, now=None, *, store=None):
         checked += 1
         if previous.get("revision") == revision:
             continue
-        effective = max((timestamp(schedules[leg["game_id"]].get("completed_at") or result["observed_at"])
-                         for leg, result in zip(wager["legs"], checks, strict=True)
-                         if result["status"] in DEFINITE and leg.get("game_id") in schedules), default=at)
+        effective = max(completion_times, default=at)
         payout = calculate_return(wager, checks, settled_at=min(effective, at))
         if payout is None and (wager.get("payment") or {}).get("automatic"):
             payout = {"invalidate": True, "settled_at": at}
         updated += store.record_evaluation(wager["id"], revision, checks, status=status, evaluated_at=at,
                                            automatic_return=payout, expected_record_revision=wager["record_revision"],
                                            expected_evaluation_revision=previous.get("revision"))
-    return {"checked": checked, "updated": updated, "external_requests": 0}
+    return {"checked": checked, "updated": updated, "external_requests": requests}

@@ -220,9 +220,12 @@ class ReportWorker:
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="slate-research")
         self.pending = None
         self.last = None
+        self.last_tracker_mark = None
+        self.last_tracker_sources = None
+        self.last_tracker_pulse = None
         self.errors_due = True
 
-    def poll(self, now, *, evaluated=False):
+    def poll(self, now, *, evaluated=False, network=True):
         from src.phase45.store import lineage
 
         self.errors_due |= evaluated
@@ -238,20 +241,33 @@ class ReportWorker:
             self.pending = None
         feed = self.intelligence.slate()
         view = self.store.view()
-        schedule_marks = tuple(commit.name for commit in view.commits if (commit / "games.parquet").is_file()
-                               ) if self.archive.path.is_file() or self.bets.path.is_file() else ()
         try:
             tracker_mark = self.bets.path.stat().st_mtime_ns
         except FileNotFoundError:
             tracker_mark = None
-        key = (feed.get("day"), feed.get("at"), lineage(view), schedule_marks, tracker_mark)
-        if not self.errors_due and (key == self.last or not (key[1] or tracker_mark)):
-            return
-        self.last = key
-        self.pending = self.pool.submit(self._save, view, feed, now, self.errors_due)
-        self.errors_due = False
+        schedule_marks = ()
+        if self.archive.path.is_file() or tracker_mark is not None:
+            schedule_marks = tuple(commit.name for commit in view.commits if (commit / "games.parquet").is_file())
+        sources = (lineage(view), schedule_marks)
+        key = (feed.get("day"), feed.get("at"), *sources)
+        watch_network = bool(network and self.settings.environment == "production")
+        report_due = self.errors_due or bool(key[1] and key != self.last)
+        pulse = timestamp(now).floor("15min") if watch_network else None
+        tracker_changed = tracker_mark is not None and (
+            tracker_mark != self.last_tracker_mark or sources != self.last_tracker_sources)
+        tracker_tick = tracker_mark is not None and pulse is not None and pulse != self.last_tracker_pulse
+        self.last_tracker_mark = tracker_mark
+        self.last_tracker_sources = sources
+        self.last_tracker_pulse = pulse
+        if report_due:
+            self.last = key
+            self.pending = self.pool.submit(self._save, view, feed, now, self.errors_due, refresh_external=watch_network)
+            self.errors_due = False
+        elif tracker_changed or tracker_tick:
+            self.pending = self.pool.submit(self._refresh_wagers, view, now, refresh_external=watch_network,
+                                            due_only=not tracker_changed)
 
-    def _save(self, view, feed, now, evaluated):
+    def _save(self, view, feed, now, evaluated, *, refresh_external=False):
         from src.phase45.claims import grade_claims
         from src.phase45.store import refresh
 
@@ -283,15 +299,21 @@ class ReportWorker:
             backfill_accountability(self.archive, limit=6)
         except (OSError, SQLiteError, ValueError, TypeError, KeyError, RuntimeError):
             LOG.exception("Archived analyst accountability could not be refreshed")
-        if self.bets.path.is_file():
-            from src.phase53.settlement import refresh_settlements as refresh_wagers
+        self._refresh_wagers(view, now, refresh_external=refresh_external)
 
-            try:
-                refresh_wagers(self.settings, view, now if self.settings.environment == "simulation" else None,
-                               store=self.bets)
-            except (OSError, SQLiteError, ValueError, TypeError, KeyError, RuntimeError):
-                # Keep personal selection details out of shared service logs.
-                LOG.warning("The local tracker could not refresh saved results this cycle")
+    def _refresh_wagers(self, view, now, *, refresh_external, due_only=False):
+        if not self.bets.path.is_file():
+            return
+        from src.phase53.settlement import external_check_due, refresh_settlements as refresh_wagers
+
+        try:
+            if due_only and not external_check_due(self.bets, now):
+                return
+            refresh_wagers(self.settings, view, now if self.settings.environment == "simulation" else None,
+                           store=self.bets, refresh_external=refresh_external)
+        except (OSError, SQLiteError, ValueError, TypeError, KeyError, RuntimeError):
+            # Keep personal selection details out of shared service logs.
+            LOG.warning("The local tracker could not refresh saved results this cycle")
 
     def close(self):
         self.pool.shutdown(wait=True, cancel_futures=True)

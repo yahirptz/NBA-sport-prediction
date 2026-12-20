@@ -5,15 +5,16 @@ from difflib import SequenceMatcher
 from itertools import chain
 import json
 import re
-from unicodedata import normalize
 
 from src.phase1.pipeline import rows
 from src.phase1.storage import latest, timestamp
-from src.phase53.markets import MARKET_DEFINITIONS, NBA_TEAMS
+from src.phase53.markets import (EXTERNAL_MARKETS, FOOTBALL_STATS, MARKET_DEFINITIONS, NBA_TEAMS, SOCCER_STATS,
+                                 TENNIS_STATS, external_tracking_supported)
+from src.phase53.sports_identity import external_names, known_sports, normalized, sport_tag
 from src.phase53.store import PLATFORMS, decimal_value
 
 
-SPORTS = ("NBA", "NFL", "NHL", "MLB", "Soccer", "Tennis", "NCAAB", "Other")
+SPORTS = ("NBA", "NFL", "NCAAF", "Soccer", "Tennis", "NHL", "MLB", "NCAAB", "Other")
 NICKNAMES = {"wemby": "victor wembanyama", "lebron": "lebron james", "king james": "lebron james",
              "tatum": "jayson tatum", "sga": "shai gilgeous alexander", "jokic": "nikola jokic",
              "joker": "nikola jokic", "steph": "stephen curry", "giannis": "giannis antetokounmpo",
@@ -25,9 +26,9 @@ _PERIOD = {
     "q4": r"q(?:uarter|rt|tr)?\s*4|4(?:th)?\s*(?:quarter|qtr|qrt)|fourth\s+quarter",
     "h1": r"(?:h\s*1|1h)|1(?:st)?\s*half|first\s+half",
     "h2": r"(?:h\s*2|2h)|2(?:nd)?\s*half|second\s+half",
-    "regulation": r"regulation(?:\s+only)?",
+    "regulation": r"regulation(?:\s+only)?|90\s*[- ]?\s*minutes?\s+only",
     "overtime": r"overtime\s+only|ot\s+only",
-    "full_game": r"full\s+game",
+    "full_game": r"full\s+(?:game|time|match)",
 }
 PERIOD_PATTERNS = {key: re.compile(rf"\b(?:{pattern})\b", re.I) for key, pattern in _PERIOD.items()}
 NUMBER = r"(?:\d+(?:\.\d+)?|\.\d+)"
@@ -35,18 +36,31 @@ COMPARISON = re.compile(rf"(?<!\w)(at least|at most|more than|less than|over|und
 INCLUSIVE = re.compile(rf"(?<![\d.])({NUMBER})\s*\+(?!\w)")
 HANDICAP = re.compile(rf"(?<!\w)[+-]{NUMBER}\b")
 DATE = re.compile(r"\b(\d{4}-\d{2}-\d{2}|today|tomorrow|yesterday)\b", re.I)
-MULTIPLIER = re.compile(rf"(?<![\d.])({NUMBER})\s*[x×]\b", re.I)
-STAKE = re.compile(rf"(?<!\w)\$\s*({NUMBER})|\b({NUMBER})\s*(?:u|units?)\b", re.I)
-ODDS = re.compile(rf"(?:\bodds\s*[:=]?\s*|@\s*)([+-]?{NUMBER})|\(([+-][1-9]\d{{2,}})\)", re.I)
-PAYOUT = re.compile(rf"(actual return|paid|settled payout|potential payout|to win|payout)\s*[:=]?\s*\$({NUMBER})", re.I)
+AMOUNT = r"(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)"
+STAKE = re.compile(rf"(?<!\w)(?:\b(?:stake|wager(?:ed)?|risk|bet|entry fee|amount|for)\s*[:=]?\s*)?"
+                   rf"(?:\$\s*(?P<dollars>{AMOUNT})|(?P<units>{NUMBER})\s*(?:units?|u)\b)"
+                   rf"|\b(?:stake|wager(?:ed)?|risk|bet|entry fee|amount)\s*[:=]?\s+(?P<explicit>{AMOUNT})(?![\w.])", re.I)
+ODDS = re.compile(rf"(?:(?P<format>\b(?:american|decimal))(?:\s+odds)?|\bodds|@)\s*[:=]?\s*"
+                  rf"(?P<price>[+-]?{NUMBER})(?![\w.])|\(\s*(?P<parenthetic>[+-][1-9]\d{{2,}})\s*\)", re.I)
+MULTIPLIER = re.compile(rf"(?<![\w.])(?:\b(?:(?:payout\s+)?multiplier)\s*[:=]?\s*(?P<tagged>{NUMBER})\s*[x×]?"
+                        rf"|(?P<factor>{NUMBER})\s*[x×](?:\s+payout)?)(?!\w)", re.I)
+AMERICAN = re.compile(r"[+-][1-9]\d{2,}")
+TRAILING_AMERICAN = re.compile(r"(?<=\s)([+-][1-9]\d{2,})\s*$")
+PAYOUT = re.compile(rf"\b(?P<label>actual\s+(?:total\s+)?(?:payout|return(?:ed amount)?)|amount returned|"
+                    rf"settled payout|paid|potential\s+(?:total\s+)?(?:payout|return)|total\s+(?:payout|return)|"
+                    rf"payout|to win|potential\s+(?:net\s+)?profit)\s*[:=]?\s*\$?\s*(?P<amount>{AMOUNT})(?![\w.])", re.I)
+PARTS = re.compile(r"[;|•\n]|,(?!\d)")
+SELECTION_JOIN = re.compile(r"\s+(?:and|&|/)\s+", re.I)
+MATCHUP = re.compile(r"\s*(?:@|\bv(?:s\.?)?(?=\s)|\bat\b|\bagainst\b)\s*", re.I)
+OPPONENT_SUFFIX = re.compile(r"^\s*(?:@|v(?:s\.?)?|at|against)\s+(.+)$", re.I)
+EVENT_REFERENCE = re.compile(r"\b(?:espn\s+)?(?:event|game|match)(?:\s*id|\s*#)\s*[:=]?\s*(\d{5,20})\b", re.I)
+PARENTHESES = re.compile(r"\(([^()]+)\)|\[([^\[\]]+)\]")
+DECORATION = {"entry", "stake", "selection", "selections", "pick em", "bet slip", "parlay", "sportsbook", "payout",
+              "odds", "multiplier", "power play", "flex", "flex play", "amount", "wager", "bet", "entry fee", "amount wagered"}
+TERMINAL_STATUS = {"won", "lost", "push", "void", "cashed out", "settled", "pending"}
 MARKET_PATTERNS = sorted(
     ((alias, key, re.compile(rf"\b{re.escape(alias).replace(r'\ ', r'\s+')}\b", re.I))
      for key, market in MARKET_DEFINITIONS.items() for alias in market.aliases), key=lambda row: -len(row[0]))
-
-
-def normalized(value):
-    text = normalize("NFKD", str(value)).encode("ascii", "ignore").decode().casefold()
-    return " ".join(re.findall(r"[a-z0-9]+", text))
 
 
 def _dates(line, today):
@@ -169,20 +183,19 @@ class Resolver:
         return candidates
 
 
-def _parse_condition(line, sport, day, today, resolver):
-    label = line
+def _condition_fields(line):
     detected = [key for key, pattern in PERIOD_PATTERNS.items() if pattern.search(line)]
-    issues = []
-    if len(detected) > 1:
-        issues.append("Choose the intended period.")
+    issues = ["Choose the intended period."] if len(detected) > 1 else []
     period = next(iter(detected), "full_game")
     for pattern in PERIOD_PATTERNS.values():
         line = pattern.sub(" ", line)
-    line = DATE.sub(" ", ODDS.sub(" ", line)).strip()
-    candidates = [(match.start(), len(alias), alias, market, match) for alias, market, pattern in MARKET_PATTERNS
+    line = DATE.sub(" ", line).strip(" \t:–—·")
+    if re.fullmatch(r".+?\s+(?:to beat|beats)\s+.+", line, re.I):
+        line = re.sub(r"\s+(?:to beat|beats)\s+", " vs ", line, count=1, flags=re.I) + " ML"
+    candidates = [(len(alias), match.start(), market, match) for alias, market, pattern in MARKET_PATTERNS
                   if (match := pattern.search(line))]
-    found = max(candidates, key=lambda item: (item[1], item[0]), default=None)
-    market = found[3] if found else "custom"
+    found = max(candidates, default=None)
+    market = found[2] if found else "custom"
     comp, inclusive, spread = COMPARISON.search(line), INCLUSIVE.search(line), HANDICAP.search(line)
     subject_end = found[-1].start() if found else len(line)
     operator, threshold = ">=", "1"
@@ -200,33 +213,160 @@ def _parse_condition(line, sport, day, today, resolver):
         subject_end = min(subject_end, spread.start())
     elif market == "moneyline":
         operator, threshold = ">", "0"
-    elif market == "overtime" and re.search(r"\b(?:no|not)\b", line, re.I):
+    elif market == "draw":
         operator, threshold = "=", "0"
-    elif market in {"double_double", "triple_double", "overtime"}:
-        pass
-    else:
+    elif market in {"overtime", "both_teams_threshold"} and re.search(r"\b(?:no|not)\b", line, re.I):
+        operator, threshold = "=", "0"
+    elif market not in {"double_double", "triple_double", "overtime", "both_teams_threshold", "anytime_touchdown"}:
         issues.append("Confirm the operator and line.")
+    raw_subject = line[:subject_end].strip(" -:·([")
+    raw_subject = re.sub(r"^on\s+|\s+(?:to|for)$", "", raw_subject, flags=re.I).strip()
+    markers = [match.end() for match in (found[-1] if found else None, comp, inclusive, spread) if match]
+    if markers and len(_side_parts(raw_subject)) < 2 and (suffix := OPPONENT_SUFFIX.match(line[max(markers):])):
+        raw_subject += f" vs {suffix.group(1)}"
+    return {"market": market, "period": period, "operator": operator,
+            "threshold": format(decimal_value(threshold), "f")}, raw_subject, bool(comp), issues
+
+
+def _side_parts(text):
+    return [item.strip(" .,:·()[]") for item in MATCHUP.split(text) if item.strip(" .,:·()[]")]
+
+
+def _context_team(line):
+    for match in PARENTHESES.finditer(line):
+        context = match[1] or match[2]
+        names = _side_parts(context)
+        if len(names) == 2 or len(names) == 1 and known_sports(names[0]):
+            return line[:match.start()] + " " + line[match.end():], names
+    return line, []
+
+
+def _sport_for(subject, contextual, market, resolver, *, explicit, fallback):
+    if explicit:
+        return explicit, []
+    names = [_side_parts(subject), contextual]
+    hints = []
+    for name in chain.from_iterable(names):
+        token = normalized(name)
+        found = known_sports(name)
+        if token in resolver.teams or token in resolver.aliases:
+            found.add("NBA")
+        if found:
+            hints.append(found)
+    if market in FOOTBALL_STATS | {"anytime_touchdown"}:
+        hints.append({"NFL", "NCAAF"})
+    elif market in SOCCER_STATS | {"draw"}:
+        hints.append({"SOCCER"})
+    elif market in TENNIS_STATS | {"total_sets", "total_games"}:
+        hints.append({"TENNIS"})
+    elif market in {"reb", "fg3m", "fg3a", "pts_reb_ast", "double_double", "triple_double"}:
+        hints.append({"NBA"})
+    if not hints:
+        return fallback, []
+    agreement = set.intersection(*hints)
+    if len(agreement) == 1:
+        return next(iter(agreement)), []
+    candidates = agreement or set.union(*hints)
+    if fallback in candidates and fallback != "NBA":
+        return fallback, []
+    return "OTHER", sorted(candidates)
+
+
+def _external_subject(name, sport, issues, *, player=False):
+    possibilities = external_names(name, sport, player=player)
+    if len(possibilities) > 1:
+        label = "player" if player else "team"
+        issues.append(f"Confirm the {label}. {name} matches more than one known {label}.")
+        return name, sorted(possibilities)
+    return next(iter(possibilities), name), []
+
+
+def _external_leg(leg, subject, contextual, issues, *, comparison):
+    market, sport = leg["market"], leg["sport"]
+    parts = _side_parts(subject)
+    if not parts:
+        parts = contextual
+    known_team = len(parts) == 1 and bool(external_names(parts[0], sport))
+    if comparison and sport in {"NFL", "NCAAF", "SOCCER"} and market in {"custom", "pts", "goals"}:
+        if len(parts) == 2:
+            market = "game_total"
+        elif known_team:
+            market = "team_total"
+    leg["market"] = market
     definition = MARKET_DEFINITIONS[market]
-    raw = line[:subject_end].strip(" -:·")
-    if definition.subject == "game" and not raw:
-        raw = line.split(":")[0] if ":" in line else ""
-    leg = {"sport": sport, "market": market, "period": period, "operator": operator,
-           "threshold": format(decimal_value(threshold), "f"), "label": label}
+    is_player = definition.subject == "player" or (sport == "TENNIS" and market != "custom")
+    choices = []
+    previous_issues = len(issues)
+    if parts:
+        subject_key = "player_name" if is_player else "team"
+        name, variants = _external_subject(parts[0], sport, issues, player=is_player)
+        leg[subject_key] = name
+        choices = [{subject_key: item, "name": item} for item in variants]
+        if len(parts) > 1:
+            leg["opponent_name"] = _external_subject(parts[1], sport, issues, player=sport == "TENNIS")[0]
+    if is_player and sport != "TENNIS" and contextual:
+        leg["team"] = _external_subject(contextual[0], sport, issues)[0]
+        if len(contextual) > 1:
+            leg["opponent_name"] = _external_subject(contextual[1], sport, issues)[0]
+    if sport == "SOCCER" and "draw no bet" in normalized(leg["label"]):
+        leg["tie_rule"] = "push"
+    if len(issues) > previous_issues:
+        leg["manual"] = True
+    if market not in EXTERNAL_MARKETS.get(sport, ()):
+        leg["manual"] = True
+        issues.append("This market needs manual result verification.")
+    elif not leg.get("event_date") and not leg.get("event_id"):
+        leg["manual"] = True
+        issues.append("Add an event date or ESPN event ID to track this selection automatically.")
+    elif not external_tracking_supported(leg):
+        issues.append("Add the event, team, or player needed to match a verified result.")
+    return leg, choices, [], issues
+
+
+def _parse_condition(line, sport, day, today, resolver, *, preferred=None):
+    label = line
+    content, explicit, league, tag_issue = sport_tag(line)
+    identity = EVENT_REFERENCE.search(content)
+    content, contextual = _context_team(EVENT_REFERENCE.sub(" ", content))
+    fields, subject, comparison, issues = _condition_fields(content)
+    sport, ambiguous = _sport_for(subject, contextual, fields["market"], resolver,
+                                  explicit=explicit, fallback=preferred or sport)
+    leg = fields | {"sport": sport, "label": label}
+    if issues and fields["market"] != "custom":
+        leg["manual"] = True
+    if day:
+        leg["event_date"] = str(day)
+    if league:
+        leg["league"] = league
+    if identity:
+        leg["event_id"] = identity.group(1)
+    if tag_issue:
+        issues.append(tag_issue)
+    if ambiguous:
+        issues.append("Choose the sport for this selection. Matches " + ", ".join(ambiguous) + ".")
+    if sport in EXTERNAL_MARKETS:
+        return _external_leg(leg, subject, contextual, issues, comparison=comparison)
     if sport != "NBA":
-        return leg | {"manual": True}, [], [], issues + ["Manual verification required for this sport."]
-    kind = definition.subject
+        if subject:
+            leg["team"] = subject
+        return leg | {"manual": True}, [], [], issues or ["Manual verification required for this sport."]
+    market = fields["market"]
+    teams = _side_parts(subject)
+    if comparison and market in {"custom", "pts"} and len(teams) == 2 and all(resolver.subjects(part, "team") for part in teams):
+        market = "game_total"
+        leg["market"] = market
+    kind = MARKET_DEFINITIONS[market].subject
     if kind == "manual":
         return leg | {"manual": True}, [], [], issues + ["Choose a recognized market or retain a custom selection."]
     if kind == "game":
-        raw_teams = re.split(r"\s*(?:@|\bvs\.?\b|\bat\b)\s*", raw, flags=re.I)
-        groups = [resolver.subjects(part, "team") for part in raw_teams if part.strip()]
+        groups = [resolver.subjects(part, "team") for part in teams]
         choices = list(chain.from_iterable(groups))
         games = resolver.schedule(choices, day, today=today)
         if len(groups) == 2 and all(groups):
             games = [game for game in games if len({row["team"] for row in game["subjects"]}) == 2]
     else:
-        choices = resolver.subjects(raw, kind)
-        leg["player_name" if kind == "player" else "team"] = raw
+        choices = resolver.subjects(subject, kind)
+        leg["player_name" if kind == "player" else "team"] = subject
         games = resolver.schedule(choices, day, today=today)
     if kind != "game":
         if len(choices) == 1:
@@ -246,77 +386,181 @@ def _parse_condition(line, sport, day, today, resolver):
     return leg, choices, games, issues
 
 
+def _platform_names(profiles):
+    names = defaultdict(list)
+    alternatives = set()
+    spellings = {"fanduel": "fan duel", "draftkings": "draft kings", "bet365": "bet 365", "betmgm": "bet mgm",
+                 "prizepicks": "prize picks"}
+    for profile in profiles:
+        for name in {profile["id"], profile["name"], spellings.get(profile["id"], "")}:
+            key = normalized(name)
+            if key and profile not in names[key]:
+                names[key].append(profile)
+                alternatives.add(r"[\s-]+".join(map(re.escape, key.split())))
+    if not alternatives:
+        return None, names
+    alternatives = "|".join(sorted(alternatives, key=len, reverse=True))
+    return re.compile(rf"(?:^\s*(?:platform\s*[:=]\s*)?|\b(?:on|at)\s+)(?P<name>{alternatives})(?!\w)", re.I), names
+
+
+def _has_condition(text):
+    return bool(COMPARISON.search(text) or INCLUSIVE.search(text) or HANDICAP.search(text)
+                or re.search(r"\b(?:ml|moneyline|money line|to win|match winner|beats|to beat|draw|draw no bet|"
+                             r"both teams to score|anytime touchdown|anytime td|double[ -]double|triple[ -]double|overtime)\b",
+                             text, re.I))
+
+
+def _odds_value(price, kind=None):
+    kind = kind.casefold() if kind else ("american" if price.startswith(("+", "-")) else "decimal")
+    if kind == "american" and not price.startswith(("+", "-")):
+        price = "+" + price
+    elif kind == "decimal":
+        price = price.removeprefix("+")
+    return kind, price
+
+
+def _extract_receipt(line, fields):
+    def payout(match):
+        label = normalized(match["label"])
+        amount = match["amount"].replace(",", "")
+        if label.startswith(("actual", "settled", "paid", "amount returned")):
+            section = "actual_return"
+        elif label == "to win" or "profit" in label:
+            section = "potential_profit"
+        else:
+            section = "potential_total"
+        fields[section].append(amount)
+        fields["recognized_payout"].append({"label": match["label"], "amount": amount})
+        return " "
+
+    def stake(match):
+        dollars = match["dollars"] or match["explicit"]
+        fields["stake"].append(("dollars", dollars.replace(",", "")) if dollars else ("units", match["units"]))
+        return " "
+
+    def odds(match):
+        fields["price"].append(_odds_value(match["price"] or match["parenthetic"], match["format"]))
+        return " "
+
+    def multiplier(match):
+        fields["price"].append(("multiplier", match["factor"] or match["tagged"]))
+        return " "
+
+    line = MULTIPLIER.sub(multiplier, PAYOUT.sub(payout, line))
+    line = STAKE.sub(stake, ODDS.sub(odds, line)).strip(" \t:–—·")
+    if AMERICAN.fullmatch(line):
+        fields["price"].append(_odds_value(line))
+        return ""
+    trailing = TRAILING_AMERICAN.search(line)
+    if trailing and _has_condition(line[:trailing.start()]):
+        fields["price"].append(_odds_value(trailing[1]))
+        return line[:trailing.start()].strip()
+    return line
+
+
+def _one_value(values, warnings, message, *, tagged=False):
+    if not values:
+        return None
+    unique = ({(kind, decimal_value(value)) for kind, value in values} if tagged else
+              {decimal_value(value) for value in values})
+    if len(unique) != 1:
+        warnings.append(message)
+        return None
+    return values[0]
+
+
 def parse_text(text, resolver, *, now, platform_profiles=None, sport="NBA", event_date=None):
     if len(text) > 12000:
         raise ValueError("Paste a wager slip of up to 12,000 characters.")
+    text = text.translate(str.maketrans({"−": "-", "≥": ">=", "≤": "<"}))
     today = timestamp(now).tz_convert(resolver.zone).date()
     default_date = date.fromisoformat(str(event_date)) if event_date else None
     profiles = platform_profiles or [{"id": key, "name": row[0], "kind": row[1]} for key, row in PLATFORMS.items()]
-    platforms = {normalized(row["name"]): row for row in profiles}
-    platforms.update({normalized(row["id"]): row for row in profiles})
+    platform_pattern, platforms = _platform_names(profiles)
+    selected_platforms = {}
+    receipt = defaultdict(list)
+    initial_sport = (sport or "NBA").upper()
+    preferred, league_context = None, None
     result = {"platform": None, "stake": None, "stake_units": None, "odds": None, "multiplier": None,
-              "sport": sport.upper(), "event_date": str(default_date) if default_date else None, "warnings": [], "entries": []}
-    names = sorted(platforms, key=len, reverse=True)
-    profile = None
-    lines = [re.sub(r"^[-•*]\s+|^\d+\.\s+", "", line.strip()) for line in text.splitlines() if line.strip()]
-    for line in lines[:45]:
+              "price_format": None, "potential_total": None, "potential_profit": None, "actual_return": None,
+              "sport": initial_sport, "sports": [], "event_date": str(default_date) if default_date else None,
+              "warnings": [], "entries": []}
+    warnings = result["warnings"]
+    explicit_dates = set()
+
+    def platform(match):
+        selected_platforms.update((row["id"], row) for row in platforms[normalized(match["name"])])
+        return " "
+
+    for part in PARTS.split(text)[:45]:
+        line = re.sub(r"^[-*]\s+|^\d+\.\s+", "", part.strip())
+        if platform_pattern:
+            line = platform_pattern.sub(platform, line)
+        line = _extract_receipt(line, receipt)
+        if platform_pattern:
+            line = platform_pattern.sub(platform, line).strip(" \t:–—·")
         token = normalized(line)
-        if token.upper() in SPORTS or token.upper() in {name.upper() for name in SPORTS}:
-            result["sport"] = token.upper()
-            continue
-        date_match, date_issue = _dates(line, today)
-        if date_issue:
-            result["warnings"].append(date_issue)
-        if date_match and not DATE.sub("", line).strip():
-            default_date = date_match
-            result["event_date"] = str(date_match)
-            continue
-        if match := PAYOUT.search(line):
-            result["recognized_payout"] = {"label": match.group(1), "amount": match.group(2)}
-            if not PAYOUT.sub("", line).strip():
-                continue
-        if re.fullmatch(r"(won|lost|push|void|cashed out|settled|pending)", token):
+        if token in TERMINAL_STATUS:
             result["recognized_status"] = token
+        if not token or token in DECORATION or token in TERMINAL_STATUS:
             continue
-        if token in {"entry", "stake", "selection", "selections", "pick em", "bet slip", "parlay", "sportsbook"}:
+        untagged, tagged_sport, tagged_league, issue = sport_tag(line)
+        if tagged_sport and not normalized(untagged) and not issue:
+            preferred, league_context = tagged_sport, tagged_league
             continue
-        if name := next((name for name in names if token == name or token.startswith(name + " ")), None):
-            detected = platforms[name]
-            if profile and profile["id"] != detected["id"]:
-                result["warnings"].append("Multiple platforms were mentioned. Confirm the platform.")
-                result["platform"] = None
-            elif not profile:
-                profile = detected
-                result["platform"] = profile["id"]
-            if stake := STAKE.search(line):
-                result["stake"], result["stake_units"] = stake.groups()
-            if multiplier := MULTIPLIER.search(line):
-                result["multiplier"] = multiplier.group(1)
-            if odds := ODDS.search(line):
-                result["odds"] = next(value for value in odds.groups() if value)
-            continue
-        if multiplier := MULTIPLIER.search(line):
-            result["multiplier"] = multiplier.group(1)
-            if normalized(MULTIPLIER.sub("", line)) in {"", "payout", "multiplier", "power play", "flex", "flex play"}:
+        parts = SELECTION_JOIN.split(line)
+        if not all(_has_condition(part) for part in parts):
+            parts = [line]
+        for selection in parts:
+            date_match, date_issue = _dates(selection, today)
+            if date_issue:
+                warnings.append(date_issue)
+            if date_match and not normalized(DATE.sub("", selection)):
+                default_date = date_match
+                result["event_date"] = str(date_match)
                 continue
-        if stake := STAKE.search(line):
-            tail = normalized(STAKE.sub("", line))
-            if tail in {"", "stake", "entry", "wager", "bet", "entry fee", "amount"}:
-                result["stake"], result["stake_units"] = stake.groups()
-                continue
-        if odds := ODDS.search(line):
-            result["odds"] = next(value for value in odds.groups() if value)
-            if not ODDS.sub("", line).strip():
-                continue
-        if re.fullmatch(r"(?:[+-][1-9]\d{2,})", line):
-            result["odds"] = line
-            continue
-        leg, subjects, games, issues = _parse_condition(line, result["sport"], date_match or default_date, today, resolver)
-        result["entries"].append({"leg": leg, "subjects": subjects, "games": games, "issues": issues})
+            if date_match:
+                explicit_dates.add(date_match)
+            leg, subjects, games, issues = _parse_condition(
+                selection, initial_sport, date_match if date_issue else date_match or default_date, today, resolver,
+                preferred=preferred)
+            if league_context and leg["sport"] == preferred and not leg.get("league"):
+                leg["league"] = league_context
+            if date_issue:
+                leg["manual"] = True
+                for key in ("game_id", "event_date", "tipoff_at"):
+                    leg.pop(key, None)
+                games = []
+                issues.append(date_issue)
+            result["entries"].append({"leg": leg, "subjects": subjects, "games": games, "issues": issues})
+    if selected_platforms:
+        if len(selected_platforms) == 1:
+            result["platform"] = next(iter(selected_platforms))
+        else:
+            warnings.append("Multiple platforms were mentioned. Confirm the platform.")
+    if stake := _one_value(receipt["stake"], warnings, "Multiple stakes were mentioned. Confirm the wagered amount.", tagged=True):
+        kind, amount = stake
+        result["stake" if kind == "dollars" else "stake_units"] = amount
+    if price := _one_value(receipt["price"], warnings, "Multiple prices were mentioned. Confirm the recorded price.", tagged=True):
+        kind, amount = price
+        result["price_format"] = kind
+        result["multiplier" if kind == "multiplier" else "odds"] = amount
+    for section, description in (("potential_total", "potential returns"), ("potential_profit", "potential profits"),
+                                 ("actual_return", "actual returns")):
+        result[section] = _one_value(receipt[section], warnings, f"Multiple {description} were mentioned. Confirm the amount.")
+    if receipt["recognized_payout"]:
+        result["recognized_payout"] = receipt["recognized_payout"][-1]
+    if not result["event_date"] and len(explicit_dates) == 1:
+        result["event_date"] = str(next(iter(explicit_dates)))
+    sports = list(dict.fromkeys(entry["leg"]["sport"] for entry in result["entries"]))
+    result["sports"] = sports
+    if sports:
+        result["sport"] = sports[0] if len(sports) == 1 else "MIXED"
+    profile = selected_platforms.get(result["platform"])
     result["kind"] = ("pickem" if profile and profile["kind"] == "pickem" else
                       "parlay" if len(result["entries"]) > 1 else "single")
     if not result["entries"]:
-        result["warnings"].append("Enter at least one selection.")
+        warnings.append("Enter at least one selection.")
     return result
 
 

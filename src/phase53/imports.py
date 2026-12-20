@@ -1,6 +1,6 @@
 """Local OCR only, with a replay-safe image fingerprint."""
 from hashlib import sha256
-from io import BytesIO
+from io import BytesIO, StringIO
 import csv
 import json
 import platform
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PIL import Image, UnidentifiedImageError
 
-from src.phase53.store import _leg, dollars
+from src.phase53.store import KINDS, _leg, _market_position, dollars
 
 MAX_UPLOAD = 12 * 1024 * 1024
 MAX_PIXELS = 18_000_000
@@ -40,11 +40,11 @@ int main(int argc, const char *argv[]) {
 
 
 def csv_records(content):
-    """Preview round-tripped CSV selections without applying uploaded result or payout fields."""
+    """Preview exported slips and positions without posting uploaded payments."""
     if not content or len(content) > 4 * 1024 * 1024:
         raise ValueError("Choose a CourtPredict CSV export up to 4 MB.")
     try:
-        reader = csv.DictReader(content.decode("utf-8-sig").splitlines())
+        reader = csv.DictReader(StringIO(content.decode("utf-8-sig"), newline=""))
         required = {"id", "platform", "sport", "kind", "placed_at", "stake_cents", "legs"}
         if not required <= set(reader.fieldnames or ()):
             raise ValueError("Required columns are missing.")
@@ -53,17 +53,35 @@ def csv_records(content):
             if len(records) >= 500:
                 raise ValueError("Import up to 500 records at a time.")
             legs = json.loads(row["legs"])
+            sport, kind = row.get("sport"), row.get("kind")
+            if (not (row["id"] and row["platform"] and row["placed_at"] and sport)
+                    or kind not in KINDS | {"prediction_market"}):
+                raise ValueError("Check the wager identity, sport, and record type.")
             stake = int(row["stake_cents"])
             if stake <= 0 or not isinstance(legs, list) or not all(isinstance(leg, dict) for leg in legs):
                 raise ValueError("Check the recorded stake and selections.")
             unit = int(row["unit_cents"]) if row.get("unit_cents") else None
             if unit is not None and unit < 1:
                 raise ValueError("Check the original unit size.")
-            records.append({key: row.get(key) or None for key in ("platform", "sport", "kind", "placed_at", "odds",
-                                                                  "multiplier", "event_date")} | {
-                "legs": [_leg(leg, row["sport"].upper()) for leg in legs], "stake": dollars(stake),
+            potential = int(row["potential_total_cents"]) if row.get("potential_total_cents") else None
+            if potential is not None and potential < 0:
+                raise ValueError("Check the recorded potential payout.")
+            record = {key: row.get(key) or None for key in ("platform", "sport", "kind", "placed_at", "odds",
+                                                           "multiplier", "event_date")} | {
+                "legs": [_leg(leg, sport.upper()) for leg in legs], "stake": dollars(stake),
                 "external_id": row["id"], "recorded_unit_cents": unit,
-            })
+                "potential_total": dollars(potential) if potential is not None else None,
+            }
+            if kind == "prediction_market":
+                position = json.loads(row.get("market_position") or "null")
+                if (legs or not isinstance(position, dict) or type(position.get("total_cost_cents")) is not int
+                        or position["total_cost_cents"] != stake):
+                    raise ValueError("Check the position details and acquisition cost.")
+                fields = ("title", "side", "entry_price", "quantity", "market_reference")
+                record["market_position"] = _market_position(record | {"market_position": {
+                    key: position.get(key) for key in fields
+                }})
+            records.append(record)
     except (UnicodeError, csv.Error, ValueError, TypeError, KeyError) as error:
         raise ValueError("The file does not contain readable CourtPredict wager records.") from error
     return records
