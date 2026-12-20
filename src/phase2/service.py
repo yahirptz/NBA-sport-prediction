@@ -334,7 +334,7 @@ class Service:
             if self.research is not None:
                 guard = timedelta(seconds=max(self.settings.network_guard_seconds, 90))
                 if not any(row["stage"] == "final" and timestamp(row["due_at"]) <= now + guard for row in pending):
-                    self._prop_call(self.research.poll, now, evaluated=bool(result["evaluated"]))
+                    self._prop_call(self.research.poll, now, evaluated=bool(result["evaluated"]), network=network)
                 else:
                     self.research.errors_due |= bool(result["evaluated"])
             if network and self.learning is not None and not self._startup_due(now):

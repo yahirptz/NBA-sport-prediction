@@ -32,7 +32,7 @@ def _event_day(wager, zone):
 
 
 def _status(row):
-    return (_paid(row) or row.get("evaluation") or {}).get("status", "open")
+    return row.get("manual_status") or (_paid(row) or row.get("evaluation") or {}).get("status", "open")
 
 
 def _empty():
@@ -61,45 +61,43 @@ def _materialize(summary):
 
 
 def balances(snapshot):
-    accounts = {row["platform"]: row["starting_cents"] for row in snapshot["accounts"]}
-
-    def account(platform=None):
-        transactions = Counter()
-        for row in snapshot["transactions"]:
-            currency = row["amount_cents"]
-            if platform is None or row["platform"] == platform:
-                kind = "transfers_out" if row["kind"] == "transfer" else row["kind"]
-                transactions[kind] += currency
-            if row["kind"] == "transfer" and (platform is None or row["to_platform"] == platform):
-                transactions["transfers_in"] += currency
-        summary = _empty()
-        for wager in snapshot["wagers"]:
-            if platform is None or wager["platform"] == platform:
-                _accumulate(summary, wager)
-        starting = sum(accounts.values()) if platform is None else accounts[platform]
-        cash_balance = (starting + transactions["deposit"] - transactions["withdrawal"] + transactions["cash_bonus"]
-                        + transactions["transfers_in"] - transactions["transfers_out"] + summary["pnl_cents"])
-        total_staked = summary["staked_cents"] + summary["pending_stake_cents"]
-        limit = snapshot.get("settings", {}).get("spending_limit_cents")
-        return {"starting_cents": starting, "available_cents": cash_balance - summary["pending_stake_cents"],
-                "recorded_cents": cash_balance, "pending_stake_cents": summary["pending_stake_cents"],
-                "total_staked_cents": total_staked, "total_returns_cents": summary["returns_cents"],
-                "net_profit_cents": summary["pnl_cents"], "profit_units": summary["pnl_units"],
-                "deposits_cents": transactions["deposit"], "withdrawals_cents": transactions["withdrawal"],
-                "bonus_cents": transactions["cash_bonus"], "promotion_cents": transactions["promo_credit"] - transactions["promo_debit"],
-                "transfers_in_cents": transactions["transfers_in"], "transfers_out_cents": transactions["transfers_out"],
-                "wager_count": summary["count"], "settled_count": summary["settled"], "pending_count": summary["pending"],
-                "average_stake_cents": _ratio(total_staked, summary["count"]),
-                "roi": _ratio(summary["pnl_cents"], summary["staked_cents"]), "outcomes": dict(summary["outcomes"]),
-                "spending_limit_cents": limit, "over_exposure_limit": bool(limit and summary["pending_stake_cents"] > limit)}
-    return {"combined": account(), "platforms": {key: account(key) for key in accounts}}
+    transactions = Counter()
+    for row in snapshot["transactions"]:
+        transactions[row["kind"]] += row["amount_cents"]
+    summary = _empty()
+    for wager in snapshot["wagers"]:
+        _accumulate(summary, wager)
+    starting = (snapshot.get("bankroll") or {}).get("starting_cents", 0)
+    cash_balance = (starting + transactions["deposit"] - transactions["withdrawal"] + transactions["cash_bonus"]
+                    + summary["pnl_cents"])
+    total_staked = summary["staked_cents"] + summary["pending_stake_cents"]
+    limit = snapshot.get("settings", {}).get("spending_limit_cents")
+    return {"combined": {
+        "starting_cents": starting, "available_cents": cash_balance - summary["pending_stake_cents"],
+        "recorded_cents": cash_balance, "pending_stake_cents": summary["pending_stake_cents"],
+        "total_staked_cents": total_staked, "total_returns_cents": summary["returns_cents"],
+        "net_profit_cents": summary["pnl_cents"], "profit_units": summary["pnl_units"],
+        "deposits_cents": transactions["deposit"], "withdrawals_cents": transactions["withdrawal"],
+        "bonus_cents": transactions["cash_bonus"], "promotion_cents": transactions["promo_credit"] - transactions["promo_debit"],
+        "transfers_in_cents": transactions["transfer"], "transfers_out_cents": transactions["transfer"],
+        "wager_count": summary["count"], "settled_count": summary["settled"], "pending_count": summary["pending"],
+        "average_stake_cents": _ratio(total_staked, summary["count"]),
+        "roi": _ratio(summary["pnl_cents"], summary["staked_cents"]), "outcomes": dict(summary["outcomes"]),
+        "spending_limit_cents": limit, "over_exposure_limit": bool(limit and summary["pending_stake_cents"] > limit),
+    }}
 
 
-def _matches(row, filters):
+def wager_sports(row):
+    return {leg.get("sport") or row["sport"] for leg in row.get("legs", ())} or {row["sport"]}
+
+
+def wager_matches(row, filters):
     filters = filters or {}
-    for field in ("platform", "sport", "kind"):
+    for field in ("platform", "kind"):
         if filters.get(field) and row[field] not in filters[field]:
             return False
+    if filters.get("sport") and not ({row["sport"]} | wager_sports(row)).intersection(filters["sport"]):
+        return False
     return not filters.get("market") or any(leg["market"] in filters["market"] for leg in row["legs"])
 
 
@@ -109,7 +107,7 @@ def calendar_summary(snapshot, year, month=None, *, filters=None, date_basis="se
     total = _empty()
     days = defaultdict(_empty)
     for wager in snapshot["wagers"]:
-        if not _matches(wager, filters):
+        if not wager_matches(wager, filters):
             continue
         day = (_day(wager["payment"]["settled_at"], zone) if date_basis == "settlement" and _paid(wager)
                else _event_day(wager, zone))
@@ -121,22 +119,26 @@ def calendar_summary(snapshot, year, month=None, *, filters=None, date_basis="se
             "days": {key: _materialize(value) for key, value in sorted(days.items())}, "total": _materialize(total)}
 
 
-def _cash_timeline(snapshot, settled, zone, platforms):
+def _cash_timeline(snapshot, settled, zone):
     daily = defaultdict(lambda: {"cash": 0, "pnl": 0, "units": Decimal(0)})
-    for row in snapshot["accounts"]:
-        if not platforms or row["platform"] in platforms:
+    opening = snapshot.get("bankroll")
+    if opening:
+        history = snapshot["accounts"] if opening["source"] == "legacy" else [opening]
+        for row in history:
             daily[_day(row["opened_at"], zone)]["cash"] += row["starting_cents"]
     for row in snapshot["transactions"]:
-        day, amount = _day(row["at"], zone), row["amount_cents"]
-        if not platforms or row["platform"] in platforms:
-            daily[day]["cash"] += {"deposit": amount, "withdrawal": -amount, "cash_bonus": amount,
-                                   "transfer": -amount}.get(row["kind"], 0)
-        if row["kind"] == "transfer" and (not platforms or row["to_platform"] in platforms):
+        amount = {"deposit": row["amount_cents"], "withdrawal": -row["amount_cents"],
+                  "cash_bonus": row["amount_cents"]}.get(row["kind"], 0)
+        if amount:
+            day = _day(row["at"], zone)
             daily[day]["cash"] += amount
+    for wager in snapshot["wagers"]:
+        if _paid(wager):
+            day = _day(wager["payment"]["settled_at"], zone)
+            daily[day]["cash"] += _cash_profit(wager)
     for wager in settled:
         day = _day(wager["payment"]["settled_at"], zone)
         net = _cash_profit(wager)
-        daily[day]["cash"] += net
         daily[day]["pnl"] += net
         daily[day]["units"] += _ratio(net, wager["unit_cents"])
     cash = pnl = peak = drawdown = 0
@@ -154,7 +156,7 @@ def _cash_timeline(snapshot, settled, zone, platforms):
 
 def _categories(row):
     legs = row["legs"]
-    return {"platform": {row["platform_name"]}, "sport": {row["sport"]}, "record_type": {row["kind"]},
+    return {"platform": {row["platform_name"]}, "sport": wager_sports(row), "record_type": {row["kind"]},
             "legs": {str(len(legs))}, "player": {leg["player_name"] for leg in legs if leg.get("player_name")},
             "team": {leg["team"] for leg in legs if leg.get("team")}, "market": {leg["market"] for leg in legs},
             "period": {leg["period"] for leg in legs}, "direction": {
@@ -167,7 +169,7 @@ def performance(snapshot, *, filters=None, zone="America/Chicago", now=None):
     day = _day(now or utc_now(), zone)
     first = day.fromordinal(day.toordinal() - day.weekday())
     monthly, weekly, lifetime = _empty(), _empty(), _empty()
-    rows = [row for row in snapshot["wagers"] if _matches(row, filters)]
+    rows = [row for row in snapshot["wagers"] if wager_matches(row, filters)]
     settled = sorted([row for row in rows if _paid(row)], key=lambda item: (item["payment"]["settled_at"], item["id"]))
     groups = defaultdict(lambda: defaultdict(_empty))
     longest = {"won": 0, "lost": 0}
@@ -188,7 +190,7 @@ def performance(snapshot, *, filters=None, zone="America/Chicago", now=None):
         for group, values in _categories(row).items():
             for value in values:
                 _accumulate(groups[group][value], row)
-    timeline, drawdown = _cash_timeline(snapshot, settled, zone, (filters or {}).get("platform"))
+    timeline, drawdown = _cash_timeline(snapshot, settled, zone)
     # Bet-by-bet realized drawdown also catches a decline and recovery on the same date.
     peak = cumulative = 0
     for row in settled:

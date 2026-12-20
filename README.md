@@ -42,7 +42,11 @@ Phase 5.1 adds **AI's Final Prediction**, evidence-backed analyst discussion, in
 
 Phase 5.2 adds postgame research reviews, individual analyst performance, collective learning, and an optional pregame comparison of five selection methods. In **AI Research Center**, turn on **Compare five research methods** before running analysis to archive a matched study. Evaluations use verified final box scores in the background. [Phase 5.2 implementation report](PHASE_5_2_IMPLEMENTATION_REPORT.md)
 
-Phase 5.3 adds **Bet Tracker** for previously placed wagers, bankroll accounting, Quick Add confirmation, local screenshot OCR, and a P&L calendar. Personal records stay in a separate SQLite database. The existing worker checks verified basketball outcomes, while financial returns use confirmed ticket terms or the actual return you record. [Phase 5.3 implementation report](PHASE_5_3_IMPLEMENTATION_REPORT.md)
+**Bet Tracker** puts the P&L calendar and one shared bankroll up front. Set the opening balance and unit size under **Bankroll**. Use **Quick Add Bet** for previously placed wagers, either typed on one line or imported with local screenshot OCR. The tracker calculates potential payouts from your recorded price, and you can record or correct the actual return in Bet History. Personal records stay in a separate SQLite database. [Phase 5.3 implementation report](PHASE_5_3_IMPLEMENTATION_REPORT.md) · [Redesigned calendar](docs/bet-tracker-redesign/desktop.png)
+
+A sports ticket can mix NBA, NFL, college football, soccer, and tennis. Add each selection on its own line and include the sport, matchup, and game date when needed to identify the event. The worker recovers and caches available finals when it starts. Selections without a verified match or statistic stay pending, and **Settle Bet** lets you enter or correct the platform's actual return and individual leg grades.
+
+Choose **Prediction market** in Quick Add to record a Yes or No position on Polymarket, Kalshi, or a custom platform. Enter the price per share, share count, and actual cost including fees if applicable. Use **Settle Bet** to record sale proceeds or a confirmed resolution. These positions use the shared bankroll and P&L calendar.
 
 CourtPredict forecasts games between NBA franchises in the preseason, regular season, NBA Cup championship, Play-In and playoffs. Matchup pages identify forecasts that apply regular-season-validated models to other phases.
 

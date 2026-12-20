@@ -14,11 +14,12 @@ def main():
     parser = argparse.ArgumentParser(prog="python -m src.phase53")
     parser.add_argument("--config", default="phase1.toml")
     parser.add_argument("--root")
+    parser.add_argument("--refresh-sports", action="store_true", help="Check the public results feed for due non-NBA selections")
     parser.add_argument("command", choices=("evaluate", "calibration"))
     args = parser.parse_args()
     settings = ServiceSettings.load(args.config, args.root)
     if args.command == "evaluate":
-        report = refresh_settlements(settings, ParquetStore(settings.phase1.root).view())
+        report = refresh_settlements(settings, ParquetStore(settings.phase1.root).view(), refresh_external=args.refresh_sports)
     else:
         report = analyze_archive(audit_predictions(AnalysisStore(settings.phase1.root, settings.environment)))
     print(json.dumps(report, indent=2, ensure_ascii=False))

@@ -20,12 +20,15 @@ PLATFORMS = {
     "underdog": ("Underdog", "pickem"), "prizepicks": ("PrizePicks", "pickem"),
     "betmgm": ("BetMGM", "sportsbook"), "caesars": ("Caesars", "sportsbook"),
     "fanatics": ("Fanatics", "sportsbook"), "other": ("Other", "sportsbook"),
+    "polymarket": ("Polymarket", "prediction_market"), "kalshi": ("Kalshi", "prediction_market"),
+    "other-market": ("Other prediction market", "prediction_market"),
 }
 KINDS = {"single", "parlay", "pickem"}
+PLATFORM_KINDS = {"sportsbook", "pickem", "prediction_market"}
 PAYMENT_STATES = {"won", "lost", "push", "void", "cashed_out", "manually_settled", "corrected"}
 OUTCOMES = {"open", "pending_verification", "won", "lost", "push", "void", "partially_settled"}
 TRANSACTIONS = {"deposit", "withdrawal", "transfer", "cash_bonus", "promo_credit", "promo_debit"}
-SCHEMA = """
+LEGACY_SCHEMA = """
 CREATE TABLE IF NOT EXISTS configuration (
     key INTEGER PRIMARY KEY CHECK(key=1), zone TEXT NOT NULL, unit_cents INTEGER NOT NULL CHECK(unit_cents>0),
     spending_limit_cents INTEGER CHECK(spending_limit_cents>0)
@@ -75,7 +78,53 @@ CREATE TABLE IF NOT EXISTS payments (
     automatic INTEGER NOT NULL, UNIQUE(wager_id,revision)
 );
 """
-DB_VERSION = 1
+UNIVERSAL_SCHEMA = """
+CREATE TABLE bankroll (
+    key INTEGER PRIMARY KEY CHECK(key=1), starting_cents INTEGER NOT NULL CHECK(starting_cents>=0),
+    opened_at TEXT NOT NULL, source TEXT NOT NULL CHECK(source IN('legacy','manual'))
+);
+INSERT INTO bankroll SELECT 1, SUM(starting_cents), MIN(opened_at), 'legacy' FROM accounts HAVING COUNT(*)>0;
+CREATE TABLE cash_events_new (
+    id TEXT PRIMARY KEY, fingerprint TEXT UNIQUE NOT NULL, kind TEXT NOT NULL,
+    platform TEXT REFERENCES platforms(id), to_platform TEXT REFERENCES platforms(id),
+    amount_cents INTEGER NOT NULL CHECK(amount_cents>0), at TEXT NOT NULL, note TEXT NOT NULL, reference TEXT
+);
+INSERT INTO cash_events_new SELECT * FROM cash_events;
+DROP TABLE cash_events;
+ALTER TABLE cash_events_new RENAME TO cash_events;
+CREATE TABLE wagers_new (
+    id TEXT PRIMARY KEY, platform TEXT NOT NULL REFERENCES platforms(id), sport TEXT NOT NULL,
+    kind TEXT NOT NULL, stake_cents INTEGER NOT NULL CHECK(stake_cents>0),
+    unit_cents INTEGER NOT NULL CHECK(unit_cents>0), placed_at TEXT NOT NULL, event_date TEXT,
+    odds TEXT, multiplier TEXT, payout_terms TEXT, note TEXT NOT NULL, research_link TEXT,
+    record_revision INTEGER NOT NULL DEFAULT 1, fingerprint TEXT NOT NULL,
+    import_hash TEXT UNIQUE, external_id TEXT UNIQUE, potential_total_cents INTEGER CHECK(potential_total_cents>=0)
+);
+INSERT INTO wagers_new SELECT wagers.*, NULL FROM wagers;
+DROP TABLE wagers;
+ALTER TABLE wagers_new RENAME TO wagers;
+CREATE UNIQUE INDEX distinct_wager ON wagers(fingerprint);
+"""
+MULTISPORT_SCHEMA = """
+CREATE TABLE platforms_new (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN('sportsbook','pickem','prediction_market'))
+);
+INSERT INTO platforms_new SELECT * FROM platforms;
+DROP TABLE platforms;
+ALTER TABLE platforms_new RENAME TO platforms;
+CREATE TABLE market_positions (
+    wager_id TEXT PRIMARY KEY REFERENCES wagers(id) ON DELETE CASCADE,
+    title TEXT NOT NULL, side TEXT NOT NULL CHECK(side IN('yes','no')), entry_price TEXT NOT NULL,
+    quantity TEXT NOT NULL, market_reference TEXT
+);
+CREATE TABLE manual_wager_statuses (
+    id INTEGER PRIMARY KEY, wager_id TEXT NOT NULL REFERENCES wagers(id) ON DELETE CASCADE,
+    record_revision INTEGER NOT NULL, revision TEXT NOT NULL, status TEXT NOT NULL, method TEXT,
+    settled_at TEXT NOT NULL, UNIQUE(wager_id,record_revision,revision)
+);
+CREATE INDEX manual_wager_statuses_lookup ON manual_wager_statuses(wager_id,record_revision,id DESC);
+"""
+DB_VERSION = 4
 WELCOME = {"zone": "America/Chicago", "unit_cents": 500, "spending_limit_cents": None}
 
 
@@ -93,6 +142,60 @@ def _hash(value):
 
 def _stamp(value):
     return timestamp(value).isoformat(timespec="microseconds")
+
+
+def _schema_version(db):
+    return db.execute("PRAGMA user_version").fetchone()[0]
+
+
+def _install_market_platforms(db):
+    for key, (name, kind) in PLATFORMS.items():
+        if kind != "prediction_market":
+            continue
+        identity, label = key, name
+        suffix = 1
+        while not db.execute("INSERT OR IGNORE INTO platforms VALUES(?,?,?)", (identity, label, kind)).rowcount:
+            identity = f"{key}-position" if suffix == 1 else f"{key}-position-{suffix}"
+            label = f"{name} (positions)"
+            suffix += 1
+
+
+def _restore_missing_loss_returns(db):
+    db.execute("""
+        INSERT INTO payments(wager_id, revision, amount_cents, status, settled_at, recorded_at, source, automatic)
+        SELECT w.id, 'manual-loss:' || m.revision, 0, 'lost', m.settled_at, ?,
+               CASE WHEN w.kind = 'prediction_market' THEN 'prediction_market_' || m.method ELSE 'manual' END, 0
+        FROM wagers w
+        JOIN manual_wager_statuses m ON m.id = (
+            SELECT MAX(id) FROM manual_wager_statuses WHERE wager_id = w.id AND record_revision = w.record_revision
+        )
+        LEFT JOIN payments p ON p.id = (SELECT MAX(id) FROM payments WHERE wager_id = w.id)
+        WHERE m.status = 'lost' AND (p.amount_cents IS NULL OR p.automatic = 1)
+    """, (_stamp(utc_now()),))
+
+
+def _migrate(db):
+    """Advance the tracker atomically while retaining wager and receipt identifiers."""
+    db.execute("PRAGMA foreign_keys=OFF")
+    try:
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            version = _schema_version(db)
+            if version > DB_VERSION:
+                raise ValueError("This tracker requires a newer database version.")
+            for schema in (LEGACY_SCHEMA, UNIVERSAL_SCHEMA, MULTISPORT_SCHEMA)[version:]:
+                for statement in schema.split(";"):
+                    if statement.strip():
+                        db.execute(statement)
+            if version < 3:
+                _install_market_platforms(db)
+            if version < 4:
+                _restore_missing_loss_returns(db)
+            if db.execute("PRAGMA foreign_key_check").fetchone():
+                raise ValueError("The tracker contains inconsistent references.")
+            db.execute(f"PRAGMA user_version={DB_VERSION}")
+    finally:
+        db.execute("PRAGMA foreign_keys=ON")
 
 
 def decimal_value(value):
@@ -118,6 +221,12 @@ def dollars(value):
     return Decimal(value).scaleb(-2)
 
 
+def manual_return_cents(status, payment):
+    if payment and not payment["automatic"] and payment["status"] == status:
+        return payment["amount_cents"]
+    return 0 if status == "lost" else None
+
+
 def _clean(value, limit):
     return str(value or "").strip()[:limit]
 
@@ -127,8 +236,15 @@ def _leg(raw, sport):
 
     row = {key: raw[key] for key in (
         "player_id", "player_name", "team_id", "team", "opponent_team_id", "game_id", "tipoff_at", "label",
-        "manual", "scoring_profile", "event_date", "tie_rule",
+        "manual", "scoring_profile", "event_date", "tie_rule", "league", "provider_team_id",
+        "provider_player_id", "provider_opponent_id", "provider_sport", "provider", "opponent", "opponent_name",
+        "team_name", "home_team", "away_team", "competition", "settlement_rule",
     ) if raw.get(key) is not None}
+    sport = _clean(raw.get("sport") or sport, 30).upper()
+    if not sport or sport == "MIXED":
+        raise ValueError("Choose the sport for each selection.")
+    if event_id := _clean(raw.get("event_id") or raw.get("provider_event_id"), 100):
+        row["event_id"] = event_id
     market, period = raw.get("market"), raw.get("period", "full_game")
     operator = raw.get("operator", ">=")
     if market not in MARKET_DEFINITIONS or period not in PERIODS or operator not in OPERATORS:
@@ -148,10 +264,47 @@ def _leg(raw, sport):
         raise ValueError("A moneyline selection requires a team to win.")
     if row.get("tie_rule") not in {None, "push", "loss"}:
         raise ValueError("Choose a supported tie rule from the original ticket.")
-    if not row.get("label") and not (row.get("team") or row.get("player_name") or row.get("game_id")):
+    if not any(row.get(key) for key in ("label", "team", "player_name", "game_id", "event_id")):
         raise ValueError("Describe the selection or confirm its game.")
     return row | {"sport": sport, "market": market, "period": period, "operator": operator,
                   "threshold": format(threshold.normalize() if threshold else Decimal(0), "f")}
+
+
+def _canonical_legs(legs):
+    sports = {leg["sport"] for leg in legs}
+    keys = []
+    for leg in legs:
+        game = leg.get("game_id") or leg.get("event_id")
+        common = (leg["market"], leg["period"], leg["operator"], leg["threshold"], game,
+                  leg.get("player_id") or leg.get("player_name"), leg.get("team_id") or leg.get("team"),
+                  leg.get("label") if not game else None)
+        # Preserve the stored v1/v2 NBA fingerprint while isolating identical IDs across sports.
+        if len(sports) == 1 and not leg.get("event_id") and not leg.get("league"):
+            keys.append(common)
+        else:
+            keys.append((leg["sport"], leg.get("league"), leg.get("event_date") if not game else None,
+                         leg.get("opponent_name", leg.get("opponent")) if not game else None, *common))
+    return keys
+
+
+def _market_position(record):
+    from src.phase53.prediction_market import quote_market_position
+
+    market = record.get("market_position")
+    if not isinstance(market, dict):
+        raise ValueError("Enter the prediction-market position details.")
+    title = _clean(market.get("title"), 500)
+    side = _clean(market.get("side"), 10).lower()
+    if not title or side not in {"yes", "no"}:
+        raise ValueError("Enter a market title and choose Yes or No.")
+    # A round-tripped position retains its recorded cost, including acquisition fees if provided.
+    total = market.get("total_cost", record.get("stake"))
+    if total is None and type(market.get("total_cost_cents")) is int:
+        total = dollars(market["total_cost_cents"])
+    priced = quote_market_position(market.get("entry_price"), market.get("quantity"), total_cost=total)
+    return {"title": title, "side": side, "entry_price": format(priced["entry_price"].normalize(), "f"),
+            "quantity": format(priced["quantity"].normalize(), "f"), "total_cost_cents": cents(priced["total_cost"]),
+            "market_reference": _clean(market.get("market_reference"), 500) or None}
 
 
 class BetStore:
@@ -166,7 +319,8 @@ class BetStore:
     def _db(self, *, write=False):
         if write:
             self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-            self.path.touch(mode=0o600, exist_ok=True)
+            if not self.path.is_file():
+                self.path.touch(mode=0o600, exist_ok=True)
             source = str(self.path)
         elif not self.path.is_file():
             yield None
@@ -176,14 +330,18 @@ class BetStore:
         with closing(sqlite3.connect(source, timeout=8, uri=not write)) as db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA foreign_keys=ON")
-            version = db.execute("PRAGMA user_version").fetchone()[0]
+            version = _schema_version(db)
             if version > DB_VERSION:
                 raise ValueError("This tracker requires a newer database version.")
-            if version == 0:
-                if not write:
-                    yield None
-                    return
-                db.executescript(f"BEGIN IMMEDIATE; {SCHEMA} PRAGMA user_version={DB_VERSION}; COMMIT;")
+            if version == 0 and not write:
+                yield None
+                return
+            if version < DB_VERSION:
+                if write:
+                    _migrate(db)
+                else:
+                    with closing(sqlite3.connect(self.path, timeout=8)) as updater:
+                        _migrate(updater)
             with db:
                 db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
                 if write:
@@ -217,31 +375,50 @@ class BetStore:
     def save_platform(self, name, kind, *, platform_id=None):
         name = _clean(name, 80)
         key = platform_id or re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-")
-        if not name or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", key) or kind not in {"sportsbook", "pickem"}:
+        if not name or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", key) or kind not in PLATFORM_KINDS:
             raise ValueError("Enter a platform name and its record type.")
         with self._db(write=True) as db:
-            db.execute("INSERT INTO platforms VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,kind=excluded.kind",
-                       (key, name, kind))
+            saved = db.execute("INSERT INTO platforms VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name "
+                               "WHERE platforms.kind=excluded.kind", (key, name, kind))
+            if not saved.rowcount:
+                raise ValueError("That label already belongs to another platform type. Use a distinct name.")
         return key
 
+    def set_opening_balance(self, amount, *, opened_at=None):
+        """Set the universal starting cash without recording a deposit or changing wagers."""
+        with self._db(write=True) as db:
+            prior = db.execute("SELECT * FROM bankroll WHERE key=1").fetchone()
+            starting = cents(amount)
+            when = _stamp(opened_at or (prior["opened_at"] if prior else self.now()))
+            if not prior or (starting, when) != (prior["starting_cents"], prior["opened_at"]):
+                db.execute("INSERT INTO bankroll VALUES(1,?,?,'manual') ON CONFLICT(key) DO UPDATE SET "
+                           "starting_cents=excluded.starting_cents,opened_at=excluded.opened_at,source=excluded.source",
+                           (starting, when))
+            return dict(db.execute("SELECT starting_cents,opened_at,source FROM bankroll WHERE key=1").fetchone())
+
     def open_account(self, platform, starting=0, *, opened_at=None):
+        """Keep legacy opening receipts for old integrations without creating a new wallet."""
         with self._db(write=True) as db:
             if not db.execute("SELECT 1 FROM platforms WHERE id=?", (platform,)).fetchone():
                 raise ValueError("Choose a configured platform.")
             db.execute("INSERT OR IGNORE INTO accounts VALUES(?,?,?)",
                        (platform, cents(starting), _stamp(opened_at or self.now())))
+            db.execute("INSERT INTO bankroll SELECT 1,SUM(starting_cents),MIN(opened_at),'legacy' FROM accounts WHERE TRUE "
+                       "ON CONFLICT(key) DO UPDATE SET starting_cents=excluded.starting_cents,opened_at=excluded.opened_at "
+                       "WHERE bankroll.source='legacy'")
 
-    def cash_transaction(self, kind, platform, amount, *, to_platform=None, at=None, note="", reference=None):
+    def cash_transaction(self, kind, platform=None, amount=None, *, to_platform=None, at=None, note="", reference=None):
         amount = cents(amount)
-        if kind not in TRANSACTIONS or amount < 1 or (kind == "transfer") != bool(to_platform) or to_platform == platform:
-            raise ValueError("Enter a positive amount and the applicable platform accounts.")
+        if (kind not in TRANSACTIONS or amount < 1 or (kind == "transfer") != bool(to_platform)
+                or to_platform and (not platform or to_platform == platform)):
+            raise ValueError("Enter a positive movement amount and distinct labels for any legacy transfer.")
         when = _stamp(at or self.now())
         note, reference = _clean(note, 500), _clean(reference, 100) or None
         fingerprint = _hash([kind, platform, reference] if reference else [kind, platform, to_platform, amount, when])
         with self._db(write=True) as db:
-            if any(not db.execute("SELECT 1 FROM accounts WHERE platform=?", (key,)).fetchone()
+            if any(not db.execute("SELECT 1 FROM platforms WHERE id=?", (key,)).fetchone()
                    for key in (platform, to_platform) if key):
-                raise ValueError("Open the applicable platform accounts first.")
+                raise ValueError("Choose an existing platform label.")
             if row := db.execute("SELECT id,to_platform,amount_cents FROM cash_events WHERE fingerprint=?", (fingerprint,)).fetchone():
                 if (row["to_platform"], row["amount_cents"]) != (to_platform, amount):
                     raise ValueError("That cash receipt is already recorded with different terms.")
@@ -277,6 +454,16 @@ class BetStore:
             payment = db.execute("SELECT revision,amount_cents,status,settled_at,source,automatic FROM payments "
                                  "WHERE wager_id=? ORDER BY id DESC LIMIT 1", bound).fetchone()
             row["payment"] = dict(payment) if payment and payment["amount_cents"] is not None else None
+            manual = db.execute("SELECT revision,status,method,settled_at FROM manual_wager_statuses "
+                                "WHERE wager_id=? AND record_revision=? ORDER BY id DESC LIMIT 1",
+                                (*bound, row["record_revision"])).fetchone()
+            row["manual_settlement"] = dict(manual) if manual else None
+            row["manual_status"] = manual["status"] if manual else None
+            if manual and row["evaluation"]:
+                row["evaluation"]["manual_status"] = manual["status"]
+            market = db.execute("SELECT title,side,entry_price,quantity,market_reference FROM market_positions "
+                                "WHERE wager_id=?", bound).fetchone() if row["kind"] == "prediction_market" else None
+            row["market_position"] = dict(market) | {"total_cost_cents": row["stake_cents"]} if market else None
             row["research_link"] = _decoded(row["research_link"])
             row["payout_terms"] = _decoded(row["payout_terms"])
             row.pop("fingerprint")
@@ -298,30 +485,52 @@ class BetStore:
         with self._db(write=True) as db:
             return self._save_wager(db, record, wager_id=wager_id)
 
+    def save_market_position(self, record, *, wager_id=None):
+        """Record a previously filled binary position without contacting an exchange."""
+        payload = {key: record[key] for key in ("platform", "placed_at", "note", "external_id", "event_date") if key in record}
+        return self.save_wager(payload | {"sport": "PREDICTION_MARKET", "kind": "prediction_market", "market_position": record},
+                               wager_id=wager_id)
+
     def _save_wager(self, db, record, *, wager_id=None):
         from datetime import date
 
         previous = next(iter(self._wagers(db, wager_id)), None) if wager_id else None
         if wager_id and not previous:
             raise ValueError("The selected wager no longer exists.")
-        platform, sport, kind = record["platform"], _clean(record["sport"], 30).upper(), record["kind"]
-        if not sport or kind not in KINDS or not db.execute("SELECT 1 FROM accounts WHERE platform=?", (platform,)).fetchone():
-            raise ValueError("Choose a sport, wager type, and existing platform account.")
-        legs = [_leg(item, sport) for item in record.get("legs", ())]
-        if not 1 <= len(legs) <= 30 or (kind == "single" and len(legs) != 1) or (kind == "parlay" and len(legs) < 2):
-            raise ValueError("Confirm the number of selections for this wager type.")
-        canonical = [(leg["market"], leg["period"], leg["operator"], leg["threshold"], leg.get("game_id"),
-                      leg.get("player_id") or leg.get("player_name"), leg.get("team_id") or leg.get("team"),
-                      leg.get("label") if not leg.get("game_id") else None) for leg in legs]
-        if len(set(canonical)) != len(canonical):
-            raise ValueError("The wager lists the same selection more than once.")
+        platform, sport, kind = record["platform"], _clean(record.get("sport"), 30).upper(), record["kind"]
+        profile = db.execute("SELECT kind FROM platforms WHERE id=?", (platform,)).fetchone()
+        is_market = kind == "prediction_market"
+        if not profile or kind not in KINDS | {"prediction_market"}:
+            raise ValueError("Choose a sport, wager type, and platform label.")
+        if previous and is_market != (previous["kind"] == "prediction_market"):
+            raise ValueError("Keep prediction-market positions separate from sportsbook slips.")
+        if is_market:
+            if profile["kind"] != "prediction_market" or record.get("legs"):
+                raise ValueError("Choose a prediction-market platform for a single binary position.")
+            market = _market_position(record)
+            sport, legs, canonical = "PREDICTION_MARKET", [], market
+        else:
+            if profile["kind"] == "prediction_market" and (not previous or previous["platform"] != platform):
+                raise ValueError("Choose a sportsbook or pick'em platform for this slip.")
+            market = None
+            legs = [_leg(item, sport) for item in record.get("legs", ())]
+            if not 1 <= len(legs) <= 30 or (kind == "single" and len(legs) != 1) or (kind == "parlay" and len(legs) < 2):
+                raise ValueError("Confirm the number of selections for this wager type.")
+            sports = {leg["sport"] for leg in legs}
+            sport = next(iter(sports)) if len(sports) == 1 else "MIXED"
+            canonical = _canonical_legs(legs)
+            if len(set(canonical)) != len(canonical):
+                raise ValueError("The wager lists the same selection more than once.")
         unit = previous["unit_cents"] if previous else self._settings(db)["unit_cents"]
         if not previous and record.get("external_id") and record.get("recorded_unit_cents") is not None:
             unit = record["recorded_unit_cents"]
             if type(unit) is not int or not 1 <= unit <= 100_000_000_000:
                 raise ValueError("The original imported unit size is outside the supported range.")
-        stake = cents(record["stake"]) if record.get("stake") is not None else cents(
-            decimal_value(record["stake_units"]) * dollars(unit))
+        if market:
+            stake = market["total_cost_cents"]
+        else:
+            stake = cents(record["stake"]) if record.get("stake") is not None else cents(
+                decimal_value(record["stake_units"]) * dollars(unit))
         if stake < 1:
             raise ValueError("The recorded stake must be positive.")
         placed = _stamp(record.get("placed_at") or self.now())
@@ -335,18 +544,25 @@ class BetStore:
             if multiplier <= 0:
                 raise ValueError("The payout multiplier must be positive.")
             multiplier = format(multiplier, "f")
+        potential = (previous or {}).get("potential_total_cents")
+        if "potential_total" in record:
+            potential = cents(record["potential_total"]) if record["potential_total"] is not None else None
         terms = record.get("payout_terms")
+        if is_market and (odds or multiplier is not None or potential is not None or terms):
+            raise ValueError("Prediction-market positions settle by share redemption or proceeds, without sportsbook odds.")
         if terms is not None and (not isinstance(terms, dict) or len(_json(terms)) > 6500):
             raise ValueError("Payout terms must be a bounded, explicit rule record.")
         import_hash = record.get("import_hash") or (previous or {}).get("import_hash")
         if import_hash and not re.fullmatch(r"[0-9a-f]{64}", import_hash):
             raise ValueError("Invalid import fingerprint.")
         external_id = _clean(record.get("external_id") or (previous or {}).get("external_id"), 100) or None
-        fingerprint = _hash([platform, sport, kind, stake, placed, event_date, sorted(map(str, canonical)), odds, multiplier])
+        conditions = canonical if is_market else sorted(map(str, canonical))
+        fingerprint = _hash([platform, sport, kind, stake, placed, event_date, conditions, odds, multiplier])
         identity = wager_id or uuid4().hex
         changed = bool(previous and (
             [previous[k] for k in ("platform", "sport", "kind", "stake_cents", "placed_at", "event_date", "odds", "multiplier", "payout_terms")]
-            != [platform, sport, kind, stake, placed, event_date, odds, multiplier, terms] or previous["legs"] != legs))
+            != [platform, sport, kind, stake, placed, event_date, odds, multiplier, terms] or previous["legs"] != legs
+            or previous["market_position"] != market))
         revision = previous["record_revision"] + int(changed) if previous else 1
         research_link = (previous or {}).get("research_link")
         if changed:
@@ -355,10 +571,11 @@ class BetStore:
             self._invalidate_automatic(db, identity, f"edit:{revision}", _stamp(self.now()))
             research_link = None
         columns = ("id", "platform", "sport", "kind", "stake_cents", "unit_cents", "placed_at", "event_date", "odds",
-                   "multiplier", "payout_terms", "note", "research_link", "record_revision", "fingerprint", "import_hash", "external_id")
+                   "multiplier", "payout_terms", "note", "research_link", "record_revision", "fingerprint", "import_hash", "external_id",
+                   "potential_total_cents")
         values = (identity, platform, sport, kind, stake, unit, placed, event_date, odds, multiplier,
                   _json(terms) if terms else None, _clean(record.get("note"), 1000), _json(research_link) if research_link else None,
-                  revision, fingerprint, import_hash, external_id)
+                  revision, fingerprint, import_hash, external_id, potential)
         updates = ",".join(f"{column}=excluded.{column}" for column in columns[1:])
         try:
             db.execute(f"INSERT INTO wagers ({','.join(columns)}) VALUES({','.join('?' for _ in columns)}) "
@@ -368,6 +585,11 @@ class BetStore:
         if not previous or changed:
             db.execute("DELETE FROM wager_legs WHERE wager_id=?", (identity,))
             db.executemany("INSERT INTO wager_legs VALUES(?,?,?)", [(identity, i, _json(leg)) for i, leg in enumerate(legs)])
+            if market:
+                db.execute("INSERT INTO market_positions VALUES(?,?,?,?,?,?) ON CONFLICT(wager_id) DO UPDATE SET "
+                           "title=excluded.title,side=excluded.side,entry_price=excluded.entry_price,"
+                           "quantity=excluded.quantity,market_reference=excluded.market_reference",
+                           (identity, *(market[key] for key in ("title", "side", "entry_price", "quantity", "market_reference"))))
         return self._wagers(db, identity)[0]
 
     def delete_wager(self, identity):
@@ -415,25 +637,126 @@ class BetStore:
             return self._payment(db, identity, revision, amount=amounts, status=status, settled_at=when,
                                  source=_clean(source, 80), automatic=False)
 
+    def _manual_grade(self, db, wager, leg_results, at):
+        from src.phase53.settlement import DEFINITE, _overall
+
+        if leg_results is None:
+            return False
+        if not isinstance(leg_results, (list, tuple)) or len(leg_results) != len(wager["legs"]):
+            raise ValueError("Enter each recorded selection result in its original order.")
+        previous = wager.get("evaluation") or {}
+        before = previous.get("legs", ())
+        legs = [dict(before[i]) if i < len(before) else {"status": "open"} for i in range(len(leg_results))]
+        changed = False
+        for index, result in enumerate(leg_results):
+            if result is None:
+                continue
+            if not isinstance(result, dict) or result.get("status") not in DEFINITE:
+                raise ValueError("Choose a win, loss, push, or void for each graded selection.")
+            status = result["status"]
+            actual = result.get("actual_value")
+            value = format(decimal_value(actual), "f") if actual is not None and str(actual).strip() else None
+            prior = legs[index]
+            if prior.get("source") == "user_reported_manual_condition":
+                if (prior.get("status"), prior.get("actual_value")) == (status, value):
+                    continue
+                verified = prior.get("verified_check")
+            else:
+                verified = prior if prior.get("source") or prior.get("source_revision") else None
+            legs[index] = {"status": status, "actual_value": value, "source": "user_reported_manual_condition", "observed_at": at}
+            if verified is not None:
+                legs[index]["verified_check"] = verified
+            changed = True
+        if not changed:
+            return False
+        new_revision = _hash(["manual-legs", previous.get("revision"), legs])
+        db.execute("INSERT INTO evaluations(wager_id,record_revision,revision,status,evaluated_at,legs) VALUES(?,?,?,?,?,?)",
+                   (wager["id"], wager["record_revision"], new_revision, _overall(legs, wager["kind"]), at, _json(legs)))
+        return True
+
+    def settle_manually(self, identity, *, status=None, amount=None, settled_at=None, leg_results=None, method=None,
+                        expected_record_revision=None):
+        """Apply the reported statuses and actual return as one atomic receipt."""
+        now = _stamp(self.now())
+        at = _stamp(settled_at) if settled_at is not None else None
+        if (at is not None and at > now) or (status is not None and status not in PAYMENT_STATES):
+            raise ValueError("Choose a settlement status and a date that has occurred.")
+        proceeds = cents(amount) if amount is not None and str(amount).strip() else None
+        if proceeds is not None and status is None:
+            raise ValueError("Choose an overall result for the actual return.")
+        with self._db(write=True) as db:
+            wager = next(iter(self._wagers(db, identity)), None)
+            if wager is None:
+                raise ValueError("The selected wager no longer exists.")
+            if expected_record_revision is not None and wager["record_revision"] != expected_record_revision:
+                raise ValueError("The selections changed. Review the slip before settling it.")
+            prior = wager.get("manual_settlement") or {}
+            latest = wager.get("payment") or {}
+            at = at or prior.get("settled_at") or latest.get("settled_at") or now
+            if at < wager["placed_at"]:
+                raise ValueError("Settlement cannot precede the recorded wager.")
+            is_market = wager["kind"] == "prediction_market"
+            if is_market:
+                method = method or ("sale" if status == "cashed_out" else "resolution" if status else None)
+                if method not in {"sale", "resolution"} or status is None or leg_results:
+                    raise ValueError("Record a prediction-market resolution or sale with its overall result.")
+            elif method is not None:
+                raise ValueError("A share resolution or sale applies only to prediction markets.")
+            if proceeds is None:
+                proceeds = manual_return_cents(status, latest)
+            if status and proceeds is None and latest and not latest["automatic"] and status != latest["status"]:
+                raise ValueError("Enter the actual return when correcting an already settled bet.")
+            graded = self._manual_grade(db, wager, leg_results, now)
+            marked = status is not None and (status, method, at) != (prior.get("status"), prior.get("method"), prior.get("settled_at"))
+            if marked:
+                revision = _hash(["manual-overall", prior.get("revision"), status, method, at])
+                db.execute("INSERT INTO manual_wager_statuses(wager_id,record_revision,revision,status,method,settled_at) "
+                           "VALUES(?,?,?,?,?,?)", (identity, wager["record_revision"], revision, status, method, at))
+            if proceeds is not None:
+                source = f"prediction_market_{method}" if is_market else "manual"
+                revision = _hash(["manual-proceeds", latest.get("revision"), proceeds, status, source, at])
+                paid = self._payment(db, identity, revision, amount=proceeds, status=status, settled_at=at,
+                                     source=source, automatic=False)
+            else:
+                paid = False
+                if marked or graded:
+                    revision = _hash(["manual-invalidate", wager["record_revision"], (wager.get("payment") or {}).get("revision")])
+                    self._invalidate_automatic(db, identity, revision, at)
+            return graded or marked or paid
+
     def record_evaluation(self, identity, revision, legs, *, status, evaluated_at=None, automatic_return=None,
                           expected_record_revision=None, expected_evaluation_revision=None):
         if status not in OUTCOMES:
             raise ValueError("Unknown evaluation status.")
         when = _stamp(evaluated_at or self.now())
         with self._db(write=True) as db:
-            current = db.execute("SELECT record_revision,placed_at FROM wagers WHERE id=?", (identity,)).fetchone()
-            if not current or (expected_record_revision is not None and current["record_revision"] != expected_record_revision):
+            current = db.execute("SELECT record_revision,placed_at,kind FROM wagers WHERE id=?", (identity,)).fetchone()
+            if (not current or current["kind"] == "prediction_market"
+                    or (expected_record_revision is not None and current["record_revision"] != expected_record_revision)):
                 return False
+            previous = db.execute("SELECT revision,legs FROM evaluations WHERE wager_id=? AND record_revision=? ORDER BY id DESC LIMIT 1",
+                                  (identity, current["record_revision"])).fetchone()
             if expected_record_revision is not None:
-                previous = db.execute("SELECT revision FROM evaluations WHERE wager_id=? AND record_revision=? ORDER BY id DESC LIMIT 1",
-                                      (identity, current["record_revision"])).fetchone()
                 if (previous["revision"] if previous else None) != expected_evaluation_revision:
                     return False
+            if previous:
+                preserved = _decoded(previous["legs"])
+                if len(preserved) == len(legs):
+                    legs = [old | {"verified_check": (new.get("verified_check") if new.get("source") == "user_reported_manual_condition" else new)}
+                            if old.get("source") == "user_reported_manual_condition" else new
+                            for old, new in zip(preserved, legs, strict=True)]
+            manual_leg = any(row.get("source") == "user_reported_manual_condition" for row in legs)
+            if manual_leg:
+                from src.phase53.settlement import _overall
+
+                status = _overall(legs, current["kind"])
             grade = db.execute("INSERT OR IGNORE INTO evaluations(wager_id,record_revision,revision,status,evaluated_at,legs)"
                                " VALUES(?,?,?,?,?,?)", (identity, current["record_revision"], revision, status, when, _json(legs)))
             if not grade.rowcount:
                 return False
-            if automatic_return:
+            manual = db.execute("SELECT 1 FROM manual_wager_statuses WHERE wager_id=? AND record_revision=? LIMIT 1",
+                                (identity, current["record_revision"])).fetchone() if automatic_return else None
+            if automatic_return and not (manual or manual_leg):
                 paid_at = max(current["placed_at"], _stamp(automatic_return.get("settled_at") or when))
                 payout_revision = f'auto:{current["record_revision"]}:{revision}'
                 if automatic_return.get("invalidate"):
@@ -445,46 +768,41 @@ class BetStore:
             return True
 
     def record_manual_leg(self, identity, index, *, status, actual=None):
-        from src.phase53.settlement import DEFINITE, _overall
-
-        if status not in DEFINITE:
-            raise ValueError("Choose an observed win, loss, push, or void.")
         wager = self.wager(identity)
         if not wager or type(index) is not int or not 0 <= index < len(wager["legs"]):
             raise ValueError("Choose a recorded selection.")
-        prior = wager.get("evaluation") or {}
-        legs = prior.get("legs") or [{"status": "open"} for _ in wager["legs"]]
-        value = format(decimal_value(actual), "f") if actual is not None and str(actual).strip() else None
-        previous = legs[index]
-        if previous.get("source") == "user_reported_manual_condition" and (previous["status"], previous.get("actual_value")) == (status, value):
-            return False
-        legs[index] = {"status": status, "actual_value": value, "source": "user_reported_manual_condition",
-                       "observed_at": _stamp(self.now())}
-        revision = _hash(["manual", prior.get("revision"), legs])
-        return self.record_evaluation(identity, revision, legs, status=_overall(legs, wager["kind"]),
-                                      expected_record_revision=wager["record_revision"],
-                                      expected_evaluation_revision=prior.get("revision"))
+        results = [None] * len(wager["legs"])
+        results[index] = {"status": status, "actual_value": actual}
+        return self.settle_manually(identity, leg_results=results, expected_record_revision=wager["record_revision"])
+
+    def _snapshot(self, db):
+        data = {"settings": self._settings(db), "platforms": [{"id": key, "name": value[0], "kind": value[1]}
+                for key, value in PLATFORMS.items()], "bankroll": None, "accounts": [], "transactions": [],
+                "wagers": [], "unit_history": []}
+        if db:
+            opening = db.execute("SELECT starting_cents,opened_at,source FROM bankroll WHERE key=1").fetchone()
+            data.update(bankroll=dict(opening) if opening else None,
+                        platforms=self._rows(db, "SELECT * FROM platforms ORDER BY name"),
+                        accounts=self._rows(db, "SELECT a.*,p.name FROM accounts a JOIN platforms p ON p.id=a.platform ORDER BY p.name"),
+                        transactions=self._rows(db, "SELECT id,kind,platform,to_platform,amount_cents,at,note,reference FROM cash_events ORDER BY at,id"),
+                        wagers=self._wagers(db), unit_history=self._rows(db, "SELECT at,unit_cents FROM unit_history ORDER BY id"))
+        return data
 
     def snapshot(self):
         from src.phase53.analytics import balances
 
         with self._db() as db:
-            data = {"settings": self._settings(db), "platforms": [{"id": key, "name": v[0], "kind": v[1]}
-                    for key, v in PLATFORMS.items()], "accounts": [], "transactions": [], "wagers": [], "unit_history": []}
-            if db:
-                data.update(platforms=self._rows(db, "SELECT * FROM platforms ORDER BY name"),
-                            accounts=self._rows(db, "SELECT a.*,p.name FROM accounts a JOIN platforms p ON p.id=a.platform ORDER BY p.name"),
-                            transactions=self._rows(db, "SELECT id,kind,platform,to_platform,amount_cents,at,note,reference FROM cash_events ORDER BY at,id"),
-                            wagers=self._wagers(db), unit_history=self._rows(db, "SELECT at,unit_cents FROM unit_history ORDER BY id"))
+            data = self._snapshot(db)
         return data | {"balances": balances(data)}
 
     def evaluation_history(self, identity):
         with self._db() as db:
             if db is None:
-                return {"evaluations": [], "payments": []}
+                return {"evaluations": [], "payments": [], "manual_statuses": []}
             return {"evaluations": [row | {"legs": _decoded(row["legs"])} for row in self._rows(
                 db, "SELECT * FROM evaluations WHERE wager_id=? ORDER BY id", (identity,))],
-                    "payments": self._rows(db, "SELECT * FROM payments WHERE wager_id=? ORDER BY id", (identity,))}
+                    "payments": self._rows(db, "SELECT * FROM payments WHERE wager_id=? ORDER BY id", (identity,)),
+                    "manual_statuses": self._rows(db, "SELECT * FROM manual_wager_statuses WHERE wager_id=? ORDER BY id", (identity,))}
 
     def export_json(self):
         data = self.snapshot()
@@ -494,7 +812,8 @@ class BetStore:
     def export_csv(self):
         output = StringIO(newline="")
         fields = ("id", "platform", "sport", "kind", "placed_at", "event_date", "stake_cents", "unit_cents",
-                  "odds", "multiplier", "legs", "evaluation", "payment", "research_link")
+                  "odds", "multiplier", "potential_total_cents", "legs", "market_position", "evaluation", "payment",
+                  "manual_settlement", "research_link")
         writer = csv.DictWriter(output, fields)
         writer.writeheader()
         for wager in self.wagers():
@@ -517,19 +836,36 @@ class BetStore:
             return {"imported": added, "duplicates": duplicate}
 
     def reconcile(self):
-        snapshot = self.snapshot()
-        balance, accounts = snapshot["balances"]["combined"], snapshot["balances"]["platforms"]
-        fields = ("starting_cents", "recorded_cents", "available_cents", "pending_stake_cents", "total_returns_cents",
-                  "net_profit_cents", "promotion_cents", "deposits_cents", "withdrawals_cents")
-        differences = {key: balance[key] - sum(row[key] for row in accounts.values()) for key in fields}
-        differences["combined_transfers"] = balance["transfers_in_cents"] - balance["transfers_out_cents"]
-        return {"balanced": not any(differences.values()), "accounts": len(accounts), "wagers": len(snapshot["wagers"]),
-                "cash_events": len(snapshot["transactions"]), "differences_cents": differences}
+        from src.phase53.analytics import balances
+
+        with self._db() as db:
+            data = self._snapshot(db)
+            control = {"returns": 0, "pending": 0, "pnl": 0}
+            flows = {}
+            if db:
+                control = db.execute("""SELECT
+                    COALESCE(SUM(p.amount_cents),0) AS returns,
+                    COALESCE(SUM(CASE WHEN p.amount_cents IS NULL THEN w.stake_cents ELSE 0 END),0) AS pending,
+                    COALESCE(SUM(p.amount_cents - w.stake_cents),0) AS pnl
+                    FROM wagers w LEFT JOIN payments p ON p.id=(SELECT MAX(id) FROM payments WHERE wager_id=w.id)
+                """).fetchone()
+                flows = {row["kind"]: row["amount"] for row in db.execute(
+                    "SELECT kind,SUM(amount_cents) AS amount FROM cash_events GROUP BY kind")}
+        balance = balances(data)["combined"]
+        external_cash = flows.get("deposit", 0) - flows.get("withdrawal", 0) + flows.get("cash_bonus", 0)
+        opening = data["bankroll"] or {}
+        recorded = opening.get("starting_cents", 0) + external_cash + control["pnl"]
+        expected = {"recorded_cents": recorded, "available_cents": recorded - control["pending"],
+                    "pending_stake_cents": control["pending"], "total_returns_cents": control["returns"],
+                    "net_profit_cents": control["pnl"]}
+        differences = {key: balance[key] - value for key, value in expected.items()}
+        return {"balanced": not any(differences.values()), "accounts": int(bool(opening)), "wagers": len(data["wagers"]),
+                "cash_events": len(data["transactions"]), "differences_cents": differences}
 
     def backup_bytes(self):
         with self._db() as db:
             if db is None:
-                raise ValueError("Create a tracker account before exporting its backup.")
+                raise ValueError("Add a bankroll or wager before exporting its backup.")
             # SQLite serialize preserves an atomic copy of the active read transaction.
             return db.serialize()
 
@@ -542,12 +878,19 @@ class BetStore:
             names = {row[0] for row in incoming.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
             expected = {"configuration", "unit_history", "platforms", "accounts", "cash_events", "wagers",
                         "wager_legs", "wager_edits", "evaluations", "payments"}
-            if (names != expected or incoming.execute("PRAGMA user_version").fetchone()[0] != DB_VERSION
+            version = _schema_version(incoming)
+            if version >= 2:
+                expected.add("bankroll")
+            if version >= 3:
+                expected.update({"market_positions", "manual_wager_statuses"})
+            if (names != expected or not 1 <= version <= DB_VERSION
                     or incoming.execute("PRAGMA quick_check").fetchone()[0] != "ok"
                     or incoming.execute("PRAGMA foreign_key_check").fetchone()):
                 raise ValueError("The file is not a valid tracker backup for this version.")
             if incoming.execute("SELECT 1 FROM sqlite_schema WHERE type IN ('trigger','view','virtual')").fetchone():
                 raise ValueError("The tracker backup contains an unexpected database object.")
+            if version < DB_VERSION:
+                _migrate(incoming)
             self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             self.path.touch(mode=0o600, exist_ok=True)
             with closing(sqlite3.connect(self.path, timeout=8)) as existing:

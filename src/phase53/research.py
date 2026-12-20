@@ -25,9 +25,8 @@ def _condition(leg, *, paper=False):
 
 def research_matches(research_store, wager):
     """Find complete exact wager or exact leg matches against earlier pregame receipts."""
-    if wager.get("sport") != "NBA":
-        return []
-    conditions = Counter(item for row in wager["legs"] if (item := _condition(row)) is not None)
+    conditions = Counter(item for row in wager["legs"] if row.get("sport", wager.get("sport")) == "NBA"
+                         and (item := _condition(row)) is not None)
     if not conditions:
         return []
     matches = []
