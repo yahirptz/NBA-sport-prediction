@@ -124,7 +124,7 @@ CREATE TABLE manual_wager_statuses (
 );
 CREATE INDEX manual_wager_statuses_lookup ON manual_wager_statuses(wager_id,record_revision,id DESC);
 """
-DB_VERSION = 4
+DB_VERSION = 5
 WELCOME = {"zone": "America/Chicago", "unit_cents": 500, "spending_limit_cents": None}
 
 
@@ -174,6 +174,15 @@ def _restore_missing_loss_returns(db):
     """, (_stamp(utc_now()),))
 
 
+def _add_wager_dates(db):
+    for field in ("entered_at", "wager_date", "calendar_date"):
+        db.execute(f"ALTER TABLE wagers ADD COLUMN {field} TEXT")
+    zone = ZoneInfo(db.execute("SELECT zone FROM configuration").fetchone()[0])
+    placed = db.execute("SELECT id,placed_at FROM wagers").fetchall()
+    db.executemany("UPDATE wagers SET wager_date=? WHERE id=?",
+                   [(timestamp(at).tz_convert(zone).date().isoformat(), identity) for identity, at in placed])
+
+
 def _migrate(db):
     """Advance the tracker atomically while retaining wager and receipt identifiers."""
     db.execute("PRAGMA foreign_keys=OFF")
@@ -191,6 +200,8 @@ def _migrate(db):
                 _install_market_platforms(db)
             if version < 4:
                 _restore_missing_loss_returns(db)
+            if version < 5:
+                _add_wager_dates(db)
             if db.execute("PRAGMA foreign_key_check").fetchone():
                 raise ValueError("The tracker contains inconsistent references.")
             db.execute(f"PRAGMA user_version={DB_VERSION}")
@@ -225,6 +236,14 @@ def manual_return_cents(status, payment):
     if payment and not payment["automatic"] and payment["status"] == status:
         return payment["amount_cents"]
     return 0 if status == "lost" else None
+
+
+def _date_text(value):
+    if value is None or value == "":
+        return None
+    from datetime import date
+
+    return date.fromisoformat(str(value)).isoformat()
 
 
 def _clean(value, limit):
@@ -487,7 +506,8 @@ class BetStore:
 
     def save_market_position(self, record, *, wager_id=None):
         """Record a previously filled binary position without contacting an exchange."""
-        payload = {key: record[key] for key in ("platform", "placed_at", "note", "external_id", "event_date") if key in record}
+        fields = ("platform", "placed_at", "note", "external_id", "event_date", "wager_date", "calendar_date")
+        payload = {key: record[key] for key in fields if key in record}
         return self.save_wager(payload | {"sport": "PREDICTION_MARKET", "kind": "prediction_market", "market_position": record},
                                wager_id=wager_id)
 
@@ -521,7 +541,8 @@ class BetStore:
             canonical = _canonical_legs(legs)
             if len(set(canonical)) != len(canonical):
                 raise ValueError("The wager lists the same selection more than once.")
-        unit = previous["unit_cents"] if previous else self._settings(db)["unit_cents"]
+        settings = self._settings(db)
+        unit = previous["unit_cents"] if previous else settings["unit_cents"]
         if not previous and record.get("external_id") and record.get("recorded_unit_cents") is not None:
             unit = record["recorded_unit_cents"]
             if type(unit) is not int or not 1 <= unit <= 100_000_000_000:
@@ -533,10 +554,22 @@ class BetStore:
                 decimal_value(record["stake_units"]) * dollars(unit))
         if stake < 1:
             raise ValueError("The recorded stake must be positive.")
-        placed = _stamp(record.get("placed_at") or self.now())
-        if timestamp(placed) > timestamp(self.now()):
+        now = _stamp(self.now())
+        placed = _stamp(record.get("placed_at") or (previous or {}).get("placed_at") or now)
+        if placed > now:
             raise ValueError("The recorded placement time cannot be in the future.")
-        event_date = date.fromisoformat(str(record["event_date"])).isoformat() if record.get("event_date") else None
+        entered = previous["entered_at"] if previous else now
+        if not previous and record.get("external_id") and "entered_at" in record:
+            entered = _stamp(record["entered_at"]) if record["entered_at"] else None
+        wager_date = _date_text(record.get("wager_date"))
+        if not wager_date and previous and placed == previous["placed_at"]:
+            wager_date = previous["wager_date"]
+        wager_date = wager_date or timestamp(placed).tz_convert(settings["zone"]).date().isoformat()
+        if date.fromisoformat(wager_date) > timestamp(now).tz_convert(settings["zone"]).date():
+            raise ValueError("The wager date cannot be in the future.")
+        calendar_date = (_date_text(record["calendar_date"]) if "calendar_date" in record
+                         else (previous or {}).get("calendar_date"))
+        event_date = _date_text(record.get("event_date"))
         odds = _clean(record.get("odds"), 30) or None
         multiplier = record.get("multiplier")
         if multiplier is not None:
@@ -572,10 +605,10 @@ class BetStore:
             research_link = None
         columns = ("id", "platform", "sport", "kind", "stake_cents", "unit_cents", "placed_at", "event_date", "odds",
                    "multiplier", "payout_terms", "note", "research_link", "record_revision", "fingerprint", "import_hash", "external_id",
-                   "potential_total_cents")
+                   "potential_total_cents", "entered_at", "wager_date", "calendar_date")
         values = (identity, platform, sport, kind, stake, unit, placed, event_date, odds, multiplier,
                   _json(terms) if terms else None, _clean(record.get("note"), 1000), _json(research_link) if research_link else None,
-                  revision, fingerprint, import_hash, external_id, potential)
+                  revision, fingerprint, import_hash, external_id, potential, entered, wager_date, calendar_date)
         updates = ",".join(f"{column}=excluded.{column}" for column in columns[1:])
         try:
             db.execute(f"INSERT INTO wagers ({','.join(columns)}) VALUES({','.join('?' for _ in columns)}) "
@@ -591,6 +624,13 @@ class BetStore:
                            "quantity=excluded.quantity,market_reference=excluded.market_reference",
                            (identity, *(market[key] for key in ("title", "side", "entry_price", "quantity", "market_reference"))))
         return self._wagers(db, identity)[0]
+
+    def set_calendar_date(self, identity, value):
+        """Reassign the calendar day without editing the ticket or its payments."""
+        day = _date_text(value)
+        with self._db(write=True) as db:
+            if not db.execute("UPDATE wagers SET calendar_date=? WHERE id=?", (day, identity)).rowcount:
+                raise ValueError("The selected wager no longer exists.")
 
     def delete_wager(self, identity):
         with self._db(write=True) as db:
@@ -811,7 +851,8 @@ class BetStore:
 
     def export_csv(self):
         output = StringIO(newline="")
-        fields = ("id", "platform", "sport", "kind", "placed_at", "event_date", "stake_cents", "unit_cents",
+        fields = ("id", "platform", "sport", "kind", "placed_at", "entered_at", "wager_date", "event_date", "calendar_date",
+                  "stake_cents", "unit_cents",
                   "odds", "multiplier", "potential_total_cents", "legs", "market_position", "evaluation", "payment",
                   "manual_settlement", "research_link")
         writer = csv.DictWriter(output, fields)

@@ -72,6 +72,9 @@ def csv_records(content):
                 "external_id": row["id"], "recorded_unit_cents": unit,
                 "potential_total": dollars(potential) if potential is not None else None,
             }
+            for field in ("entered_at", "wager_date", "calendar_date"):
+                if field in row:
+                    record[field] = row[field] or None
             if kind == "prediction_market":
                 position = json.loads(row.get("market_position") or "null")
                 if (legs or not isinstance(position, dict) or type(position.get("total_cost_cents")) is not int

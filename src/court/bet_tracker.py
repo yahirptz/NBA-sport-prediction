@@ -280,7 +280,7 @@ def _calendar(data, snapshot, zone):
     selected = _date(st.query_params.get("day"), today)
     annual = st.query_params.get("period") == "year"
     display = "units" if st.query_params.get("display") == "units" else "dollars"
-    basis = "event" if st.query_params.get("basis") == "event" else "settlement"
+    basis = "settlement" if st.query_params.get("basis") == "settlement" else "event"
     valid_platforms = {row["id"] for row in snapshot["platforms"]}
     platforms = [key for key in st.query_params.get_all("platform") if key in valid_platforms]
     valid_sports = {sport for row in snapshot["wagers"] for sport in wager_sports(row)}
@@ -334,8 +334,8 @@ def _calendar(data, snapshot, zone):
                                        default=platforms, format_func={x["id"]: x["name"] for x in snapshot["platforms"]}.get)
             sports = st.multiselect("Sport", sorted(valid_sports), default=sports, format_func=sport_name)
             markets = st.multiselect("Market", list(MARKET_DEFINITIONS), default=markets, format_func=market_name)
-            date_basis = st.radio("Date basis", ("settlement", "event"), horizontal=True, index=int(basis == "event"),
-                                  format_func=str.capitalize)
+            date_basis = st.radio("Date basis", ("event", "settlement"), horizontal=True, index=int(basis == "settlement"),
+                                  format_func={"event": "Event date", "settlement": "Settlement date"}.get)
             if st.form_submit_button("Apply filters"):
                 st.query_params.from_dict({"view": "bet-tracker", "day": str(selected), "tab": "calendar",
                                            "period": "year" if annual else "month", "display": display, "basis": date_basis,

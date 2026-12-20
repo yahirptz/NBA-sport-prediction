@@ -56,7 +56,7 @@ def test_lost_with_no_amount_stays_settled_and_corrections_count_once(tmp_path):
     assert datetime.fromisoformat(row["payment"]["settled_at"]) == SETTLED
     assert not reopened.settle_manually(identity, status="lost", amount="")
     _check_totals(reopened, current=9000, available=9000, pending=0, pnl=-1000, units="-2")
-    day = calendar_summary(reopened.snapshot(), 2026, 12)["days"][SETTLED.date().isoformat()]
+    day = calendar_summary(reopened.snapshot(), 2026, 12, date_basis="settlement")["days"][SETTLED.date().isoformat()]
     assert (day["settled"], day["pending"], day["pnl_cents"], day["pnl_units"]) == (1, 0, -1000, Decimal("-2"))
 
     assert reopened.record_evaluation(identity, "temporary-missing-final", [{"status": "open"}], status="open",
@@ -78,7 +78,7 @@ def test_lost_with_no_amount_stays_settled_and_corrections_count_once(tmp_path):
     assert datetime.fromisoformat(corrected["payment"]["settled_at"]) == SETTLED
     assert [row["amount_cents"] for row in reopened.evaluation_history(identity)["payments"]] == [0, 2500]
     _check_totals(reopened, current=11500, available=11500, pending=0, pnl=1500, units="3")
-    day = calendar_summary(reopened.snapshot(), 2026, 12)["days"][SETTLED.date().isoformat()]
+    day = calendar_summary(reopened.snapshot(), 2026, 12, date_basis="settlement")["days"][SETTLED.date().isoformat()]
     assert (day["settled"], day["pending"], day["pnl_cents"], day["pnl_units"]) == (1, 0, 1500, Decimal("3"))
 
 
@@ -101,6 +101,8 @@ def test_v3_repairs_only_current_lost_slips_missing_actual_returns(tmp_path, res
         db.execute("DELETE FROM payments WHERE wager_id IN (?,?)", (missing, other))
         db.execute("UPDATE payments SET amount_cents=NULL,status='corrected',source='automatic_correction',automatic=1 "
                    "WHERE wager_id=? AND amount_cents=0", (retract,))
+        for column in ("entered_at", "wager_date", "calendar_date"):
+            db.execute(f"ALTER TABLE wagers DROP COLUMN {column}")
         db.execute("PRAGMA user_version=3")
         db.commit()
         backup = db.serialize()
@@ -122,7 +124,7 @@ def test_v3_repairs_only_current_lost_slips_missing_actual_returns(tmp_path, res
     assert [row["amount_cents"] for row in reopened.evaluation_history(missing)["payments"]] == [0]
     assert [row["amount_cents"] for row in reopened.evaluation_history(retract)["payments"]] == [2500, None, 0]
     _check_totals(reopened, current=8400, available=7400, pending=1000, pnl=-2800, units="-5.6")
-    history = calendar_summary(snapshot, 2026, 12)["days"][SETTLED.date().isoformat()]
+    history = calendar_summary(snapshot, 2026, 12, date_basis="settlement")["days"][SETTLED.date().isoformat()]
     assert (history["settled"], history["pnl_cents"]) == (3, -2800)
     with closing(sqlite3.connect(reopened.path)) as db:
         assert db.execute("PRAGMA user_version").fetchone() == (DB_VERSION,)
