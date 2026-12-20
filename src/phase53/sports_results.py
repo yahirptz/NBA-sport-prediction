@@ -362,6 +362,11 @@ def _fetch(root, target, previous, now, transport):
             old = prior.get(row["id"]) or {}
             row["observed_at"] = ((old.get("observed_at") or previous.get("observed_at") or observed)
                                   if row == {key: val for key, val in old.items() if key != "observed_at"} else observed)
+        if events:
+            # A scoreboard refresh may omit an earlier game. Preserve its verified final until a replacement
+            # observation for the same provider ID is available.
+            received = {row["id"] for row in events}
+            events += [row for identity, row in prior.items() if identity not in received and row["status"] == "final"]
         stored = {"events": events or previous.get("events", []), "observed_at": observed}
         stored["next_at"] = (now + _ttl(stored["events"], now, target)).isoformat()
     atomic_bytes(_path(root, target), _doc(stored).encode())
@@ -434,6 +439,20 @@ def _tennis_score(event):
     return tuple(map(sum, sets)), winners
 
 
+def _scoreline(event, sport):
+    teams = event["teams"]
+    if sport == "TENNIS":
+        if _tennis_score(event) is None:
+            return None
+        scores = [", ".join(map(str, row["sets"])) for row in teams]
+    else:
+        scores = [_integer(row["score"]) for row in teams]
+        if None in scores:
+            return None
+    return " · ".join(f'{str(row.get("name") or row["id"])[:96]} {score}'
+                      for row, score in zip(teams, scores, strict=True))
+
+
 def _player_box(leg, event, team):
     name = _text(leg.get("player_name"))
     pid = str(leg.get("provider_player_id") or "")
@@ -500,6 +519,8 @@ def _result(leg, match, summary=None):
     receipt = source | media | {"source_revision": _digested([target[:3], event["id"], event["source_status"],
                                      [(entry["id"], entry["score"], entry["winner"], entry["sets"]) for entry in final["teams"]],
                                      str(value) if value is not None else None, (subject or {}).get("id")])[:32]}
+    if scoreline := _scoreline(final, _sport(leg)):
+        receipt["scoreline"] = scoreline
     if summary and (box_observed := final.get("observed_at") or summary[2].get("observed_at")):
         receipt["observed_at"] = max(observed, box_observed)
     if value is None:
@@ -581,11 +602,12 @@ class _Catalog:
             summary = next((row for row in box if row[3]["id"] == event["id"]), None)
         return _result(leg, match, summary)
 
-    def due(self, leg, zone):
+    def due(self, leg, zone, *, reuse_completed=False):
         matches, needed, _ = self.gather(leg, zone, False)
         if len(matches) == 1:
             _, target, _, event, _ = matches[0]
-            if (event["status"] == "final" and self.now - _instant(event["tipoff"]) > timedelta(days=3)
+            historical = self.now - _instant(event["tipoff"]) > timedelta(days=3)
+            if (event["status"] == "final" and (reuse_completed or historical)
                     and self.observe(leg, zone, False)["status"] in {"won", "lost", "push"}):
                 return None
             if detail := _summary_target(target, event, leg):
@@ -595,12 +617,14 @@ class _Catalog:
                     if not cutoff or cutoff <= self.now), default=None)
 
 
-def collect_external_results(root, legs, now, *, refresh=True, zone=LOCAL, transport=None, max_requests=MAX_REQUESTS):
+def collect_external_results(root, legs, now, *, refresh=True, zone=LOCAL, transport=None, max_requests=MAX_REQUESTS,
+                             reuse_completed=False):
     """Return observations in leg order and a count of public feed requests attempted."""
     catalog = _Catalog(root, timestamp(now), min(MAX_REQUESTS, max(0, int(max_requests))), transport or _transport)
     legs = list(legs)
     if refresh and catalog.max_requests:
-        due = [(expiry, index) for index, leg in enumerate(legs) if (expiry := catalog.due(leg, zone)) is not None]
+        due = [(expiry, index) for index, leg in enumerate(legs)
+               if (expiry := catalog.due(leg, zone, reuse_completed=reuse_completed)) is not None]
         # Unchecked feeds and then the longest-overdue feeds get the request budget first.
         for _, index in sorted(due):
             if catalog.requests >= catalog.max_requests:

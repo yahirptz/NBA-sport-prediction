@@ -101,6 +101,7 @@ def test_v3_repairs_only_current_lost_slips_missing_actual_returns(tmp_path, res
         db.execute("DELETE FROM payments WHERE wager_id IN (?,?)", (missing, other))
         db.execute("UPDATE payments SET amount_cents=NULL,status='corrected',source='automatic_correction',automatic=1 "
                    "WHERE wager_id=? AND amount_cents=0", (retract,))
+        db.execute("DROP TABLE wager_imports")
         for column in ("entered_at", "wager_date", "calendar_date"):
             db.execute(f"ALTER TABLE wagers DROP COLUMN {column}")
         db.execute("PRAGMA user_version=3")

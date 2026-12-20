@@ -5,6 +5,7 @@ from datetime import date
 from decimal import Decimal
 from html import escape
 from pathlib import Path
+from sqlite3 import Error as SQLiteError
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
@@ -110,12 +111,12 @@ def _leg_html(data, leg, zone, result):
     sport = leg.get("sport") or "NBA"
     pictogram, sport_title = SPORT_NAMES.get(sport, ("·", sport_name(sport)))
     subject = leg.get("player_name") or leg.get("team_name") or leg.get("team") or ""
+    observation = result.get("verified_check") or result
     if sport == "NBA" and leg.get("player_id"):
         photo = media_html(data.settings, "player", leg["player_id"], subject, initials(subject))
     elif sport == "NBA" and leg.get("team"):
         photo = team_logo(data.settings, leg["team"])
     else:
-        observation = result.get("verified_check") or result
         media_root = BetStore(data.root, environment=data.service.environment).path.parent / "sports-media"
         cached = cached_media_path(media_root, observation.get("media_url"))
         photo = f'<span class="bt-sport-icon" title="{escape(sport_title)}" aria-hidden="true">{pictogram}</span>'
@@ -134,9 +135,12 @@ def _leg_html(data, leg, zone, result):
         market = market[len(subject) + 3:]
     actual = result.get("actual_value")
     state = result.get("status") or "open"
-    if actual is not None:
+    score = observation.get("scoreline")
+    if score and MARKET_DEFINITIONS[leg["market"]].subject != "player":
+        detail = str(score)
+    elif actual is not None:
         detail = f'Actual {actual}'
-    elif start := leg.get("tipoff_at") or result.get("event_tipoff_at"):
+    elif start := leg.get("tipoff_at") or observation.get("event_tipoff_at"):
         detail = time_label(start, zone, full=True)
     else:
         detail = ""
@@ -343,6 +347,20 @@ def _calendar(data, snapshot, zone):
                 st.rerun()
 
 
+def check_results(data, store, *, wager_ids=None, pending_only=False):
+    try:
+        with st.spinner("Checking verified results…"):
+            result = refresh_settlements(data.service, data.view, data.now, store=store, wager_ids=wager_ids,
+                                         pending_only=pending_only, refresh_external=data.service.environment == "production")
+    except (OSError, SQLiteError, ValueError):
+        st.error("The result check could not finish. Saved settlements are still available.")
+    else:
+        checked, updated = result["checked"], result["updated"]
+        st.session_state["bt-result-message"] = (f'{checked} {"slip" if checked == 1 else "slips"} checked · '
+                                                 f'{updated} {"result update" if updated == 1 else "result updates"}')
+        st.rerun()
+
+
 def _history(data, store, snapshot, zone):
     from src.court.bet_forms import ticket
 
@@ -353,6 +371,8 @@ def _history(data, store, snapshot, zone):
             ticket(data, store, snapshot, zone, selected)
             return
     st.subheader("Bet History")
+    if st.button("Check All Pending", key="bt-check-pending"):
+        check_results(data, store, pending_only=True)
     filters = _filters(snapshot, "bt-history")
     rows = [row for row in snapshot["wagers"] if wager_matches(row, filters)]
     size = 12
@@ -492,6 +512,8 @@ def render_bet_tracker(data):
             f'<nav aria-label="Bet Tracker pages">{tabs}</nav><nav aria-label="Tracker settings">{tools}</nav></div></div>')
     if message := st.session_state.pop("bt-message", None):
         st.success(message)
+    if results := st.session_state.pop("bt-result-message", None):
+        st.info(results)
     if tab == "calendar":
         _wallet(snapshot)
         _calendar(data, snapshot, zone)

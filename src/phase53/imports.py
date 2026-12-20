@@ -9,7 +9,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from pathlib import Path
 
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from src.phase53.store import KINDS, _leg, _market_position, dollars
 
@@ -105,7 +105,13 @@ def recognize(content):
         root = Path(folder)
         path = root / "slip.png"
         with Image.open(BytesIO(content)) as image:
-            image.convert("RGB").save(path)
+            frame = ImageOps.exif_transpose(image).convert("RGBA")
+            scale = min(2, 1000 / frame.width, (MAX_PIXELS / (frame.width * frame.height)) ** .5)
+            if scale > 1:
+                frame = frame.resize((round(frame.width * scale), round(frame.height * scale)), Image.Resampling.LANCZOS)
+            background = Image.new("RGB", frame.size, "white")
+            background.paste(frame, mask=frame.getchannel("A"))
+            background.save(path)
         if executable := shutil.which("tesseract"):
             command, engine = [executable, str(path), "stdout", "--psm", "6"], "Tesseract"
         elif platform.system() == "Darwin" and (executable := shutil.which("clang")):
@@ -124,5 +130,6 @@ def recognize(content):
             result = subprocess.run(command, capture_output=True, timeout=40, check=True, text=True)
         except (OSError, subprocess.SubprocessError):
             return {"fingerprint": fingerprint, "text": "", "engine": engine, "warning": "Local OCR could not read the image. Enter the slip text manually."}
-    return {"fingerprint": fingerprint, "text": result.stdout.strip()[:12000], "engine": engine,
+    output = result.stdout.strip()
+    return {"fingerprint": fingerprint, "text": output[:12000], "engine": engine, "truncated": len(output) > 12000,
             "warning": "Review every extracted field before saving."}

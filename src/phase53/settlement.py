@@ -10,7 +10,7 @@ from src.phase1.storage import timestamp, utc_now
 from src.phase42.advanced import TABLES, read_advanced
 from src.phase53.markets import MARKET_DEFINITIONS, OPERATORS, PERIOD_STATS, market_support
 from src.phase53.pricing import quote_potential
-from src.phase53.store import BetStore, decimal_value, dollars
+from src.phase53.store import BetStore, cents, decimal_value, dollars
 from src.phase5.settlement import _outcomes, _visible
 from src.phase42.ledger import _score
 
@@ -164,10 +164,14 @@ def _condition(leg, schedule, version, boxes, events):
     teams = boxes["teams"].get(gid, [])
     roster = boxes["players"].get(gid, [])
     try:
-        final_score = _score(teams, schedule) if teams and roster else None
+        final_score = _score(teams, schedule) if teams else None
     except (KeyError, TypeError, ValueError):
         final_score = None
-    source = _receipt("verified_final_box", version["revision"], observed)
+    metadata = {"event_tipoff_at": schedule.get("actual_tipoff_at") or schedule.get("tipoff_at")}
+    if final_score is not None:
+        home, away = (schedule.get(f"{side}_team") or side.capitalize() for side in ("home", "away"))
+        metadata["scoreline"] = f"{home} {final_score[0]} · {away} {final_score[1]}"
+    source = _receipt("verified_final_box", version["revision"], observed, **metadata)
     if final_score is None:
         return source | {"status": "pending_verification", "reason": "verified_complete_box_unavailable"}
     period, market = leg.get("period", "full_game"), leg["market"]
@@ -193,7 +197,7 @@ def _condition(leg, schedule, version, boxes, events):
         actual = _period_value(leg, reconstruction, person, final_score, schedule)
         source = _receipt("verified_period_play_by_play", events[0]["revision"],
                           max(timestamp(events[0]["retrieved_at"]), timestamp(observed)).isoformat(),
-                          box_revision=version["revision"])
+                          box_revision=version["revision"], **metadata)
     if actual is None or not (_number(actual) or isinstance(actual, Decimal) and actual.is_finite()):
         return source | {"status": "pending_verification", "reason": "matching_statistic_unavailable"}
     actual_decimal = Decimal(str(actual))
@@ -286,12 +290,17 @@ def external_check_due(store, now):
                                                 zone=snapshot["settings"]["zone"])
 
 
-def refresh_settlements(settings, view, now=None, *, store=None, refresh_external=False, external_transport=None):
-    """Refresh each ticket from independent verified observations and explicit payout terms."""
+def refresh_settlements(settings, view, now=None, *, store=None, refresh_external=False, external_transport=None,
+                        wager_ids=None, pending_only=False):
+    """Refresh selected tickets and preserve recorded manual returns."""
     at = timestamp(now or utc_now())
     store = store or BetStore(settings.phase1.root, environment=settings.environment)
     snapshot = store.snapshot()
-    wagers = snapshot["wagers"]
+    if isinstance(wager_ids, str):
+        wager_ids = (wager_ids,)
+    selected = None if wager_ids is None else frozenset(wager_ids)
+    wagers = [wager for wager in snapshot["wagers"]
+              if (selected is None or wager["id"] in selected) and (not pending_only or not wager["payment"])]
     ids = {leg["game_id"] for wager in wagers for leg in wager["legs"] if leg.get("sport", "NBA") == "NBA"
            and leg.get("game_id") and market_support(leg)["automatically_settleable"]}
     external = _external_work(wagers)
@@ -302,8 +311,9 @@ def refresh_settlements(settings, view, now=None, *, store=None, refresh_externa
         from src.phase53.sports_results import collect_external_results
 
         zone = snapshot["settings"]["zone"]
-        observations, requests = collect_external_results(store.path.parent / "sports-results", list(external.values()), at, zone=zone,
-                                                         refresh=refresh_external, transport=external_transport)
+        observations, requests = collect_external_results(
+            store.path.parent / "sports-results", list(external.values()), at, zone=zone,
+            refresh=refresh_external, transport=external_transport, reuse_completed=selected is not None or pending_only)
         other_results = dict(zip(external, observations, strict=True))
         if refresh_external and external_transport is None and settings.environment == "production":
             from src.phase53.sports_media import cache_media
@@ -343,7 +353,7 @@ def refresh_settlements(settings, view, now=None, *, store=None, refresh_externa
             if completed and result["status"] in DEFINITE:
                 completion_times.append(timestamp(completed))
             checks.append(result)
-        for index, old in enumerate(previous.get("legs", [])):
+        for index, old in enumerate(previous.get("legs", [])[:len(checks)]):
             if old.get("source") == "user_reported_manual_condition":
                 checks[index] = old | {"verified_check": checks[index]}
         status = _overall(checks, wager["kind"])
@@ -353,8 +363,13 @@ def refresh_settlements(settings, view, now=None, *, store=None, refresh_externa
             continue
         effective = max(completion_times, default=at)
         payout = calculate_return(wager, checks, settled_at=min(effective, at))
-        if payout is None and (wager.get("payment") or {}).get("automatic"):
-            payout = {"invalidate": True, "settled_at": at}
+        payment = wager.get("payment") or {}
+        if payment.get("automatic"):
+            if payout is None:
+                payout = {"invalidate": True, "settled_at": at}
+            elif (cents(payout["amount"]), payout["status"]) == (payment["amount_cents"], payment["status"]):
+                # Updating evidence or its display must not repost the same cash on a different day.
+                payout = None
         updated += store.record_evaluation(wager["id"], revision, checks, status=status, evaluated_at=at,
                                            automatic_return=payout, expected_record_revision=wager["record_revision"],
                                            expected_evaluation_revision=previous.get("revision"))

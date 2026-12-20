@@ -124,7 +124,7 @@ CREATE TABLE manual_wager_statuses (
 );
 CREATE INDEX manual_wager_statuses_lookup ON manual_wager_statuses(wager_id,record_revision,id DESC);
 """
-DB_VERSION = 5
+DB_VERSION = 6
 WELCOME = {"zone": "America/Chicago", "unit_cents": 500, "spending_limit_cents": None}
 
 
@@ -202,6 +202,10 @@ def _migrate(db):
                 _restore_missing_loss_returns(db)
             if version < 5:
                 _add_wager_dates(db)
+            if version < 6:
+                db.execute("CREATE TABLE wager_imports (fingerprint TEXT PRIMARY KEY, wager_id TEXT NOT NULL "
+                           "REFERENCES wagers(id) ON DELETE CASCADE)")
+                db.execute("CREATE INDEX wager_imports_ticket ON wager_imports(wager_id)")
             if db.execute("PRAGMA foreign_key_check").fetchone():
                 raise ValueError("The tracker contains inconsistent references.")
             db.execute(f"PRAGMA user_version={DB_VERSION}")
@@ -496,9 +500,21 @@ class BetStore:
         with self._db() as db:
             return next(iter(self._wagers(db, identity)), None) if db else None
 
-    def import_exists(self, fingerprint):
+    @staticmethod
+    def _import_owner(db, fingerprints, exclude=None):
+        if not fingerprints:
+            return None
+        placeholders = ",".join("?" for _ in fingerprints)
+        return db.execute(f"""
+            SELECT id FROM (
+                SELECT id FROM wagers WHERE import_hash IN ({placeholders})
+                UNION ALL SELECT wager_id FROM wager_imports WHERE fingerprint IN ({placeholders})
+            ) WHERE id IS NOT ? LIMIT 1
+        """, (*fingerprints, *fingerprints, exclude)).fetchone()
+
+    def import_exists(self, *fingerprints):
         with self._db() as db:
-            return db is not None and bool(db.execute("SELECT 1 FROM wagers WHERE import_hash=?", (fingerprint,)).fetchone())
+            return db is not None and bool(self._import_owner(db, fingerprints))
 
     def save_wager(self, record, *, wager_id=None):
         with self._db(write=True) as db:
@@ -506,7 +522,8 @@ class BetStore:
 
     def save_market_position(self, record, *, wager_id=None):
         """Record a previously filled binary position without contacting an exchange."""
-        fields = ("platform", "placed_at", "note", "external_id", "event_date", "wager_date", "calendar_date")
+        fields = ("platform", "placed_at", "note", "external_id", "event_date", "wager_date", "calendar_date",
+                  "import_hash", "import_fingerprints")
         payload = {key: record[key] for key in fields if key in record}
         return self.save_wager(payload | {"sport": "PREDICTION_MARKET", "kind": "prediction_market", "market_position": record},
                                wager_id=wager_id)
@@ -530,8 +547,8 @@ class BetStore:
             market = _market_position(record)
             sport, legs, canonical = "PREDICTION_MARKET", [], market
         else:
-            if profile["kind"] == "prediction_market" and (not previous or previous["platform"] != platform):
-                raise ValueError("Choose a sportsbook or pick'em platform for this slip.")
+            if profile["kind"] == "prediction_market" and kind != "parlay" and (not previous or previous["platform"] != platform):
+                raise ValueError("Use Prediction market entry for a standalone share position.")
             market = None
             legs = [_leg(item, sport) for item in record.get("legs", ())]
             if not 1 <= len(legs) <= 30 or (kind == "single" and len(legs) != 1) or (kind == "parlay" and len(legs) < 2):
@@ -585,13 +602,21 @@ class BetStore:
             raise ValueError("Prediction-market positions settle by share redemption or proceeds, without sportsbook odds.")
         if terms is not None and (not isinstance(terms, dict) or len(_json(terms)) > 6500):
             raise ValueError("Payout terms must be a bounded, explicit rule record.")
+        if not is_market and profile["kind"] == "prediction_market" and (terms or {}).get("confirmed"):
+            raise ValueError("Record the actual payout for a prediction-market combo after settlement.")
         import_hash = record.get("import_hash") or (previous or {}).get("import_hash")
-        if import_hash and not re.fullmatch(r"[0-9a-f]{64}", import_hash):
+        aliases = record.get("import_fingerprints", ())
+        if not isinstance(aliases, (list, tuple)) or len(aliases) > 20:
+            raise ValueError("Invalid imported slip sources.")
+        fingerprints = [*aliases, *([import_hash] if import_hash else [])]
+        if any(not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value) for value in fingerprints):
             raise ValueError("Invalid import fingerprint.")
         external_id = _clean(record.get("external_id") or (previous or {}).get("external_id"), 100) or None
         conditions = canonical if is_market else sorted(map(str, canonical))
         fingerprint = _hash([platform, sport, kind, stake, placed, event_date, conditions, odds, multiplier])
         identity = wager_id or uuid4().hex
+        if self._import_owner(db, fingerprints, exclude=identity):
+            raise ValueError("This wager or imported slip is already recorded.")
         changed = bool(previous and (
             [previous[k] for k in ("platform", "sport", "kind", "stake_cents", "placed_at", "event_date", "odds", "multiplier", "payout_terms")]
             != [platform, sport, kind, stake, placed, event_date, odds, multiplier, terms] or previous["legs"] != legs
@@ -615,6 +640,9 @@ class BetStore:
                        f"ON CONFLICT(id) DO UPDATE SET {updates}", values)
         except sqlite3.IntegrityError as exc:
             raise ValueError("This wager or imported slip is already recorded.") from exc
+        if aliases:
+            db.executemany("INSERT OR IGNORE INTO wager_imports(fingerprint,wager_id) VALUES(?,?)",
+                           [(value, identity) for value in set(aliases)])
         if not previous or changed:
             db.execute("DELETE FROM wager_legs WHERE wager_id=?", (identity,))
             db.executemany("INSERT INTO wager_legs VALUES(?,?,?)", [(identity, i, _json(leg)) for i, leg in enumerate(legs)])
@@ -924,6 +952,8 @@ class BetStore:
                 expected.add("bankroll")
             if version >= 3:
                 expected.update({"market_positions", "manual_wager_statuses"})
+            if version >= 6:
+                expected.add("wager_imports")
             if (names != expected or not 1 <= version <= DB_VERSION
                     or incoming.execute("PRAGMA quick_check").fetchone()[0] != "ok"
                     or incoming.execute("PRAGMA foreign_key_check").fetchone()):

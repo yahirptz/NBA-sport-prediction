@@ -87,6 +87,7 @@ def test_v4_migration_preserves_receipts_and_csv_dates(tmp_path):
     ledger = store.evaluation_history(wager["id"])
     previous = store.snapshot()
     with closing(sqlite3.connect(store.path)) as db, db:
+        db.execute("DROP TABLE wager_imports")
         for column in ("entered_at", "wager_date", "calendar_date"):
             db.execute(f"ALTER TABLE wagers DROP COLUMN {column}")
         db.execute("PRAGMA user_version=4")
