@@ -134,6 +134,16 @@ def test_truncated_recognition_demands_review():
     assert any("review limit" in warning for warning in clipped["warnings"])
 
 
+@pytest.mark.parametrize("label", ["12 Markets", "12 Legs", "12 Picks", "12 Selections", "Markets: 12"])
+def test_polymarket_count_headers_require_review_when_incomplete(label):
+    pages = {b"receipt": f"Polymarket US\n{label}\nNBA Boston Celtics ML on 2026-12-19"}
+    draft = recognize_slip(pages, ocr=_ocr(pages))
+    preview = _parse(draft)
+    assert draft["expected_legs"] == 12
+    assert preview["extracted_legs"] == 1 and preview["requires_review"]
+    assert any("12 selections" in warning for warning in preview["warnings"])
+
+
 def test_native_ocr_reads_two_overlapping_rendered_screenshots():
     font = ImageFont.load_default(size=29)
 
