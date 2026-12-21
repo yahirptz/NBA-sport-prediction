@@ -7,7 +7,7 @@ import streamlit as st
 
 from src.court.ai_learning import render_learning, render_postgame
 from src.court.ai_results import ROUNDS, render_details, render_final, render_history
-from src.court.components import label, section, time_label
+from src.court.components import label, link_to, section, time_label
 from src.court.data import STATS
 from src.phase1.storage import timestamp, utc_now
 from src.phase42.slate import PLAYER_STATS
@@ -169,13 +169,22 @@ def _settings(connection, config, games):
 def render_ai_research(data):
     st.html(f'<style>{Path(__file__).with_name("ai_research.css").read_text(encoding="utf-8")}</style>')
     st.title("AI Research Center")
+    history = st.query_params.get("section") == "history"
+    research_link = link_to("Research", "ai-research", action=not history)
+    history_link = link_to("AI Prediction History", "ai-research", action=history, section="history")
+    st.html(f'<nav class="cp-ai-navigation" aria-label="AI Research Center">{research_link}{history_link}</nav>')
+    store = AnalysisStore(data.root, data.service.environment)
+    if history:
+        from src.court.ai_history import render_prediction_history
+
+        render_prediction_history(store, data)
+        return
     config_path = os.environ.get("COURTPREDICT_RESEARCH_CONFIG", "phase5.toml")
     try:
         config = ResearchSettings.load(config_path)
     except (OSError, ValueError, TypeError) as error:
         st.error(str(error))
         return
-    store = AnalysisStore(data.root, data.service.environment)
     store.recover()
     active = store.active()
     games = eligible_slate(data.service, now=data.now, view=data.view)

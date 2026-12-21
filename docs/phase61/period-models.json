@@ -1,0 +1,1146 @@
+{
+  "model": "phase61-period-empirical-v1",
+  "status": "experimental_research",
+  "holdout_from": "2026-10-01",
+  "coverage": {
+    "event_games": 1642,
+    "verified_games": 1641,
+    "player_market_games": {
+      "pts": 1640,
+      "reb": 1619,
+      "ast": 1544
+    },
+    "sources": {
+      "historical_archive": 1229,
+      "billmill_game_events": 412
+    },
+    "external_requests": 0
+  },
+  "periods": {
+    "h1": {
+      "ast": {
+        "paired_rows": 8541,
+        "games": 388,
+        "dates": 57,
+        "observed_rate": 0.3245521601685985,
+        "baseline": {
+          "mean_probability": 0.33398531055404757,
+          "brier": 0.21930703982468938,
+          "log_loss": 0.6304542291574916,
+          "mae": 1.1915162650657478
+        },
+        "challenger": {
+          "mean_probability": 0.36006212834162926,
+          "brier": 0.17718802180244292,
+          "log_loss": 0.5338695265077315,
+          "mae": 1.0048628086802138
+        },
+        "baseline_deltas": {
+          "brier": -0.04211901802224646,
+          "mae": -0.186653456385534,
+          "log_loss": -0.09658470264976016
+        },
+        "paired_brier": {
+          "n": 8541,
+          "dates": 57,
+          "delta": -0.042119018022246484,
+          "day_block_95_interval": [
+            -0.045229779743001686,
+            -0.03939724092080369
+          ]
+        },
+        "threshold_gte": 2,
+        "personalized_holdout_rows": 7523,
+        "historical_brier_gate": true
+      },
+      "game_total": {
+        "paired_rows": 412,
+        "games": 412,
+        "dates": 57,
+        "observed_rate": 0.6019417475728155,
+        "baseline": {
+          "mean_probability": 0.708706265256306,
+          "brier": 0.2510065423379887,
+          "log_loss": 0.6982313036700749,
+          "mae": 9.863400270169922
+        },
+        "challenger": {
+          "mean_probability": 0.7092577136217363,
+          "brier": 0.24457106671925463,
+          "log_loss": 0.6833377133035323,
+          "mae": 9.717372220440737
+        },
+        "baseline_deltas": {
+          "brier": -0.00643547561873406,
+          "mae": -0.14602804972918548,
+          "log_loss": -0.014893590366542586
+        },
+        "paired_brier": {
+          "n": 412,
+          "dates": 57,
+          "delta": -0.006435475618734071,
+          "day_block_95_interval": [
+            -0.010098734686750259,
+            -0.0017052450802477342
+          ]
+        },
+        "threshold_gte": 110,
+        "personalized_holdout_rows": 412,
+        "historical_brier_gate": true
+      },
+      "pts": {
+        "paired_rows": 9085,
+        "games": 412,
+        "dates": 57,
+        "observed_rate": 0.1778756191524491,
+        "baseline": {
+          "mean_probability": 0.19418351243706322,
+          "brier": 0.14650183064696434,
+          "log_loss": 0.4690255687368414,
+          "mae": 3.974545758417729
+        },
+        "challenger": {
+          "mean_probability": 0.21750082769399784,
+          "brier": 0.11737128192752885,
+          "log_loss": 0.3834559849639431,
+          "mae": 3.347284497914869
+        },
+        "baseline_deltas": {
+          "brier": -0.02913054871943549,
+          "mae": -0.62726126050286,
+          "log_loss": -0.0855695837728983
+        },
+        "paired_brier": {
+          "n": 9085,
+          "dates": 57,
+          "delta": -0.029130548719435462,
+          "day_block_95_interval": [
+            -0.03232469321201437,
+            -0.025954213912011626
+          ]
+        },
+        "threshold_gte": 10,
+        "personalized_holdout_rows": 8000,
+        "historical_brier_gate": true
+      },
+      "reb": {
+        "paired_rows": 8803,
+        "games": 399,
+        "dates": 57,
+        "observed_rate": 0.19391116664773372,
+        "baseline": {
+          "mean_probability": 0.20512141614342985,
+          "brier": 0.15643529579080434,
+          "log_loss": 0.4922355044853207,
+          "mae": 1.5342778528425838
+        },
+        "challenger": {
+          "mean_probability": 0.22184863483605605,
+          "brier": 0.12844768095494988,
+          "log_loss": 0.4124714743837333,
+          "mae": 1.3490701675262564
+        },
+        "baseline_deltas": {
+          "brier": -0.027987614835854463,
+          "mae": -0.18520768531632736,
+          "log_loss": -0.07976403010158739
+        },
+        "paired_brier": {
+          "n": 8803,
+          "dates": 57,
+          "delta": -0.02798761483585442,
+          "day_block_95_interval": [
+            -0.030666658807980075,
+            -0.025332088215509536
+          ]
+        },
+        "threshold_gte": 4,
+        "personalized_holdout_rows": 7752,
+        "historical_brier_gate": true
+      },
+      "team_total": {
+        "paired_rows": 824,
+        "games": 412,
+        "dates": 57,
+        "observed_rate": 0.5315533980582524,
+        "baseline": {
+          "mean_probability": 0.6041497152156223,
+          "brier": 0.2542746083357909,
+          "log_loss": 0.7019858894396738,
+          "mae": 6.902877072685188
+        },
+        "challenger": {
+          "mean_probability": 0.6043057883891743,
+          "brier": 0.25108690737212297,
+          "log_loss": 0.6962596667371049,
+          "mae": 6.868936158799671
+        },
+        "baseline_deltas": {
+          "brier": -0.0031877009636679388,
+          "mae": -0.0339409138855169,
+          "log_loss": -0.0057262227025688395
+        },
+        "paired_brier": {
+          "n": 824,
+          "dates": 57,
+          "delta": -0.003187700963667972,
+          "day_block_95_interval": [
+            -0.007860901394880637,
+            0.0020651307404572594
+          ]
+        },
+        "threshold_gte": 56,
+        "personalized_holdout_rows": 824,
+        "historical_brier_gate": false
+      }
+    },
+    "h2": {
+      "ast": {
+        "paired_rows": 8541,
+        "games": 388,
+        "dates": 57,
+        "observed_rate": 0.30218943917574054,
+        "baseline": {
+          "mean_probability": 0.30716110490180437,
+          "brier": 0.2108956994864837,
+          "log_loss": 0.6127662610241801,
+          "mae": 1.1042008900610951
+        },
+        "challenger": {
+          "mean_probability": 0.32578540031658343,
+          "brier": 0.17420204608918824,
+          "log_loss": 0.5270710785510211,
+          "mae": 0.9680961278679566
+        },
+        "baseline_deltas": {
+          "brier": -0.03669365339729547,
+          "mae": -0.1361047621931385,
+          "log_loss": -0.08569518247315899
+        },
+        "paired_brier": {
+          "n": 8541,
+          "dates": 57,
+          "delta": -0.03669365339729541,
+          "day_block_95_interval": [
+            -0.04008352977989668,
+            -0.03359091653108041
+          ]
+        },
+        "threshold_gte": 2,
+        "personalized_holdout_rows": 7523,
+        "historical_brier_gate": true
+      },
+      "game_total": {
+        "paired_rows": 412,
+        "games": 412,
+        "dates": 57,
+        "observed_rate": 0.5533980582524272,
+        "baseline": {
+          "mean_probability": 0.6216436126932463,
+          "brier": 0.2518061030758053,
+          "log_loss": 0.6971397538426362,
+          "mae": 10.414195375512492
+        },
+        "challenger": {
+          "mean_probability": 0.6224645063446752,
+          "brier": 0.2521613077093115,
+          "log_loss": 0.699172412799076,
+          "mae": 10.233248732996874
+        },
+        "baseline_deltas": {
+          "brier": 0.0003552046335061898,
+          "mae": -0.1809466425156181,
+          "log_loss": 0.0020326589564398923
+        },
+        "paired_brier": {
+          "n": 412,
+          "dates": 57,
+          "delta": 0.00035520463350621783,
+          "day_block_95_interval": [
+            -0.005419253140774348,
+            0.00628718328875064
+          ]
+        },
+        "threshold_gte": 110,
+        "personalized_holdout_rows": 412,
+        "historical_brier_gate": false
+      },
+      "pts": {
+        "paired_rows": 9085,
+        "games": 412,
+        "dates": 57,
+        "observed_rate": 0.17589433131535498,
+        "baseline": {
+          "mean_probability": 0.18550387014353342,
+          "brier": 0.14504785876296938,
+          "log_loss": 0.46542019824624625,
+          "mae": 4.011276489558898
+        },
+        "challenger": {
+          "mean_probability": 0.20296130325020645,
+          "brier": 0.11765404398230875,
+          "log_loss": 0.38464355916536735,
+          "mae": 3.452691217143854
+        },
+        "baseline_deltas": {
+          "brier": -0.027393814780660636,
+          "mae": -0.5585852724150437,
+          "log_loss": -0.0807766390808789
+        },
+        "paired_brier": {
+          "n": 9085,
+          "dates": 57,
+          "delta": -0.027393814780660636,
+          "day_block_95_interval": [
+            -0.030446075028498474,
+            -0.024643658697001664
+          ]
+        },
+        "threshold_gte": 10,
+        "personalized_holdout_rows": 8000,
+        "historical_brier_gate": true
+      },
+      "reb": {
+        "paired_rows": 8803,
+        "games": 399,
+        "dates": 57,
+        "observed_rate": 0.17357718959445645,
+        "baseline": {
+          "mean_probability": 0.18201074211362434,
+          "brier": 0.14351927365504014,
+          "log_loss": 0.4617550105097998,
+          "mae": 1.4737468332585453
+        },
+        "challenger": {
+          "mean_probability": 0.19648455477334933,
+          "brier": 0.12362020181011218,
+          "log_loss": 0.40139091743960065,
+          "mae": 1.347395212382777
+        },
+        "baseline_deltas": {
+          "brier": -0.01989907184492795,
+          "mae": -0.12635162087576823,
+          "log_loss": -0.06036409307019913
+        },
+        "paired_brier": {
+          "n": 8803,
+          "dates": 57,
+          "delta": -0.01989907184492793,
+          "day_block_95_interval": [
+            -0.022748567901265757,
+            -0.01728403923544861
+          ]
+        },
+        "threshold_gte": 4,
+        "personalized_holdout_rows": 7752,
+        "historical_brier_gate": true
+      },
+      "team_total": {
+        "paired_rows": 824,
+        "games": 412,
+        "dates": 57,
+        "observed_rate": 0.5145631067961165,
+        "baseline": {
+          "mean_probability": 0.565907241659886,
+          "brier": 0.25242413610535375,
+          "log_loss": 0.6980493412227747,
+          "mae": 6.800472204886758
+        },
+        "challenger": {
+          "mean_probability": 0.5660746612845003,
+          "brier": 0.25106083801454027,
+          "log_loss": 0.6955158045863458,
+          "mae": 6.807485185585523
+        },
+        "baseline_deltas": {
+          "brier": -0.0013632980908134806,
+          "mae": 0.007012980698764437,
+          "log_loss": -0.002533536636428968
+        },
+        "paired_brier": {
+          "n": 824,
+          "dates": 57,
+          "delta": -0.001363298090813567,
+          "day_block_95_interval": [
+            -0.005707578991869481,
+            0.00323949163087885
+          ]
+        },
+        "threshold_gte": 56,
+        "personalized_holdout_rows": 824,
+        "historical_brier_gate": false
+      }
+    },
+    "q1": {
+      "ast": {
+        "paired_rows": 8541,
+        "games": 388,
+        "dates": 57,
+        "observed_rate": 0.3909378292939937,
+        "baseline": {
+          "mean_probability": 0.40874980041513653,
+          "brier": 0.23842270923611433,
+          "log_loss": 0.6698252451484089,
+          "mae": 0.775730814293344
+        },
+        "challenger": {
+          "mean_probability": 0.43801889666584204,
+          "brier": 0.20723364792890817,
+          "log_loss": 0.6022565382332792,
+          "mae": 0.6789632321554703
+        },
+        "baseline_deltas": {
+          "brier": -0.031189061307206167,
+          "mae": -0.09676758213787373,
+          "log_loss": -0.06756870691512973
+        },
+        "paired_brier": {
+          "n": 8541,
+          "dates": 57,
+          "delta": -0.031189061307206205,
+          "day_block_95_interval": [
+            -0.034340632961846675,
+            -0.027938532479211346
+          ]
+        },
+        "threshold_gte": 1,
+        "personalized_holdout_rows": 7523,
+        "historical_brier_gate": true
+      },
+      "game_total": {
+        "paired_rows": 412,
+        "games": 412,
+        "dates": 57,
+        "observed_rate": 0.5558252427184466,
+        "baseline": {
+          "mean_probability": 0.7030105777054515,
+          "brier": 0.2685470651106634,
+          "log_loss": 0.7351178091734992,
+          "mae": 6.937361261424949
+        },
+        "challenger": {
+          "mean_probability": 0.7036789067160955,
+          "brier": 0.2687567445979879,
+          "log_loss": 0.7371671698157337,
+          "mae": 6.8565481589912025
+        },
+        "baseline_deltas": {
+          "brier": 0.00020967948732447672,
+          "mae": -0.08081310243374684,
+          "log_loss": 0.002049360642234488
+        },
+        "paired_brier": {
+          "n": 412,
+          "dates": 57,
+          "delta": 0.00020967948732446642,
+          "day_block_95_interval": [
+            -0.0034806377186643155,
+            0.004215677191000705
+          ]
+        },
+        "threshold_gte": 55,
+        "personalized_holdout_rows": 412,
+        "historical_brier_gate": false
+      },
+      "pts": {
+        "paired_rows": 9085,
+        "games": 412,
+        "dates": 57,
+        "observed_rate": 0.2201430930104568,
+        "baseline": {
+          "mean_probability": 0.24039978958442926,
+          "brier": 0.17209044536633614,
+          "log_loss": 0.5282352142428269,
+          "mae": 2.4106006087394096
+        },
+        "challenger": {
+          "mean_probability": 0.2670686744597506,
+          "brier": 0.15164305257311625,
+          "log_loss": 0.47312613693141525,
+          "mae": 2.156028039812164
+        },
+        "baseline_deltas": {
+          "brier": -0.020447392793219887,
+          "mae": -0.2545725689272458,
+          "log_loss": -0.05510907731141168
+        },
+        "paired_brier": {
+          "n": 9085,
+          "dates": 57,
+          "delta": -0.020447392793219946,
+          "day_block_95_interval": [
+            -0.022906437734511946,
+            -0.017531465121694272
+          ]
+        },
+        "threshold_gte": 5,
+        "personalized_holdout_rows": 8000,
+        "historical_brier_gate": true
+      },
+      "reb": {
+        "paired_rows": 8803,
+        "games": 399,
+        "dates": 57,
+        "observed_rate": 0.2746790866749972,
+        "baseline": {
+          "mean_probability": 0.2836447537635223,
+          "brier": 0.1993108692047288,
+          "log_loss": 0.5880565124721941,
+          "mae": 0.9568671902859761
+        },
+        "challenger": {
+          "mean_probability": 0.30455514312594234,
+          "brier": 0.17462416641246342,
+          "log_loss": 0.5278033296342018,
+          "mae": 0.8966138650183461
+        },
+        "baseline_deltas": {
+          "brier": -0.02468670279226537,
+          "mae": -0.060253325267630053,
+          "log_loss": -0.0602531828379923
+        },
+        "paired_brier": {
+          "n": 8803,
+          "dates": 57,
+          "delta": -0.02468670279226538,
+          "day_block_95_interval": [
+            -0.027705257528497375,
+            -0.022139480103730156
+          ]
+        },
+        "threshold_gte": 2,
+        "personalized_holdout_rows": 7752,
+        "historical_brier_gate": true
+      },
+      "team_total": {
+        "paired_rows": 824,
+        "games": 412,
+        "dates": 57,
+        "observed_rate": 0.5230582524271845,
+        "baseline": {
+          "mean_probability": 0.6208299430431243,
+          "brier": 0.25902762048090333,
+          "log_loss": 0.7118648890624184,
+          "mae": 4.997794007283528
+        },
+        "challenger": {
+          "mean_probability": 0.6207316078869581,
+          "brier": 0.2570208526324804,
+          "log_loss": 0.7086848119861202,
+          "mae": 4.9531742416491165
+        },
+        "baseline_deltas": {
+          "brier": -0.002006767848422908,
+          "mae": -0.044619765634411834,
+          "log_loss": -0.0031800770762981934
+        },
+        "paired_brier": {
+          "n": 824,
+          "dates": 57,
+          "delta": -0.002006767848422906,
+          "day_block_95_interval": [
+            -0.006081419523294312,
+            0.0022947556281637514
+          ]
+        },
+        "threshold_gte": 28,
+        "personalized_holdout_rows": 824,
+        "historical_brier_gate": false
+      }
+    },
+    "q2": {
+      "ast": {
+        "paired_rows": 8541,
+        "games": 388,
+        "dates": 57,
+        "observed_rate": 0.38859618311673105,
+        "baseline": {
+          "mean_probability": 0.39529778061631804,
+          "brier": 0.23763410099288557,
+          "log_loss": 0.6682101282863326,
+          "mae": 0.7368099338740132
+        },
+        "challenger": {
+          "mean_probability": 0.4193557158452636,
+          "brier": 0.20830497445432647,
+          "log_loss": 0.6052435384254925,
+          "mae": 0.6568054074752311
+        },
+        "baseline_deltas": {
+          "brier": -0.029329126538559097,
+          "mae": -0.08000452639878208,
+          "log_loss": -0.06296658986084014
+        },
+        "paired_brier": {
+          "n": 8541,
+          "dates": 57,
+          "delta": -0.029329126538559094,
+          "day_block_95_interval": [
+            -0.03232069582617065,
+            -0.02606627339293342
+          ]
+        },
+        "threshold_gte": 1,
+        "personalized_holdout_rows": 7523,
+        "historical_brier_gate": true
+      },
+      "game_total": {
+        "paired_rows": 412,
+        "games": 412,
+        "dates": 57,
+        "observed_rate": 0.5898058252427184,
+        "baseline": {
+          "mean_probability": 0.6395443449959315,
+          "brier": 0.24440883409971506,
+          "log_loss": 0.6821993336001971,
+          "mae": 6.760366388333715
+        },
+        "challenger": {
+          "mean_probability": 0.639993714949429,
+          "brier": 0.23806895015956522,
+          "log_loss": 0.6686961425512555,
+          "mae": 6.6745946849329405
+        },
+        "baseline_deltas": {
+          "brier": -0.0063398839401498375,
+          "mae": -0.08577170340077434,
+          "log_loss": -0.013503191048941598
+        },
+        "paired_brier": {
+          "n": 412,
+          "dates": 57,
+          "delta": -0.006339883940149863,
+          "day_block_95_interval": [
+            -0.011119756855545858,
+            -0.0016665173166899843
+          ]
+        },
+        "threshold_gte": 55,
+        "personalized_holdout_rows": 412,
+        "historical_brier_gate": true
+      },
+      "pts": {
+        "paired_rows": 9085,
+        "games": 412,
+        "dates": 57,
+        "observed_rate": 0.22586681342872866,
+        "baseline": {
+          "mean_probability": 0.234876380852183,
+          "brier": 0.1749321683254383,
+          "log_loss": 0.5344616196740951,
+          "mae": 2.4295041829793256
+        },
+        "challenger": {
+          "mean_probability": 0.2556738420189005,
+          "brier": 0.15581617922366814,
+          "log_loss": 0.48276036778907616,
+          "mae": 2.207730554987015
+        },
+        "baseline_deltas": {
+          "brier": -0.019115989101770148,
+          "mae": -0.22177362799231037,
+          "log_loss": -0.05170125188501895
+        },
+        "paired_brier": {
+          "n": 9085,
+          "dates": 57,
+          "delta": -0.01911598910177016,
+          "day_block_95_interval": [
+            -0.02128968748035946,
+            -0.017020000641710366
+          ]
+        },
+        "threshold_gte": 5,
+        "personalized_holdout_rows": 8000,
+        "historical_brier_gate": true
+      },
+      "reb": {
+        "paired_rows": 8803,
+        "games": 399,
+        "dates": 57,
+        "observed_rate": 0.2638873111439282,
+        "baseline": {
+          "mean_probability": 0.26855284060821544,
+          "brier": 0.194272565326338,
+          "log_loss": 0.5771393894571745,
+          "mae": 0.9177011543759404
+        },
+        "challenger": {
+          "mean_probability": 0.28491537725118243,
+          "brier": 0.17694182615885246,
+          "log_loss": 0.534550386401294,
+          "mae": 0.88994246566064
+        },
+        "baseline_deltas": {
+          "brier": -0.017330739167485537,
+          "mae": -0.027758688715300406,
+          "log_loss": -0.042589003055880426
+        },
+        "paired_brier": {
+          "n": 8803,
+          "dates": 57,
+          "delta": -0.017330739167485558,
+          "day_block_95_interval": [
+            -0.01980231625319482,
+            -0.015212141984381155
+          ]
+        },
+        "threshold_gte": 2,
+        "personalized_holdout_rows": 7752,
+        "historical_brier_gate": true
+      },
+      "team_total": {
+        "paired_rows": 824,
+        "games": 412,
+        "dates": 57,
+        "observed_rate": 0.5461165048543689,
+        "baseline": {
+          "mean_probability": 0.5667209113100081,
+          "brier": 0.24829780954540615,
+          "log_loss": 0.6897491791713791,
+          "mae": 4.814408272571433
+        },
+        "challenger": {
+          "mean_probability": 0.567002801772101,
+          "brier": 0.24999152356726578,
+          "log_loss": 0.6933637705026051,
+          "mae": 4.791589328826991
+        },
+        "baseline_deltas": {
+          "brier": 0.001693714021859638,
+          "mae": -0.0228189437444426,
+          "log_loss": 0.0036145913312259914
+        },
+        "paired_brier": {
+          "n": 824,
+          "dates": 57,
+          "delta": 0.00169371402185961,
+          "day_block_95_interval": [
+            -0.002642825098239364,
+            0.005081753958319306
+          ]
+        },
+        "threshold_gte": 28,
+        "personalized_holdout_rows": 824,
+        "historical_brier_gate": false
+      }
+    },
+    "q3": {
+      "ast": {
+        "paired_rows": 8541,
+        "games": 388,
+        "dates": 57,
+        "observed_rate": 0.38707411310151035,
+        "baseline": {
+          "mean_probability": 0.38591729203257236,
+          "brier": 0.2372490823031751,
+          "log_loss": 0.6674241154847512,
+          "mae": 0.7513230880424379
+        },
+        "challenger": {
+          "mean_probability": 0.4117625259373395,
+          "brier": 0.20372027326400471,
+          "log_loss": 0.5943910643086038,
+          "mae": 0.6602706657160946
+        },
+        "baseline_deltas": {
+          "brier": -0.03352880903917038,
+          "mae": -0.09105242232634325,
+          "log_loss": -0.07303305117614745
+        },
+        "paired_brier": {
+          "n": 8541,
+          "dates": 57,
+          "delta": -0.033528809039170396,
+          "day_block_95_interval": [
+            -0.036985764633805235,
+            -0.030313303461531365
+          ]
+        },
+        "threshold_gte": 1,
+        "personalized_holdout_rows": 7523,
+        "historical_brier_gate": true
+      },
+      "game_total": {
+        "paired_rows": 412,
+        "games": 412,
+        "dates": 57,
+        "observed_rate": 0.6067961165048543,
+        "baseline": {
+          "mean_probability": 0.6802278275020341,
+          "brier": 0.24398680567945485,
+          "log_loss": 0.6821252590951714,
+          "mae": 6.95614873565216
+        },
+        "challenger": {
+          "mean_probability": 0.6807174571941201,
+          "brier": 0.2447652916228066,
+          "log_loss": 0.685236052584608,
+          "mae": 6.961668553324503
+        },
+        "baseline_deltas": {
+          "brier": 0.0007784859433517533,
+          "mae": 0.005519817672342775,
+          "log_loss": 0.0031107934894365474
+        },
+        "paired_brier": {
+          "n": 412,
+          "dates": 57,
+          "delta": 0.0007784859433517213,
+          "day_block_95_interval": [
+            -0.003683083406034624,
+            0.005247083489475915
+          ]
+        },
+        "threshold_gte": 55,
+        "personalized_holdout_rows": 412,
+        "historical_brier_gate": false
+      },
+      "pts": {
+        "paired_rows": 9085,
+        "games": 412,
+        "dates": 57,
+        "observed_rate": 0.22960924600990643,
+        "baseline": {
+          "mean_probability": 0.2384083565040956,
+          "brier": 0.17696626450215766,
+          "log_loss": 0.5390188067485684,
+          "mae": 2.5596956989503914
+        },
+        "challenger": {
+          "mean_probability": 0.2595361815615896,
+          "brier": 0.15077542894800255,
+          "log_loss": 0.47090566160852687,
+          "mae": 2.2627651979406807
+        },
+        "baseline_deltas": {
+          "brier": -0.026190835554155106,
+          "mae": -0.29693050100971075,
+          "log_loss": -0.06811314514004152
+        },
+        "paired_brier": {
+          "n": 9085,
+          "dates": 57,
+          "delta": -0.026190835554155113,
+          "day_block_95_interval": [
+            -0.028718618462634276,
+            -0.02347728777019701
+          ]
+        },
+        "threshold_gte": 5,
+        "personalized_holdout_rows": 8000,
+        "historical_brier_gate": true
+      },
+      "reb": {
+        "paired_rows": 8803,
+        "games": 399,
+        "dates": 57,
+        "observed_rate": 0.25479950017039643,
+        "baseline": {
+          "mean_probability": 0.2648082305771995,
+          "brier": 0.18997688956766864,
+          "log_loss": 0.5678061624244326,
+          "mae": 0.915367001791584
+        },
+        "challenger": {
+          "mean_probability": 0.2832907847012127,
+          "brier": 0.16972665627496283,
+          "log_loss": 0.516395409066396,
+          "mae": 0.8743207439508439
+        },
+        "baseline_deltas": {
+          "brier": -0.02025023329270581,
+          "mae": -0.04104625784074012,
+          "log_loss": -0.051410753358036576
+        },
+        "paired_brier": {
+          "n": 8803,
+          "dates": 57,
+          "delta": -0.020250233292705807,
+          "day_block_95_interval": [
+            -0.022557459671754886,
+            -0.01789258728051063
+          ]
+        },
+        "threshold_gte": 2,
+        "personalized_holdout_rows": 7752,
+        "historical_brier_gate": true
+      },
+      "team_total": {
+        "paired_rows": 824,
+        "games": 412,
+        "dates": 57,
+        "observed_rate": 0.5546116504854369,
+        "baseline": {
+          "mean_probability": 0.6057770545158665,
+          "brier": 0.24963546620085364,
+          "log_loss": 0.6925800528680879,
+          "mae": 4.965375591490437
+        },
+        "challenger": {
+          "mean_probability": 0.6057469880584161,
+          "brier": 0.2517905414852346,
+          "log_loss": 0.6981433004637745,
+          "mae": 4.986843428081416
+        },
+        "baseline_deltas": {
+          "brier": 0.0021550752843809695,
+          "mae": 0.02146783659097906,
+          "log_loss": 0.0055632475956866045
+        },
+        "paired_brier": {
+          "n": 824,
+          "dates": 57,
+          "delta": 0.002155075284381011,
+          "day_block_95_interval": [
+            -0.0017372082869629266,
+            0.006429966983362126
+          ]
+        },
+        "threshold_gte": 28,
+        "personalized_holdout_rows": 824,
+        "historical_brier_gate": false
+      }
+    },
+    "q4": {
+      "ast": {
+        "paired_rows": 8541,
+        "games": 388,
+        "dates": 57,
+        "observed_rate": 0.3531202435312024,
+        "baseline": {
+          "mean_probability": 0.3655197189845122,
+          "brier": 0.22858008413118394,
+          "log_loss": 0.6496899339457941,
+          "mae": 0.7091017081847114
+        },
+        "challenger": {
+          "mean_probability": 0.37539455213369355,
+          "brier": 0.2114754374964384,
+          "log_loss": 0.6125899846893534,
+          "mae": 0.65122415968594
+        },
+        "baseline_deltas": {
+          "brier": -0.017104646634745535,
+          "mae": -0.05787754849877136,
+          "log_loss": -0.03709994925644067
+        },
+        "paired_brier": {
+          "n": 8541,
+          "dates": 57,
+          "delta": -0.017104646634745542,
+          "day_block_95_interval": [
+            -0.019886294062576887,
+            -0.014679574700328938
+          ]
+        },
+        "threshold_gte": 1,
+        "personalized_holdout_rows": 7523,
+        "historical_brier_gate": true
+      },
+      "game_total": {
+        "paired_rows": 412,
+        "games": 412,
+        "dates": 57,
+        "observed_rate": 0.46601941747572817,
+        "baseline": {
+          "mean_probability": 0.5207485760781124,
+          "brier": 0.25184060081263615,
+          "log_loss": 0.6968307448493773,
+          "mae": 6.98576670590187
+        },
+        "challenger": {
+          "mean_probability": 0.5214224645673863,
+          "brier": 0.24314721477247514,
+          "log_loss": 0.679282275494645,
+          "mae": 6.838025180760791
+        },
+        "baseline_deltas": {
+          "brier": -0.00869338604016101,
+          "mae": -0.14774152514107897,
+          "log_loss": -0.01754846935473231
+        },
+        "paired_brier": {
+          "n": 412,
+          "dates": 57,
+          "delta": -0.00869338604016093,
+          "day_block_95_interval": [
+            -0.01360726355786688,
+            -0.003273906493386904
+          ]
+        },
+        "threshold_gte": 55,
+        "personalized_holdout_rows": 412,
+        "historical_brier_gate": true
+      },
+      "pts": {
+        "paired_rows": 9085,
+        "games": 412,
+        "dates": 57,
+        "observed_rate": 0.21596037424325812,
+        "baseline": {
+          "mean_probability": 0.22367926655143913,
+          "brier": 0.16938107229843527,
+          "log_loss": 0.5219203748274323,
+          "mae": 2.488987903007173
+        },
+        "challenger": {
+          "mean_probability": 0.2371157901235555,
+          "brier": 0.1564243745143069,
+          "log_loss": 0.4863841738187895,
+          "mae": 2.3432764994724664
+        },
+        "baseline_deltas": {
+          "brier": -0.012956697784128363,
+          "mae": -0.14571140353470646,
+          "log_loss": -0.03553620100864274
+        },
+        "paired_brier": {
+          "n": 9085,
+          "dates": 57,
+          "delta": -0.012956697784128378,
+          "day_block_95_interval": [
+            -0.014721519551278373,
+            -0.011099780257068216
+          ]
+        },
+        "threshold_gte": 5,
+        "personalized_holdout_rows": 8000,
+        "historical_brier_gate": true
+      },
+      "reb": {
+        "paired_rows": 8803,
+        "games": 399,
+        "dates": 57,
+        "observed_rate": 0.24877882540043167,
+        "baseline": {
+          "mean_probability": 0.25686511839019593,
+          "brier": 0.18695330956712947,
+          "log_loss": 0.5611620403705843,
+          "mae": 0.9344298093399566
+        },
+        "challenger": {
+          "mean_probability": 0.2667912586950294,
+          "brier": 0.17609716427055913,
+          "log_loss": 0.5337889743119613,
+          "mae": 0.9300437031116007
+        },
+        "baseline_deltas": {
+          "brier": -0.010856145296570335,
+          "mae": -0.0043861062283558905,
+          "log_loss": -0.027373066058622997
+        },
+        "paired_brier": {
+          "n": 8803,
+          "dates": 57,
+          "delta": -0.010856145296570354,
+          "day_block_95_interval": [
+            -0.013132862972189002,
+            -0.008913352379182308
+          ]
+        },
+        "threshold_gte": 2,
+        "personalized_holdout_rows": 7752,
+        "historical_brier_gate": true
+      },
+      "team_total": {
+        "paired_rows": 824,
+        "games": 412,
+        "dates": 57,
+        "observed_rate": 0.4696601941747573,
+        "baseline": {
+          "mean_probability": 0.5105777054515865,
+          "brier": 0.25075373891157604,
+          "log_loss": 0.6946549000326162,
+          "mae": 4.621278251321226
+        },
+        "challenger": {
+          "mean_probability": 0.5112520448620417,
+          "brier": 0.25266686448814457,
+          "log_loss": 0.698542038824116,
+          "mae": 4.628024565795569
+        },
+        "baseline_deltas": {
+          "brier": 0.0019131255765685307,
+          "mae": 0.006746314474343151,
+          "log_loss": 0.0038871387914998223
+        },
+        "paired_brier": {
+          "n": 824,
+          "dates": 57,
+          "delta": 0.0019131255765685315,
+          "day_block_95_interval": [
+            -0.00208976301808773,
+            0.006347550230909144
+          ]
+        },
+        "threshold_gte": 28,
+        "personalized_holdout_rows": 824,
+        "historical_brier_gate": false
+      }
+    }
+  },
+  "comparison": "same-period pooled empirical distribution",
+  "historical_timing": "chronological archive replay using game dates, with backfilled sources",
+  "scope": {
+    "games": "verified NBA regular season",
+    "player_conditions": "conditional on playing in the game",
+    "periods": "regulation quarters and halves",
+    "overtime": "included only to reconcile official final boxes",
+    "reference_strength": "pooled period probabilities and means, not current full-game production models"
+  },
+  "validation_floors": {
+    "historical_rows": 300,
+    "historical_dates": 10,
+    "prospective_rows": 150,
+    "prospective_dates": 5
+  },
+  "prospective_required": true,
+  "promotion": "research_only",
+  "fit": {
+    "rows": 490746,
+    "dates": 164,
+    "games": 1229,
+    "first_game_date": "2025-10-21",
+    "last_game_date": "2026-04-12"
+  },
+  "holdout": {
+    "rows": 165990,
+    "dates": 57,
+    "games": 412,
+    "first_game_date": "2026-10-20",
+    "last_game_date": "2026-12-19"
+  },
+  "prospective": {
+    "status": "research_only",
+    "model": "phase61-period-empirical-v1",
+    "captured": 30,
+    "scheduled_games": 1,
+    "settled": 0,
+    "pending": 30,
+    "void": 0,
+    "external_requests": 0,
+    "periods": {},
+    "minimum_rows_per_period_market": 150,
+    "minimum_dates": 5,
+    "scheduled_game_ids": [
+      "0022600410"
+    ],
+    "market_families": [
+      "ast",
+      "game_total",
+      "pts",
+      "reb",
+      "team_total"
+    ],
+    "captured_periods": [
+      "q1",
+      "q2",
+      "q3",
+      "q4",
+      "h1",
+      "h2"
+    ],
+    "earliest_capture": "2026-12-21T03:26:09.335731+00:00"
+  }
+}

@@ -12,8 +12,8 @@ from src.phase53.store import PLATFORMS, decimal_value
 MAX_IMAGES = 8
 MAX_BATCH = 32 * 1024 * 1024
 LEG_COUNT = re.compile(
-    r"\b(\d{1,2})\s*(?:[-–]\s*)?(?:legs?|selections?|picks?)\b|"
-    r"\b(?:legs|selections|picks|parlay|combo)\s*[:(]\s*(\d{1,2})\b", re.I
+    r"\b(\d{1,2})\s*(?:[-–]\s*)?(?:markets?|legs?|selections?|picks?)\b|"
+    r"\b(?:markets|legs|selections|picks|parlay|combo)\s*[:(]\s*(\d{1,2})\b", re.I
 )
 TICKET_ID = re.compile(r"\b(?:bet slip|slip|ticket|bet|order)\s*(?:id\b\s*[:#]?|#)\s*([A-Z0-9][A-Z0-9-]{4,59})\b", re.I)
 CURRENT_PRICE = re.compile(r"^\s*(?:current|live|displayed)\s+(?:odds|price|multiplier)\s*:?\s*(.*)$", re.I)
