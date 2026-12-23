@@ -189,7 +189,7 @@ def test_invalid_schema_has_bounded_retries_and_later_role_survives():
 def test_accountability_prompt_counts_shared_sources_once_and_versions_new_runs():
     client = MockModel([_answer(), _answer(), _answer()])
     output = run_analysts(client, "local", _snapshot(), analysis_id="test", mode="quick", instruction_profile="phase52")
-    assert output["instructions_version"] == "basketball-analysts-6.2"
+    assert output["instructions_version"] == "basketball-analysts-6.3"
     assert len(client.calls) == 3
     for _, messages, _ in client.calls:
         assert "Count shared evidence once even when analysts agree" in messages[0]["content"]

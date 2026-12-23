@@ -220,8 +220,10 @@ def main(argv=None):
     if options.command == "serve" and intelligence is not None:
         from src.phase43.reports import ReportWorker
         from src.phase62.shadows import ShadowWorker
+        from src.phase63.pregame import OpportunityLane
 
-        shadows = ShadowWorker(settings, ledger, now=pipeline.now)
+        opportunity = OpportunityLane(settings, now=pipeline.now)
+        shadows = ShadowWorker(settings, ledger, now=pipeline.now, opportunity=opportunity)
         research = ReportWorker(settings, shadows=shadows)
     service = Service(settings, pipeline, ledger, predictor, report_writer=report, learning=learner, props=props,
                       intelligence=intelligence, research=research, shadows=shadows)
