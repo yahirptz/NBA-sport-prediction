@@ -1,0 +1,5660 @@
+{
+  "recipe": "phase63-opportunity-chronological-replay-v1",
+  "as_of": "2026-12-23T05:16:00.634909+00:00",
+  "since": "2026-12-01",
+  "external_requests": 0,
+  "simulations": 384,
+  "integrated_empirical_minutes": true,
+  "runtime_seconds": 74.322,
+  "coverage": {
+    "event_games": 1663,
+    "verified_games": 1662,
+    "player_market_games": {
+      "pts": 1661,
+      "reb": 1639,
+      "ast": 1564
+    },
+    "sources": {
+      "historical_archive": 1229,
+      "billmill_game_events": 433
+    },
+    "external_requests": 0
+  },
+  "games": 78,
+  "fit_by_date": [
+    {
+      "date": "2026-12-04",
+      "game_count": 2,
+      "source_cutoff": "2026-12-04 23:55:06.793419+00:00",
+      "team_fit_games": 1232,
+      "observed_period_fit_games": 0
+    },
+    {
+      "date": "2026-12-07",
+      "game_count": 2,
+      "source_cutoff": "2026-12-08 00:55:07.374359+00:00",
+      "team_fit_games": 1219,
+      "observed_period_fit_games": 1143
+    },
+    {
+      "date": "2026-12-10",
+      "game_count": 13,
+      "source_cutoff": "2026-12-10 23:55:01.223262+00:00",
+      "team_fit_games": 1213,
+      "observed_period_fit_games": 1120
+    },
+    {
+      "date": "2026-12-12",
+      "game_count": 8,
+      "source_cutoff": "2026-12-12 21:55:08.388718+00:00",
+      "team_fit_games": 1220,
+      "observed_period_fit_games": 1461
+    },
+    {
+      "date": "2026-12-13",
+      "game_count": 5,
+      "source_cutoff": "2026-12-13 20:25:08.460513+00:00",
+      "team_fit_games": 1221,
+      "observed_period_fit_games": 1453
+    },
+    {
+      "date": "2026-12-14",
+      "game_count": 11,
+      "source_cutoff": "2026-12-14 23:55:04.941744+00:00",
+      "team_fit_games": 1225,
+      "observed_period_fit_games": 1456
+    },
+    {
+      "date": "2026-12-15",
+      "game_count": 2,
+      "source_cutoff": "2026-12-16 00:55:04.503719+00:00",
+      "team_fit_games": 1228,
+      "observed_period_fit_games": 1460
+    },
+    {
+      "date": "2026-12-16",
+      "game_count": 1,
+      "source_cutoff": "2026-12-17 02:25:05.833628+00:00",
+      "team_fit_games": 1225,
+      "observed_period_fit_games": 1453
+    },
+    {
+      "date": "2026-12-17",
+      "game_count": 2,
+      "source_cutoff": "2026-12-17 23:55:08.878485+00:00",
+      "team_fit_games": 1237,
+      "observed_period_fit_games": 1459
+    },
+    {
+      "date": "2026-12-18",
+      "game_count": 8,
+      "source_cutoff": "2026-12-18 23:55:54.364574+00:00",
+      "team_fit_games": 1238,
+      "observed_period_fit_games": 1450
+    },
+    {
+      "date": "2026-12-19",
+      "game_count": 4,
+      "source_cutoff": "2026-12-19 22:55:00.879329+00:00",
+      "team_fit_games": 1239,
+      "observed_period_fit_games": 1460
+    },
+    {
+      "date": "2026-12-20",
+      "game_count": 10,
+      "source_cutoff": "2026-12-20 19:55:07.384707+00:00",
+      "team_fit_games": 1238,
+      "observed_period_fit_games": 1455
+    },
+    {
+      "date": "2026-12-21",
+      "game_count": 9,
+      "source_cutoff": "2026-12-21 23:55:05.721028+00:00",
+      "team_fit_games": 1238,
+      "observed_period_fit_games": 1461
+    },
+    {
+      "date": "2026-12-22",
+      "game_count": 1,
+      "source_cutoff": "2026-12-23 00:55:14.616201+00:00",
+      "team_fit_games": 1242,
+      "observed_period_fit_games": 1463
+    }
+  ],
+  "tests": [
+    {
+      "period": "full_game",
+      "market": "ast",
+      "threshold": 3,
+      "reference_type": "V6.2 frozen production",
+      "rows": 1610,
+      "dates": 14,
+      "reference": {
+        "n": 1610,
+        "brier": 0.15578506734442804,
+        "log_loss": 0.4770623415584593,
+        "roc_auc": 0.832487932184765,
+        "accuracy": 0.7776397515527951,
+        "f1": 0.6848591549295775,
+        "ece": 0.02859339840909207,
+        "calibration_slope": 0.9710871407691065,
+        "calibration_intercept": -0.06795472017229662,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 273,
+            "forecast": 0.06029676461867595,
+            "actual": 0.07692307692307693
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 315,
+            "forecast": 0.1487535195179877,
+            "actual": 0.1746031746031746
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 190,
+            "forecast": 0.24871363503728197,
+            "actual": 0.23684210526315788
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 171,
+            "forecast": 0.34962804477947906,
+            "actual": 0.2807017543859649
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 139,
+            "forecast": 0.4466593852369651,
+            "actual": 0.4028776978417266
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 99,
+            "forecast": 0.5481310588311382,
+            "actual": 0.47474747474747475
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 86,
+            "forecast": 0.6461900639568995,
+            "actual": 0.6162790697674418
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 104,
+            "forecast": 0.7527612929979761,
+            "actual": 0.7596153846153846
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 143,
+            "forecast": 0.8541893031554201,
+            "actual": 0.8531468531468531
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "n": 90,
+            "forecast": 0.9497012248735704,
+            "actual": 0.9777777777777777
+          }
+        ]
+      },
+      "environment": {
+        "n": 1610,
+        "brier": 0.15651558975830976,
+        "log_loss": 0.4806800734674716,
+        "roc_auc": 0.8304537367711889,
+        "accuracy": 0.7751552795031056,
+        "f1": 0.6666666666666666,
+        "ece": 0.03904331693151572,
+        "calibration_slope": 1.0582306991244035,
+        "calibration_intercept": 0.10925128012661495,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 266,
+            "forecast": 0.05771897275656673,
+            "actual": 0.04887218045112782
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 315,
+            "forecast": 0.15054627911770768,
+            "actual": 0.19682539682539682
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 236,
+            "forecast": 0.24740259740259743,
+            "actual": 0.2288135593220339
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 179,
+            "forecast": 0.35114996735108467,
+            "actual": 0.3016759776536313
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 142,
+            "forecast": 0.4473385769160416,
+            "actual": 0.4859154929577465
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 105,
+            "forecast": 0.5467779839208412,
+            "actual": 0.49523809523809526
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 93,
+            "forecast": 0.6469347856444632,
+            "actual": 0.6666666666666666
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 99,
+            "forecast": 0.7404302767939129,
+            "actual": 0.8585858585858586
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 106,
+            "forecast": 0.8489095809850525,
+            "actual": 0.9056603773584906
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "n": 69,
+            "forecast": 0.9384340297383775,
+            "actual": 0.9710144927536232
+          }
+        ]
+      },
+      "environment_minus_reference_brier": 0.0007305224138817437,
+      "paired_day_95_interval": {
+        "lower": -0.002580530608972412,
+        "upper": 0.004481489046657521,
+        "win_fraction": 0.42857142857142855
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 865,
+          "dates": 14,
+          "reference_brier": 0.1410168333405192,
+          "challenger_brier": 0.14397516858938675
+        },
+        "historical_starter": {
+          "rows": 745,
+          "dates": 14,
+          "reference_brier": 0.1729320772952752,
+          "challenger_brier": 0.17107594453833452
+        }
+      }
+    },
+    {
+      "period": "full_game",
+      "market": "fg3m",
+      "threshold": 2,
+      "reference_type": "participant recent-count Poisson",
+      "rows": 1610,
+      "dates": 14,
+      "reference": {
+        "n": 1610,
+        "brier": 0.16436580386185132,
+        "log_loss": 0.49176007910842745,
+        "roc_auc": 0.816169217687075,
+        "accuracy": 0.7391304347826086,
+        "f1": 0.6037735849056604,
+        "ece": 0.03286382732697623,
+        "calibration_slope": 0.849949196960729,
+        "calibration_intercept": 0.0019003039553686287,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 407,
+            "forecast": 0.024798344533882945,
+            "actual": 0.04914004914004914
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 187,
+            "forecast": 0.1470160980325885,
+            "actual": 0.17647058823529413
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 178,
+            "forecast": 0.2447592513717866,
+            "actual": 0.21348314606741572
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 187,
+            "forecast": 0.34749724102444535,
+            "actual": 0.3689839572192513
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 151,
+            "forecast": 0.451086485298905,
+            "actual": 0.5298013245033113
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 152,
+            "forecast": 0.5475635043454583,
+            "actual": 0.48026315789473684
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 183,
+            "forecast": 0.6528368432208724,
+            "actual": 0.6557377049180327
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 103,
+            "forecast": 0.7486426131469885,
+            "actual": 0.7281553398058253
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 48,
+            "forecast": 0.8377395380262919,
+            "actual": 0.7916666666666666
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "n": 14,
+            "forecast": 0.9326858692248422,
+            "actual": 1.0
+          }
+        ]
+      },
+      "environment": {
+        "n": 1610,
+        "brier": 0.1668964338879641,
+        "log_loss": 0.4983836418157833,
+        "roc_auc": 0.8148962585034014,
+        "accuracy": 0.7509316770186335,
+        "f1": 0.5765575501583949,
+        "ece": 0.03748487537307414,
+        "calibration_slope": 1.1760572174187214,
+        "calibration_intercept": 0.2959387304644194,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 333,
+            "forecast": 0.049580749580749574,
+            "actual": 0.042042042042042045
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 278,
+            "forecast": 0.1486779407642717,
+            "actual": 0.1618705035971223
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 219,
+            "forecast": 0.2465219711795054,
+            "actual": 0.2511415525114155
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 197,
+            "forecast": 0.34749159469971647,
+            "actual": 0.3604060913705584
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 196,
+            "forecast": 0.451603498542274,
+            "actual": 0.5204081632653061
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 195,
+            "forecast": 0.5452480852480853,
+            "actual": 0.6564102564102564
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 129,
+            "forecast": 0.6483942414174972,
+            "actual": 0.7441860465116279
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 50,
+            "forecast": 0.7373506493506494,
+            "actual": 0.72
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 13,
+            "forecast": 0.8284715284715283,
+            "actual": 1.0
+          }
+        ]
+      },
+      "environment_minus_reference_brier": 0.0025306300261127798,
+      "paired_day_95_interval": {
+        "lower": -0.0018772895435855681,
+        "upper": 0.0065390566901207476,
+        "win_fraction": 0.6428571428571429
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 865,
+          "dates": 14,
+          "reference_brier": 0.14785673065637275,
+          "challenger_brier": 0.14861044323141767
+        },
+        "historical_starter": {
+          "rows": 745,
+          "dates": 14,
+          "reference_brier": 0.18353405664405126,
+          "challenger_brier": 0.1881278190126791
+        }
+      }
+    },
+    {
+      "period": "full_game",
+      "market": "game_total",
+      "threshold": 224,
+      "reference_type": "recent matchup empirical",
+      "rows": 78,
+      "dates": 14,
+      "reference": {
+        "n": 78,
+        "brier": 0.24664424411598715,
+        "log_loss": 0.686205238099091,
+        "roc_auc": 0.5499338624338624,
+        "accuracy": 0.5769230769230769,
+        "f1": 0.6526315789473685,
+        "ece": 0.029080675422138828,
+        "calibration_slope": 0.6458428347049553,
+        "calibration_intercept": 0.11228766274333352,
+        "reliability": [
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 1,
+            "forecast": 0.2804878048780488,
+            "actual": 0.0
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 6,
+            "forecast": 0.36178861788617883,
+            "actual": 0.5
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 18,
+            "forecast": 0.4363143631436314,
+            "actual": 0.4444444444444444
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 43,
+            "forecast": 0.5436755530346001,
+            "actual": 0.5581395348837209
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 10,
+            "forecast": 0.6609756097560975,
+            "actual": 0.7
+          }
+        ]
+      },
+      "environment": {
+        "n": 78,
+        "brier": 0.2505355683277761,
+        "log_loss": 0.6942398313648364,
+        "roc_auc": 0.5006613756613756,
+        "accuracy": 0.5128205128205128,
+        "f1": 0.6122448979591837,
+        "ece": 0.05254745254745249,
+        "calibration_slope": 0.1543162515733358,
+        "calibration_intercept": 0.14342971180497005,
+        "reliability": [
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 1,
+            "forecast": 0.36233766233766235,
+            "actual": 0.0
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 21,
+            "forecast": 0.4632653061224489,
+            "actual": 0.5714285714285714
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 53,
+            "forecast": 0.535824552805685,
+            "actual": 0.5471698113207547
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 3,
+            "forecast": 0.6212121212121212,
+            "actual": 0.3333333333333333
+          }
+        ]
+      },
+      "environment_minus_reference_brier": 0.003891324211788996,
+      "paired_day_95_interval": {
+        "lower": -0.011583500949510328,
+        "upper": 0.0211685248010769,
+        "win_fraction": 0.35714285714285715
+      },
+      "by_pregame_role": {
+        "team": {
+          "rows": 78,
+          "dates": 14,
+          "reference_brier": 0.24664424411598715,
+          "challenger_brier": 0.2505355683277761
+        }
+      }
+    },
+    {
+      "period": "full_game",
+      "market": "pts",
+      "threshold": 20,
+      "reference_type": "V6.2 frozen production",
+      "rows": 1610,
+      "dates": 14,
+      "reference": {
+        "n": 1610,
+        "brier": 0.08631439629281924,
+        "log_loss": 0.2791998027465013,
+        "roc_auc": 0.8922682873887562,
+        "accuracy": 0.8751552795031056,
+        "f1": 0.49370277078085645,
+        "ece": 0.015027067468466155,
+        "calibration_slope": 1.0723545059999071,
+        "calibration_intercept": 0.12491644540244273,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 1005,
+            "forecast": 0.0305880046050226,
+            "actual": 0.028855721393034824
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 180,
+            "forecast": 0.14498576086550916,
+            "actual": 0.12222222222222222
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 114,
+            "forecast": 0.23941555613890583,
+            "actual": 0.24561403508771928
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 84,
+            "forecast": 0.3508575887892669,
+            "actual": 0.44047619047619047
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 85,
+            "forecast": 0.4511608498461974,
+            "actual": 0.4823529411764706
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 47,
+            "forecast": 0.5394031180506399,
+            "actual": 0.5531914893617021
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 24,
+            "forecast": 0.6475371772389327,
+            "actual": 0.7083333333333334
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 44,
+            "forecast": 0.7469979074156189,
+            "actual": 0.6818181818181818
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 27,
+            "forecast": 0.833547740323006,
+            "actual": 0.9259259259259259
+          }
+        ]
+      },
+      "environment": {
+        "n": 1610,
+        "brier": 0.09222424989707395,
+        "log_loss": 0.29299827879160806,
+        "roc_auc": 0.8912394182765356,
+        "accuracy": 0.8695652173913043,
+        "f1": 0.378698224852071,
+        "ece": 0.04399935468258451,
+        "calibration_slope": 1.054893485449016,
+        "calibration_intercept": 0.628622758149036,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 1101,
+            "forecast": 0.023984099460938695,
+            "actual": 0.03633060853769301
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 184,
+            "forecast": 0.14480519480519483,
+            "actual": 0.22282608695652173
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 114,
+            "forecast": 0.24629756208703574,
+            "actual": 0.37719298245614036
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 87,
+            "forecast": 0.34699208837139867,
+            "actual": 0.5287356321839081
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 41,
+            "forecast": 0.442223630028508,
+            "actual": 0.5121951219512195
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 33,
+            "forecast": 0.5557260920897285,
+            "actual": 0.696969696969697
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 22,
+            "forecast": 0.636835891381346,
+            "actual": 0.7272727272727273
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 15,
+            "forecast": 0.7574891774891775,
+            "actual": 0.8
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 12,
+            "forecast": 0.84004329004329,
+            "actual": 1.0
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "n": 1,
+            "forecast": 0.9207792207792208,
+            "actual": 1.0
+          }
+        ]
+      },
+      "environment_minus_reference_brier": 0.005909853604254716,
+      "paired_day_95_interval": {
+        "lower": 0.0020344683669470277,
+        "upper": 0.010040589269664169,
+        "win_fraction": 0.8571428571428571
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 865,
+          "dates": 14,
+          "reference_brier": 0.026612434951321325,
+          "challenger_brier": 0.026622097518126348
+        },
+        "historical_starter": {
+          "rows": 745,
+          "dates": 14,
+          "reference_brier": 0.1556327809376457,
+          "challenger_brier": 0.16839319192095273
+        }
+      }
+    },
+    {
+      "period": "full_game",
+      "market": "pts_reb_ast",
+      "threshold": 28,
+      "reference_type": "participant recent-count Poisson",
+      "rows": 1610,
+      "dates": 14,
+      "reference": {
+        "n": 1610,
+        "brier": 0.10704106753786272,
+        "log_loss": 0.410853645221922,
+        "roc_auc": 0.8880261897078784,
+        "accuracy": 0.8565217391304348,
+        "f1": 0.5698324022346368,
+        "ece": 0.0697259101980303,
+        "calibration_slope": 0.41054582920796234,
+        "calibration_intercept": -0.03383471691347964,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 1133,
+            "forecast": 0.00872516320163125,
+            "actual": 0.06354810238305383
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 104,
+            "forecast": 0.1551600187545318,
+            "actual": 0.3173076923076923
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 53,
+            "forecast": 0.24869051755260604,
+            "actual": 0.32075471698113206
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 50,
+            "forecast": 0.3553221477155,
+            "actual": 0.32
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 46,
+            "forecast": 0.4507479051341384,
+            "actual": 0.4782608695652174
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 49,
+            "forecast": 0.5482968981133056,
+            "actual": 0.4489795918367347
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 31,
+            "forecast": 0.6658484310733829,
+            "actual": 0.7419354838709677
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 32,
+            "forecast": 0.7481222347783645,
+            "actual": 0.53125
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 41,
+            "forecast": 0.8463797099047189,
+            "actual": 0.7073170731707317
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "n": 71,
+            "forecast": 0.9656779534387824,
+            "actual": 0.8732394366197183
+          }
+        ]
+      },
+      "environment": {
+        "n": 1610,
+        "brier": 0.10442644795714086,
+        "log_loss": 0.32669758227703516,
+        "roc_auc": 0.8902517729535595,
+        "accuracy": 0.8509316770186336,
+        "f1": 0.4470046082949309,
+        "ece": 0.0530854238928773,
+        "calibration_slope": 1.0003915382479611,
+        "calibration_intercept": 0.5949767257612936,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 1021,
+            "forecast": 0.023342279659615606,
+            "actual": 0.040156709108716944
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 186,
+            "forecast": 0.14861052925569054,
+            "actual": 0.23118279569892472
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 125,
+            "forecast": 0.24861298701298695,
+            "actual": 0.488
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 94,
+            "forecast": 0.3481072119369992,
+            "actual": 0.4148936170212766
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 63,
+            "forecast": 0.443764172335601,
+            "actual": 0.5079365079365079
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 32,
+            "forecast": 0.5430194805194806,
+            "actual": 0.5625
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 30,
+            "forecast": 0.6451082251082253,
+            "actual": 0.9
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 30,
+            "forecast": 0.7443290043290044,
+            "actual": 0.8
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 20,
+            "forecast": 0.8423376623376624,
+            "actual": 0.95
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "n": 9,
+            "forecast": 0.9329004329004328,
+            "actual": 1.0
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.0026146195807218364,
+      "paired_day_95_interval": {
+        "lower": -0.007058599895006803,
+        "upper": 0.002024059183576575,
+        "win_fraction": 0.5714285714285714
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 865,
+          "dates": 14,
+          "reference_brier": 0.03140527413163513,
+          "challenger_brier": 0.029761630157246102
+        },
+        "historical_starter": {
+          "rows": 745,
+          "dates": 14,
+          "reference_brier": 0.19485980753301285,
+          "challenger_brier": 0.19111781359057572
+        }
+      }
+    },
+    {
+      "period": "full_game",
+      "market": "reb",
+      "threshold": 5,
+      "reference_type": "V6.2 frozen production",
+      "rows": 1610,
+      "dates": 14,
+      "reference": {
+        "n": 1610,
+        "brier": 0.1542894329295738,
+        "log_loss": 0.47386838371026085,
+        "roc_auc": 0.8323665736960535,
+        "accuracy": 0.7782608695652173,
+        "f1": 0.6523855890944499,
+        "ece": 0.03181352000320291,
+        "calibration_slope": 1.0597171799618859,
+        "calibration_intercept": -0.11659693533861264,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 255,
+            "forecast": 0.06508596562993157,
+            "actual": 0.0392156862745098
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 276,
+            "forecast": 0.14835606711043942,
+            "actual": 0.14130434782608695
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 230,
+            "forecast": 0.24803828346788873,
+            "actual": 0.21739130434782608
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 209,
+            "forecast": 0.34981210682044667,
+            "actual": 0.31100478468899523
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 185,
+            "forecast": 0.44476360799357845,
+            "actual": 0.3945945945945946
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 107,
+            "forecast": 0.5477342470522044,
+            "actual": 0.4953271028037383
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 74,
+            "forecast": 0.6495779028041131,
+            "actual": 0.7027027027027027
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 89,
+            "forecast": 0.7468280562987374,
+            "actual": 0.7303370786516854
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 113,
+            "forecast": 0.8530700781827284,
+            "actual": 0.8849557522123894
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "n": 72,
+            "forecast": 0.9531415366961424,
+            "actual": 0.9027777777777778
+          }
+        ]
+      },
+      "environment": {
+        "n": 1610,
+        "brier": 0.15750772757129133,
+        "log_loss": 0.48136418380532286,
+        "roc_auc": 0.8263024307099452,
+        "accuracy": 0.7832298136645963,
+        "f1": 0.633788037775446,
+        "ece": 0.04355408566588691,
+        "calibration_slope": 1.0414230746998605,
+        "calibration_intercept": 0.19181421498317705,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 331,
+            "forecast": 0.05355279161925688,
+            "actual": 0.04833836858006042
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 308,
+            "forecast": 0.14391971664698935,
+            "actual": 0.18181818181818182
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 248,
+            "forecast": 0.24484708839547548,
+            "actual": 0.2782258064516129
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 194,
+            "forecast": 0.34972553219975905,
+            "actual": 0.38144329896907214
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 148,
+            "forecast": 0.4445594945594946,
+            "actual": 0.3716216216216216
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 95,
+            "forecast": 0.5453041695146958,
+            "actual": 0.6736842105263158
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 94,
+            "forecast": 0.6472229897761814,
+            "actual": 0.7340425531914894
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 69,
+            "forecast": 0.7467532467532468,
+            "actual": 0.8115942028985508
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 64,
+            "forecast": 0.8425730519480519,
+            "actual": 0.921875
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "n": 59,
+            "forecast": 0.9422187981510016,
+            "actual": 0.9152542372881356
+          }
+        ]
+      },
+      "environment_minus_reference_brier": 0.003218294641717522,
+      "paired_day_95_interval": {
+        "lower": -0.0013081852511987345,
+        "upper": 0.007675303882284713,
+        "win_fraction": 0.42857142857142855
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 865,
+          "dates": 14,
+          "reference_brier": 0.13353142189705852,
+          "challenger_brier": 0.1366086298657427
+        },
+        "historical_starter": {
+          "rows": 745,
+          "dates": 14,
+          "reference_brier": 0.1783910162089372,
+          "challenger_brier": 0.18177312289384112
+        }
+      }
+    },
+    {
+      "period": "full_game",
+      "market": "team_total",
+      "threshold": 112,
+      "reference_type": "recent team empirical",
+      "rows": 156,
+      "dates": 14,
+      "reference": {
+        "n": 156,
+        "brier": 0.24819756962614106,
+        "log_loss": 0.692164251952274,
+        "roc_auc": 0.562130177514793,
+        "accuracy": 0.5769230769230769,
+        "f1": 0.6373626373626373,
+        "ece": 0.061965811965811905,
+        "calibration_slope": 0.4967268824661281,
+        "calibration_intercept": -0.02110952224642363,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 2,
+            "forecast": 0.07142857142857142,
+            "actual": 0.5
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 3,
+            "forecast": 0.1349206349206349,
+            "actual": 0.0
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 6,
+            "forecast": 0.24603174603174605,
+            "actual": 0.16666666666666666
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 1,
+            "forecast": 0.35714285714285715,
+            "actual": 1.0
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 40,
+            "forecast": 0.43095238095238103,
+            "actual": 0.425
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 74,
+            "forecast": 0.5501930501930503,
+            "actual": 0.581081081081081
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 28,
+            "forecast": 0.6513605442176871,
+            "actual": 0.5
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 2,
+            "forecast": 0.7619047619047619,
+            "actual": 0.5
+          }
+        ]
+      },
+      "environment": {
+        "n": 156,
+        "brier": 0.24420466978908537,
+        "log_loss": 0.6816430266603762,
+        "roc_auc": 0.6055226824457594,
+        "accuracy": 0.6025641025641025,
+        "f1": 0.6352941176470588,
+        "ece": 0.07654012654012654,
+        "calibration_slope": 1.5106871345725916,
+        "calibration_intercept": -0.0827803487497923,
+        "reliability": [
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 1,
+            "forecast": 0.37532467532467534,
+            "actual": 0.0
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 63,
+            "forecast": 0.4636363636363636,
+            "actual": 0.38095238095238093
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 85,
+            "forecast": 0.5422307104660046,
+            "actual": 0.6
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 7,
+            "forecast": 0.6350649350649352,
+            "actual": 0.42857142857142855
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.003992899837055684,
+      "paired_day_95_interval": {
+        "lower": -0.02518874216668998,
+        "upper": 0.009411116178635392,
+        "win_fraction": 0.7142857142857143
+      },
+      "by_pregame_role": {
+        "team": {
+          "rows": 156,
+          "dates": 14,
+          "reference_brier": 0.24819756962614106,
+          "challenger_brier": 0.24420466978908537
+        }
+      }
+    },
+    {
+      "period": "h1",
+      "market": "ast",
+      "threshold": 2,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 1439,
+      "dates": 12,
+      "reference": {
+        "n": 1439,
+        "brier": 0.17722463004195782,
+        "log_loss": 0.5341753657864223,
+        "roc_auc": 0.7558183281141266,
+        "accuracy": 0.7484364141765114,
+        "f1": 0.5700712589073634,
+        "ece": 0.03810933520269689,
+        "calibration_slope": 1.0747752437190643,
+        "calibration_intercept": -0.11139954201979042,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 56,
+            "forecast": 0.08106900309569856,
+            "actual": 0.07142857142857142
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 323,
+            "forecast": 0.1546990489718196,
+            "actual": 0.14551083591331268
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 309,
+            "forecast": 0.24609561437052516,
+            "actual": 0.2297734627831715
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 241,
+            "forecast": 0.339936871746269,
+            "actual": 0.26141078838174275
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 147,
+            "forecast": 0.44787735746612845,
+            "actual": 0.3673469387755102
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 128,
+            "forecast": 0.5465383535633203,
+            "actual": 0.5
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 110,
+            "forecast": 0.6512678789239065,
+            "actual": 0.6363636363636364
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 79,
+            "forecast": 0.751714919738369,
+            "actual": 0.810126582278481
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 43,
+            "forecast": 0.8364871395262164,
+            "actual": 0.9069767441860465
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "n": 3,
+            "forecast": 0.9055254640720857,
+            "actual": 1.0
+          }
+        ]
+      },
+      "environment": {
+        "n": 1439,
+        "brier": 0.16612976862762519,
+        "log_loss": 0.5067554669190694,
+        "roc_auc": 0.7888917884481559,
+        "accuracy": 0.7678943710910354,
+        "f1": 0.5662337662337662,
+        "ece": 0.03582123227710441,
+        "calibration_slope": 1.0965138177900815,
+        "calibration_intercept": 0.21821427006234156,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 219,
+            "forecast": 0.06180987961809879,
+            "actual": 0.0730593607305936
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 361,
+            "forecast": 0.14878943770910527,
+            "actual": 0.18005540166204986
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 250,
+            "forecast": 0.24504935064935063,
+            "actual": 0.244
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 201,
+            "forecast": 0.34551269625896497,
+            "actual": 0.31343283582089554
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 117,
+            "forecast": 0.444966144966145,
+            "actual": 0.47863247863247865
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 105,
+            "forecast": 0.5473716759431045,
+            "actual": 0.6285714285714286
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 80,
+            "forecast": 0.6480844155844157,
+            "actual": 0.7625
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 70,
+            "forecast": 0.7501669758812616,
+            "actual": 0.8142857142857143
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 35,
+            "forecast": 0.8548794063079778,
+            "actual": 0.9714285714285714
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "n": 1,
+            "forecast": 0.9,
+            "actual": 0.0
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.011094861414332644,
+      "paired_day_95_interval": {
+        "lower": -0.014933918358941969,
+        "upper": -0.006797123575917564,
+        "win_fraction": 0.08333333333333333
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 764,
+          "dates": 12,
+          "reference_brier": 0.1578448495461761,
+          "challenger_brier": 0.1420581329325465
+        },
+        "historical_starter": {
+          "rows": 675,
+          "dates": 12,
+          "reference_brier": 0.19915967048459077,
+          "challenger_brier": 0.19337529406620316
+        }
+      }
+    },
+    {
+      "period": "h1",
+      "market": "game_total",
+      "threshold": 110,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 75,
+      "dates": 12,
+      "reference": {
+        "n": 75,
+        "brier": 0.2508554578881381,
+        "log_loss": 0.6971817577014988,
+        "roc_auc": 0.502962962962963,
+        "accuracy": 0.6,
+        "f1": 0.75,
+        "ece": 0.13097924214721943,
+        "calibration_slope": -0.15748349765584607,
+        "calibration_intercept": 0.5296399905841964,
+        "reliability": [
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 4,
+            "forecast": 0.5671485589358841,
+            "actual": 1.0
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 40,
+            "forecast": 0.6611662962442181,
+            "actual": 0.525
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 31,
+            "forecast": 0.7304963079682668,
+            "actual": 0.6451612903225806
+          }
+        ]
+      },
+      "environment": {
+        "n": 75,
+        "brier": 0.2386187440265362,
+        "log_loss": 0.6700312769221249,
+        "roc_auc": 0.5385185185185185,
+        "accuracy": 0.6,
+        "f1": 0.7457627118644068,
+        "ece": 0.021593073593073626,
+        "calibration_slope": 1.0675236216579826,
+        "calibration_intercept": 0.0688254779788021,
+        "reliability": [
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 2,
+            "forecast": 0.4948051948051948,
+            "actual": 0.5
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 51,
+            "forecast": 0.5592818945760122,
+            "actual": 0.5882352941176471
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 22,
+            "forecast": 0.6303423848878394,
+            "actual": 0.6363636363636364
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.012236713861601939,
+      "paired_day_95_interval": {
+        "lower": -0.030691354261651822,
+        "upper": 0.005179696077547882,
+        "win_fraction": 0.3333333333333333
+      },
+      "by_pregame_role": {
+        "team": {
+          "rows": 75,
+          "dates": 12,
+          "reference_brier": 0.2508554578881381,
+          "challenger_brier": 0.2386187440265362
+        }
+      }
+    },
+    {
+      "period": "h1",
+      "market": "pts",
+      "threshold": 10,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 1512,
+      "dates": 12,
+      "reference": {
+        "n": 1512,
+        "brier": 0.11850504744967465,
+        "log_loss": 0.3811074475613409,
+        "roc_auc": 0.8217206516839461,
+        "accuracy": 0.83994708994709,
+        "f1": 0.4372093023255814,
+        "ece": 0.03079351496536739,
+        "calibration_slope": 1.2518896962745436,
+        "calibration_intercept": 0.15828605543108626,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 540,
+            "forecast": 0.06263019964576746,
+            "actual": 0.03518518518518519
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 375,
+            "forecast": 0.1417992748979406,
+            "actual": 0.12
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 258,
+            "forecast": 0.2468980483799536,
+            "actual": 0.22868217054263565
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 125,
+            "forecast": 0.3494002194975199,
+            "actual": 0.304
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 77,
+            "forecast": 0.4561149244143634,
+            "actual": 0.4935064935064935
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 73,
+            "forecast": 0.539824486980488,
+            "actual": 0.6712328767123288
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 45,
+            "forecast": 0.6591618628891772,
+            "actual": 0.6666666666666666
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 12,
+            "forecast": 0.7244478430470601,
+            "actual": 0.75
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 7,
+            "forecast": 0.8466100729950549,
+            "actual": 0.8571428571428571
+          }
+        ]
+      },
+      "environment": {
+        "n": 1512,
+        "brier": 0.11838702423118008,
+        "log_loss": 0.37124218623610583,
+        "roc_auc": 0.8416819023034042,
+        "accuracy": 0.8267195767195767,
+        "f1": 0.3105263157894737,
+        "ece": 0.042819349962207105,
+        "calibration_slope": 1.0737582627923337,
+        "calibration_intercept": 0.4694505121649396,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 824,
+            "forecast": 0.038875929895347376,
+            "actual": 0.04611650485436893
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 257,
+            "forecast": 0.14182121380564958,
+            "actual": 0.17898832684824903
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 159,
+            "forecast": 0.24468675978109936,
+            "actual": 0.3710691823899371
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 121,
+            "forecast": 0.3490501234302887,
+            "actual": 0.4628099173553719
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 64,
+            "forecast": 0.43851461038961037,
+            "actual": 0.546875
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 43,
+            "forecast": 0.5450619148293567,
+            "actual": 0.5348837209302325
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 22,
+            "forecast": 0.6394332939787487,
+            "actual": 0.7727272727272727
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 18,
+            "forecast": 0.7356421356421357,
+            "actual": 0.9444444444444444
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 4,
+            "forecast": 0.8253246753246752,
+            "actual": 0.5
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.00011802321849455552,
+      "paired_day_95_interval": {
+        "lower": -0.0041357150690106296,
+        "upper": 0.00389519904144201,
+        "win_fraction": 0.5
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 810,
+          "dates": 12,
+          "reference_brier": 0.06203635843755805,
+          "challenger_brier": 0.05497660172119046
+        },
+        "historical_starter": {
+          "rows": 702,
+          "dates": 12,
+          "reference_brier": 0.1836612270790399,
+          "challenger_brier": 0.19155289635809117
+        }
+      }
+    },
+    {
+      "period": "h1",
+      "market": "reb",
+      "threshold": 4,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 1414,
+      "dates": 12,
+      "reference": {
+        "n": 1414,
+        "brier": 0.12883241228631095,
+        "log_loss": 0.40936380403027484,
+        "roc_auc": 0.7988188734814088,
+        "accuracy": 0.8267326732673267,
+        "f1": 0.38902743142144636,
+        "ece": 0.027319219815923886,
+        "calibration_slope": 1.17276038091534,
+        "calibration_intercept": 0.07629493423011148,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 402,
+            "forecast": 0.06664630434214633,
+            "actual": 0.0472636815920398
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 445,
+            "forecast": 0.1408546752268529,
+            "actual": 0.1101123595505618
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 214,
+            "forecast": 0.25029829165105555,
+            "actual": 0.24766355140186916
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 118,
+            "forecast": 0.3470451766966696,
+            "actual": 0.3389830508474576
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 124,
+            "forecast": 0.4465023952974466,
+            "actual": 0.4112903225806452
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 55,
+            "forecast": 0.5526460470618298,
+            "actual": 0.6727272727272727
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 31,
+            "forecast": 0.6449200437746065,
+            "actual": 0.7419354838709677
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 16,
+            "forecast": 0.766338579925475,
+            "actual": 0.75
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 9,
+            "forecast": 0.8224895982681742,
+            "actual": 0.6666666666666666
+          }
+        ]
+      },
+      "environment": {
+        "n": 1414,
+        "brier": 0.1269275464519683,
+        "log_loss": 0.3985826228975481,
+        "roc_auc": 0.8161568904160019,
+        "accuracy": 0.8267326732673267,
+        "f1": 0.3669250645994832,
+        "ece": 0.03891878983816749,
+        "calibration_slope": 1.0776876213441413,
+        "calibration_intercept": 0.4342662992994486,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 653,
+            "forecast": 0.04603528171675186,
+            "actual": 0.05206738131699847
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 366,
+            "forecast": 0.14214037328791426,
+            "actual": 0.1830601092896175
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 151,
+            "forecast": 0.2420658811387288,
+            "actual": 0.33774834437086093
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 98,
+            "forecast": 0.34330771269546784,
+            "actual": 0.42857142857142855
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 49,
+            "forecast": 0.4412668963689372,
+            "actual": 0.5102040816326531
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 40,
+            "forecast": 0.5394155844155845,
+            "actual": 0.75
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 32,
+            "forecast": 0.6449675324675325,
+            "actual": 0.65625
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 19,
+            "forecast": 0.7337662337662337,
+            "actual": 0.7368421052631579
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 6,
+            "forecast": 0.8181818181818182,
+            "actual": 1.0
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.00190486583434267,
+      "paired_day_95_interval": {
+        "lower": -0.006485152497544318,
+        "upper": 0.0024646720485315627,
+        "win_fraction": 0.5833333333333334
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 760,
+          "dates": 12,
+          "reference_brier": 0.08960553394576636,
+          "challenger_brier": 0.0882135622409033
+        },
+        "historical_starter": {
+          "rows": 654,
+          "dates": 12,
+          "reference_brier": 0.1744171638747114,
+          "challenger_brier": 0.1719162742813404
+        }
+      }
+    },
+    {
+      "period": "h1",
+      "market": "team_total",
+      "threshold": 56,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 150,
+      "dates": 12,
+      "reference": {
+        "n": 150,
+        "brier": 0.2518509599491311,
+        "log_loss": 0.698660860773058,
+        "roc_auc": 0.585348506401138,
+        "accuracy": 0.54,
+        "f1": 0.649746192893401,
+        "ece": 0.09122403768751544,
+        "calibration_slope": 0.9426969526794747,
+        "calibration_intercept": -0.3577976180675444,
+        "reliability": [
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 27,
+            "forecast": 0.47085687224123823,
+            "actual": 0.37037037037037035
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 51,
+            "forecast": 0.5513963897765963,
+            "actual": 0.49019607843137253
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 61,
+            "forecast": 0.6360593503458264,
+            "actual": 0.5737704918032787
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 11,
+            "forecast": 0.731784895719278,
+            "actual": 0.36363636363636365
+          }
+        ]
+      },
+      "environment": {
+        "n": 150,
+        "brier": 0.2482690279417552,
+        "log_loss": 0.6896415620272593,
+        "roc_auc": 0.5511201991465149,
+        "accuracy": 0.54,
+        "f1": 0.6310160427807486,
+        "ece": 0.047307359307359326,
+        "calibration_slope": 1.2145986782845073,
+        "calibration_intercept": -0.1573884104474722,
+        "reliability": [
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 37,
+            "forecast": 0.47163917163917163,
+            "actual": 0.40540540540540543
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 105,
+            "forecast": 0.5389857761286333,
+            "actual": 0.5047619047619047
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 8,
+            "forecast": 0.6185064935064936,
+            "actual": 0.75
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.0035819320073758455,
+      "paired_day_95_interval": {
+        "lower": -0.012975350044981706,
+        "upper": 0.008552906507771425,
+        "win_fraction": 0.4166666666666667
+      },
+      "by_pregame_role": {
+        "team": {
+          "rows": 150,
+          "dates": 12,
+          "reference_brier": 0.2518509599491311,
+          "challenger_brier": 0.2482690279417552
+        }
+      }
+    },
+    {
+      "period": "h2",
+      "market": "ast",
+      "threshold": 2,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 1439,
+      "dates": 12,
+      "reference": {
+        "n": 1439,
+        "brier": 0.16510199290105673,
+        "log_loss": 0.506551341950876,
+        "roc_auc": 0.7728450097473859,
+        "accuracy": 0.7734537873523281,
+        "f1": 0.5369318181818182,
+        "ece": 0.04952151304136563,
+        "calibration_slope": 1.2877594030164417,
+        "calibration_intercept": 0.08710267469819184,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 70,
+            "forecast": 0.07824934837745483,
+            "actual": 0.1
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 390,
+            "forecast": 0.15396458555547224,
+            "actual": 0.11794871794871795
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 321,
+            "forecast": 0.24390678885742034,
+            "actual": 0.19937694704049844
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 216,
+            "forecast": 0.34520687862797855,
+            "actual": 0.3148148148148148
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 179,
+            "forecast": 0.4440866547974548,
+            "actual": 0.3743016759776536
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 124,
+            "forecast": 0.5455534951338866,
+            "actual": 0.5725806451612904
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 60,
+            "forecast": 0.6574036118513995,
+            "actual": 0.7833333333333333
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 70,
+            "forecast": 0.743005965215651,
+            "actual": 0.8857142857142857
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 9,
+            "forecast": 0.8393650285028241,
+            "actual": 1.0
+          }
+        ]
+      },
+      "environment": {
+        "n": 1439,
+        "brier": 0.15639307318675205,
+        "log_loss": 0.48555225638276533,
+        "roc_auc": 0.7964829886530429,
+        "accuracy": 0.7859624739402363,
+        "f1": 0.5734072022160664,
+        "ece": 0.03674539498028032,
+        "calibration_slope": 1.120750956294208,
+        "calibration_intercept": 0.10114747616978262,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 224,
+            "forecast": 0.06091141001855286,
+            "actual": 0.08482142857142858
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 366,
+            "forecast": 0.14678163366687957,
+            "actual": 0.14207650273224043
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 252,
+            "forecast": 0.24799010513296224,
+            "actual": 0.20238095238095238
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 198,
+            "forecast": 0.34327692509510693,
+            "actual": 0.2878787878787879
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 118,
+            "forecast": 0.44756768655073736,
+            "actual": 0.4661016949152542
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 102,
+            "forecast": 0.5495289024700789,
+            "actual": 0.6078431372549019
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 76,
+            "forecast": 0.6493506493506493,
+            "actual": 0.6973684210526315
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 68,
+            "forecast": 0.7454163483575247,
+            "actual": 0.8529411764705882
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 35,
+            "forecast": 0.8502782931354359,
+            "actual": 0.9714285714285714
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.00870891971430468,
+      "paired_day_95_interval": {
+        "lower": -0.013954726467241186,
+        "upper": -0.002459279752209271,
+        "win_fraction": 0.16666666666666666
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 764,
+          "dates": 12,
+          "reference_brier": 0.14016725735379373,
+          "challenger_brier": 0.13071323930030668
+        },
+        "historical_starter": {
+          "rows": 675,
+          "dates": 12,
+          "reference_brier": 0.19332441950566254,
+          "challenger_brier": 0.1854588407263732
+        }
+      }
+    },
+    {
+      "period": "h2",
+      "market": "game_total",
+      "threshold": 110,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 75,
+      "dates": 12,
+      "reference": {
+        "n": 75,
+        "brier": 0.23756940642639737,
+        "log_loss": 0.6674881340140961,
+        "roc_auc": 0.6441893830703013,
+        "accuracy": 0.5866666666666667,
+        "f1": 0.7155963302752294,
+        "ece": 0.07463304830052207,
+        "calibration_slope": 1.7603101421594027,
+        "calibration_intercept": -0.5397345096946865,
+        "reliability": [
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 7,
+            "forecast": 0.4884687463867681,
+            "actual": 0.2857142857142857
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 31,
+            "forecast": 0.5545475683301558,
+            "actual": 0.45161290322580644
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 27,
+            "forecast": 0.6390821693652101,
+            "actual": 0.6296296296296297
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 10,
+            "forecast": 0.7267995793263726,
+            "actual": 0.8
+          }
+        ]
+      },
+      "environment": {
+        "n": 75,
+        "brier": 0.2345026592455164,
+        "log_loss": 0.6616573120053766,
+        "roc_auc": 0.6786226685796269,
+        "accuracy": 0.56,
+        "f1": 0.6666666666666666,
+        "ece": 0.05767965367965367,
+        "calibration_slope": 2.827833077872156,
+        "calibration_intercept": -0.20073888001694612,
+        "reliability": [
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 1,
+            "forecast": 0.39090909090909093,
+            "actual": 0.0
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 16,
+            "forecast": 0.462012987012987,
+            "actual": 0.5
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 50,
+            "forecast": 0.5469090909090909,
+            "actual": 0.52
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 8,
+            "forecast": 0.6272727272727273,
+            "actual": 0.875
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.003066747180880993,
+      "paired_day_95_interval": {
+        "lower": -0.022391698674702237,
+        "upper": 0.017424427029483106,
+        "win_fraction": 0.5
+      },
+      "by_pregame_role": {
+        "team": {
+          "rows": 75,
+          "dates": 12,
+          "reference_brier": 0.23756940642639737,
+          "challenger_brier": 0.2345026592455164
+        }
+      }
+    },
+    {
+      "period": "h2",
+      "market": "pts",
+      "threshold": 10,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 1512,
+      "dates": 12,
+      "reference": {
+        "n": 1512,
+        "brier": 0.12082922897624615,
+        "log_loss": 0.3880874782339982,
+        "roc_auc": 0.8084400925560133,
+        "accuracy": 0.8326719576719577,
+        "f1": 0.37220843672456577,
+        "ece": 0.02890159089107216,
+        "calibration_slope": 1.2559101957955678,
+        "calibration_intercept": 0.24022788585128418,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 510,
+            "forecast": 0.06490468569066965,
+            "actual": 0.03725490196078431
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 467,
+            "forecast": 0.14466160524613783,
+            "actual": 0.11777301927194861
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 227,
+            "forecast": 0.24309096849880377,
+            "actual": 0.2511013215859031
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 109,
+            "forecast": 0.3367925406322044,
+            "actual": 0.3577981651376147
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 86,
+            "forecast": 0.4532084208210732,
+            "actual": 0.5232558139534884
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 66,
+            "forecast": 0.5491631581857792,
+            "actual": 0.5757575757575758
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 35,
+            "forecast": 0.653930037675771,
+            "actual": 0.7714285714285715
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 12,
+            "forecast": 0.7465727664351967,
+            "actual": 0.8333333333333334
+          }
+        ]
+      },
+      "environment": {
+        "n": 1512,
+        "brier": 0.11763268340262774,
+        "log_loss": 0.37410637890751147,
+        "roc_auc": 0.8374358033749083,
+        "accuracy": 0.8293650793650794,
+        "f1": 0.3027027027027027,
+        "ece": 0.04340170411598982,
+        "calibration_slope": 1.057113211851621,
+        "calibration_intercept": 0.47922997260923017,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 838,
+            "forecast": 0.038579797291014475,
+            "actual": 0.05369928400954654
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 262,
+            "forecast": 0.14369981163874296,
+            "actual": 0.17557251908396945
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 155,
+            "forecast": 0.24825303728529527,
+            "actual": 0.2967741935483871
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 119,
+            "forecast": 0.3464913238022482,
+            "actual": 0.5378151260504201
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 58,
+            "forecast": 0.44030452306314377,
+            "actual": 0.5689655172413793
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 43,
+            "forecast": 0.5459679855028692,
+            "actual": 0.6046511627906976
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 21,
+            "forecast": 0.6437229437229438,
+            "actual": 0.7619047619047619
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 12,
+            "forecast": 0.7385281385281385,
+            "actual": 0.8333333333333334
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 4,
+            "forecast": 0.8227272727272728,
+            "actual": 1.0
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.003196545573618406,
+      "paired_day_95_interval": {
+        "lower": -0.005990547787591592,
+        "upper": 0.00016718578536222497,
+        "win_fraction": 0.5
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 810,
+          "dates": 12,
+          "reference_brier": 0.06382370938639136,
+          "challenger_brier": 0.05842006542439443
+        },
+        "historical_starter": {
+          "rows": 702,
+          "dates": 12,
+          "reference_brier": 0.1866048285030017,
+          "challenger_brier": 0.18595493491597387
+        }
+      }
+    },
+    {
+      "period": "h2",
+      "market": "reb",
+      "threshold": 4,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 1414,
+      "dates": 12,
+      "reference": {
+        "n": 1414,
+        "brier": 0.11688140930693125,
+        "log_loss": 0.3829480017771416,
+        "roc_auc": 0.7763729444616816,
+        "accuracy": 0.8500707213578501,
+        "f1": 0.3333333333333333,
+        "ece": 0.036314634345076514,
+        "calibration_slope": 1.1692590098966138,
+        "calibration_intercept": 0.009375796909069286,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 471,
+            "forecast": 0.06723403722824679,
+            "actual": 0.059447983014861996
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 420,
+            "forecast": 0.14444235998655255,
+            "actual": 0.09047619047619047
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 243,
+            "forecast": 0.24147608561345957,
+            "actual": 0.20164609053497942
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 126,
+            "forecast": 0.3449623275552798,
+            "actual": 0.35714285714285715
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 78,
+            "forecast": 0.4400569147731321,
+            "actual": 0.3717948717948718
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 38,
+            "forecast": 0.5595255473402472,
+            "actual": 0.6842105263157895
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 30,
+            "forecast": 0.6447243434289546,
+            "actual": 0.7333333333333333
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 8,
+            "forecast": 0.7602120565587729,
+            "actual": 0.625
+          }
+        ]
+      },
+      "environment": {
+        "n": 1414,
+        "brier": 0.11397155591519928,
+        "log_loss": 0.369073367069561,
+        "roc_auc": 0.8002249457027615,
+        "accuracy": 0.8394625176803394,
+        "f1": 0.3100303951367781,
+        "ece": 0.020854534433035143,
+        "calibration_slope": 0.9669798328152338,
+        "calibration_intercept": 0.03730283123953766,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 676,
+            "forecast": 0.04532006455083378,
+            "actual": 0.051775147928994084
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 365,
+            "forecast": 0.1451521081658068,
+            "actual": 0.136986301369863
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 132,
+            "forecast": 0.24480519480519483,
+            "actual": 0.30303030303030304
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 96,
+            "forecast": 0.34274891774891775,
+            "actual": 0.3854166666666667
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 58,
+            "forecast": 0.44554411106135244,
+            "actual": 0.5
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 36,
+            "forecast": 0.5466810966810968,
+            "actual": 0.4444444444444444
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 35,
+            "forecast": 0.6502782931354361,
+            "actual": 0.6
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 14,
+            "forecast": 0.753061224489796,
+            "actual": 0.8571428571428571
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 2,
+            "forecast": 0.8467532467532468,
+            "actual": 1.0
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.0029098533917319906,
+      "paired_day_95_interval": {
+        "lower": -0.007555773120761427,
+        "upper": 0.0028005876346066747,
+        "win_fraction": 0.3333333333333333
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 760,
+          "dates": 12,
+          "reference_brier": 0.08154242709124399,
+          "challenger_brier": 0.07563442845602791
+        },
+        "historical_starter": {
+          "rows": 654,
+          "dates": 12,
+          "reference_brier": 0.157948116468892,
+          "challenger_brier": 0.15852234623472558
+        }
+      }
+    },
+    {
+      "period": "h2",
+      "market": "team_total",
+      "threshold": 56,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 150,
+      "dates": 12,
+      "reference": {
+        "n": 150,
+        "brier": 0.25639997850043855,
+        "log_loss": 0.7071026951063917,
+        "roc_auc": 0.5514285714285714,
+        "accuracy": 0.4866666666666667,
+        "f1": 0.6010362694300518,
+        "ece": 0.1022666589995912,
+        "calibration_slope": 0.44395984085641876,
+        "calibration_intercept": -0.22760475690709656,
+        "reliability": [
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 5,
+            "forecast": 0.3396917471161925,
+            "actual": 0.2
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 22,
+            "forecast": 0.4385635598491937,
+            "actual": 0.5
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 83,
+            "forecast": 0.5453254662190811,
+            "actual": 0.43373493975903615
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 31,
+            "forecast": 0.629188320271037,
+            "actual": 0.6129032258064516
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 9,
+            "forecast": 0.724787422939345,
+            "actual": 0.3333333333333333
+          }
+        ]
+      },
+      "environment": {
+        "n": 150,
+        "brier": 0.2459238545004779,
+        "log_loss": 0.6849739007465553,
+        "roc_auc": 0.5723214285714285,
+        "accuracy": 0.5533333333333333,
+        "f1": 0.524822695035461,
+        "ece": 0.027878787878787913,
+        "calibration_slope": 1.1267707426266143,
+        "calibration_intercept": -0.11062392555971531,
+        "reliability": [
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 7,
+            "forecast": 0.38942486085343236,
+            "actual": 0.2857142857142857
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 72,
+            "forecast": 0.45822510822510826,
+            "actual": 0.4305555555555556
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 67,
+            "forecast": 0.5369839116107773,
+            "actual": 0.5223880597014925
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 4,
+            "forecast": 0.6214285714285714,
+            "actual": 0.5
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.010476123999960707,
+      "paired_day_95_interval": {
+        "lower": -0.02321641079946932,
+        "upper": 6.137730894663174e-05,
+        "win_fraction": 0.25
+      },
+      "by_pregame_role": {
+        "team": {
+          "rows": 150,
+          "dates": 12,
+          "reference_brier": 0.25639997850043855,
+          "challenger_brier": 0.2459238545004779
+        }
+      }
+    },
+    {
+      "period": "q1",
+      "market": "ast",
+      "threshold": 1,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 1439,
+      "dates": 12,
+      "reference": {
+        "n": 1439,
+        "brier": 0.20590670509230594,
+        "log_loss": 0.5987722409115241,
+        "roc_auc": 0.7261560376944992,
+        "accuracy": 0.674774148714385,
+        "f1": 0.5650557620817844,
+        "ece": 0.02822449839406069,
+        "calibration_slope": 1.0668977752495548,
+        "calibration_intercept": -0.08631986196521456,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 10,
+            "forecast": 0.08491143281173603,
+            "actual": 0.0
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 124,
+            "forecast": 0.16368186183907188,
+            "actual": 0.13709677419354838
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 264,
+            "forecast": 0.25393225494362454,
+            "actual": 0.19696969696969696
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 278,
+            "forecast": 0.34909174469066795,
+            "actual": 0.35251798561151076
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 281,
+            "forecast": 0.4489595130785261,
+            "actual": 0.4377224199288256
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 184,
+            "forecast": 0.5513011354190437,
+            "actual": 0.5
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 154,
+            "forecast": 0.6473440749025143,
+            "actual": 0.6688311688311688
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 101,
+            "forecast": 0.7508359588674974,
+            "actual": 0.7128712871287128
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 43,
+            "forecast": 0.8432953183958146,
+            "actual": 0.8604651162790697
+          }
+        ]
+      },
+      "environment": {
+        "n": 1439,
+        "brier": 0.19608697710960282,
+        "log_loss": 0.5755373253139158,
+        "roc_auc": 0.7600183292490985,
+        "accuracy": 0.6970118137595552,
+        "f1": 0.5613682092555332,
+        "ece": 0.03963340342770503,
+        "calibration_slope": 1.2536590984390845,
+        "calibration_intercept": 0.17182485500761216,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 29,
+            "forecast": 0.07527989252127183,
+            "actual": 0.06896551724137931
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 166,
+            "forecast": 0.15409169144108903,
+            "actual": 0.10843373493975904
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 307,
+            "forecast": 0.25285756588688185,
+            "actual": 0.2247557003257329
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 303,
+            "forecast": 0.3498306973554498,
+            "actual": 0.35973597359735976
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 234,
+            "forecast": 0.4468087468087468,
+            "actual": 0.5
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 161,
+            "forecast": 0.5461724610792934,
+            "actual": 0.5590062111801242
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 121,
+            "forecast": 0.6444885692819576,
+            "actual": 0.7768595041322314
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 89,
+            "forecast": 0.7422588647307748,
+            "actual": 0.8089887640449438
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 29,
+            "forecast": 0.8335423197492162,
+            "actual": 0.7931034482758621
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.009819727982703112,
+      "paired_day_95_interval": {
+        "lower": -0.014576324605736008,
+        "upper": -0.005896412371716116,
+        "win_fraction": 0.08333333333333333
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 764,
+          "dates": 12,
+          "reference_brier": 0.1875958422084584,
+          "challenger_brier": 0.17564387132551953
+        },
+        "historical_starter": {
+          "rows": 675,
+          "dates": 12,
+          "reference_brier": 0.22663188915639415,
+          "challenger_brier": 0.21922554424892082
+        }
+      }
+    },
+    {
+      "period": "q1",
+      "market": "game_total",
+      "threshold": 55,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 75,
+      "dates": 12,
+      "reference": {
+        "n": 75,
+        "brier": 0.25964694490822415,
+        "log_loss": 0.7148303099221356,
+        "roc_auc": 0.49206349206349204,
+        "accuracy": 0.56,
+        "f1": 0.717948717948718,
+        "ece": 0.10921563438329564,
+        "calibration_slope": 0.06891576775058506,
+        "calibration_intercept": 0.1925640064630625,
+        "reliability": [
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 3,
+            "forecast": 0.5901615464430688,
+            "actual": 0.3333333333333333
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 58,
+            "forecast": 0.6608861718875708,
+            "actual": 0.5862068965517241
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 14,
+            "forecast": 0.7206635692813469,
+            "actual": 0.5
+          }
+        ]
+      },
+      "environment": {
+        "n": 75,
+        "brier": 0.242922471467926,
+        "log_loss": 0.678791310907975,
+        "roc_auc": 0.5685425685425685,
+        "accuracy": 0.5466666666666666,
+        "f1": 0.6909090909090909,
+        "ece": 0.04126406926406935,
+        "calibration_slope": 1.2598568619858606,
+        "calibration_intercept": -0.0430651367589387,
+        "reliability": [
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 7,
+            "forecast": 0.4743970315398886,
+            "actual": 0.5714285714285714
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 57,
+            "forecast": 0.5510822510822512,
+            "actual": 0.5263157894736842
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 11,
+            "forecast": 0.6360094451003543,
+            "actual": 0.7272727272727273
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.01672447344029809,
+      "paired_day_95_interval": {
+        "lower": -0.05423098294988173,
+        "upper": 0.00762115183134842,
+        "win_fraction": 0.25
+      },
+      "by_pregame_role": {
+        "team": {
+          "rows": 75,
+          "dates": 12,
+          "reference_brier": 0.25964694490822415,
+          "challenger_brier": 0.242922471467926
+        }
+      }
+    },
+    {
+      "period": "q1",
+      "market": "pts",
+      "threshold": 5,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 1512,
+      "dates": 12,
+      "reference": {
+        "n": 1512,
+        "brier": 0.151813396293382,
+        "log_loss": 0.4711613775759222,
+        "roc_auc": 0.7511493526690254,
+        "accuracy": 0.7896825396825397,
+        "f1": 0.345679012345679,
+        "ece": 0.039534249174122536,
+        "calibration_slope": 1.1617414161549162,
+        "calibration_intercept": 0.0190432220017186,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 198,
+            "forecast": 0.07425560998280058,
+            "actual": 0.050505050505050504
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 491,
+            "forecast": 0.14738986725616812,
+            "actual": 0.12423625254582485
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 334,
+            "forecast": 0.25019230027852474,
+            "actual": 0.2245508982035928
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 231,
+            "forecast": 0.34901327623767453,
+            "actual": 0.27705627705627706
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 128,
+            "forecast": 0.43986745808221833,
+            "actual": 0.484375
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 68,
+            "forecast": 0.5419171035952828,
+            "actual": 0.6176470588235294
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 39,
+            "forecast": 0.641039835746109,
+            "actual": 0.5384615384615384
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 20,
+            "forecast": 0.7384823472728088,
+            "actual": 0.9
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 3,
+            "forecast": 0.8530183072229249,
+            "actual": 1.0
+          }
+        ]
+      },
+      "environment": {
+        "n": 1512,
+        "brier": 0.14779066395021867,
+        "log_loss": 0.45272619137355297,
+        "roc_auc": 0.7857477839119784,
+        "accuracy": 0.7784391534391535,
+        "f1": 0.24036281179138322,
+        "ece": 0.03631725417439702,
+        "calibration_slope": 1.1238113520039381,
+        "calibration_intercept": 0.3629416636654402,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 488,
+            "forecast": 0.056536086863955705,
+            "actual": 0.05327868852459016
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 405,
+            "forecast": 0.14465608465608468,
+            "actual": 0.16790123456790124
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 237,
+            "forecast": 0.24224341059784096,
+            "actual": 0.2742616033755274
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 184,
+            "forecast": 0.34706380575945794,
+            "actual": 0.45108695652173914
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 113,
+            "forecast": 0.4406504999425353,
+            "actual": 0.5398230088495575
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 51,
+            "forecast": 0.5473644003055768,
+            "actual": 0.5098039215686274
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 23,
+            "forecast": 0.650875211744777,
+            "actual": 0.8260869565217391
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 11,
+            "forecast": 0.7247933884297519,
+            "actual": 0.7272727272727273
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.004022732343163309,
+      "paired_day_95_interval": {
+        "lower": -0.00823055676582791,
+        "upper": 2.236435279887811e-06,
+        "win_fraction": 0.3333333333333333
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 810,
+          "dates": 12,
+          "reference_brier": 0.10001860707488856,
+          "challenger_brier": 0.09111302261951613
+        },
+        "historical_starter": {
+          "rows": 702,
+          "dates": 12,
+          "reference_brier": 0.21157661462241287,
+          "challenger_brier": 0.21318794240872166
+        }
+      }
+    },
+    {
+      "period": "q1",
+      "market": "reb",
+      "threshold": 2,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 1414,
+      "dates": 12,
+      "reference": {
+        "n": 1414,
+        "brier": 0.16868048765481794,
+        "log_loss": 0.512368534571911,
+        "roc_auc": 0.7544416352997073,
+        "accuracy": 0.7517680339462518,
+        "f1": 0.39168110918544197,
+        "ece": 0.03828296995177985,
+        "calibration_slope": 1.2407188924233514,
+        "calibration_intercept": 0.07923861998650814,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 105,
+            "forecast": 0.07915631422340996,
+            "actual": 0.06666666666666667
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 374,
+            "forecast": 0.15515410554089937,
+            "actual": 0.10427807486631016
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 314,
+            "forecast": 0.2486081134431571,
+            "actual": 0.2229299363057325
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 264,
+            "forecast": 0.3455174452344075,
+            "actual": 0.3143939393939394
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 181,
+            "forecast": 0.4540819104674371,
+            "actual": 0.49171270718232046
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 100,
+            "forecast": 0.5483477147005594,
+            "actual": 0.53
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 51,
+            "forecast": 0.6402814960010926,
+            "actual": 0.7450980392156863
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 21,
+            "forecast": 0.7509888493421235,
+            "actual": 0.9047619047619048
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 4,
+            "forecast": 0.8231735849544668,
+            "actual": 0.75
+          }
+        ]
+      },
+      "environment": {
+        "n": 1414,
+        "brier": 0.16841873294140972,
+        "log_loss": 0.5088282179478293,
+        "roc_auc": 0.7595633325373634,
+        "accuracy": 0.7531824611032532,
+        "f1": 0.34026465028355385,
+        "ece": 0.038088502727823804,
+        "calibration_slope": 1.1384100393729855,
+        "calibration_intercept": 0.3670156594921269,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 248,
+            "forecast": 0.061279849183074976,
+            "actual": 0.06048387096774194
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 420,
+            "forecast": 0.14855905998763144,
+            "actual": 0.16666666666666666
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 327,
+            "forecast": 0.2481313793240399,
+            "actual": 0.29357798165137616
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 181,
+            "forecast": 0.3434526799167683,
+            "actual": 0.40331491712707185
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 110,
+            "forecast": 0.4422432113341203,
+            "actual": 0.5181818181818182
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 65,
+            "forecast": 0.5426373626373626,
+            "actual": 0.5846153846153846
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 41,
+            "forecast": 0.6444409249287298,
+            "actual": 0.8292682926829268
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 22,
+            "forecast": 0.7409681227863044,
+            "actual": 0.8181818181818182
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.0002617547134082395,
+      "paired_day_95_interval": {
+        "lower": -0.003922130390977547,
+        "upper": 0.0030792815642229133,
+        "win_fraction": 0.4166666666666667
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 760,
+          "dates": 12,
+          "reference_brier": 0.13077825221009906,
+          "challenger_brier": 0.12984026772953636
+        },
+        "historical_starter": {
+          "rows": 654,
+          "dates": 12,
+          "reference_brier": 0.21272589887498056,
+          "challenger_brier": 0.21324997691851022
+        }
+      }
+    },
+    {
+      "period": "q1",
+      "market": "team_total",
+      "threshold": 28,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 150,
+      "dates": 12,
+      "reference": {
+        "n": 150,
+        "brier": 0.24743543515967498,
+        "log_loss": 0.6886182113994461,
+        "roc_auc": 0.5937500000000001,
+        "accuracy": 0.5466666666666666,
+        "f1": 0.6792452830188679,
+        "ece": 0.07765844459921747,
+        "calibration_slope": 1.083932839371179,
+        "calibration_intercept": -0.35830639748328647,
+        "reliability": [
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 16,
+            "forecast": 0.4498494593002316,
+            "actual": 0.375
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 58,
+            "forecast": 0.5611245251441794,
+            "actual": 0.5344827586206896
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 59,
+            "forecast": 0.6318234513804395,
+            "actual": 0.4915254237288136
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 17,
+            "forecast": 0.7428452500747399,
+            "actual": 0.7058823529411765
+          }
+        ]
+      },
+      "environment": {
+        "n": 150,
+        "brier": 0.24601803564400967,
+        "log_loss": 0.6851889778984079,
+        "roc_auc": 0.5666844729344729,
+        "accuracy": 0.5666666666666667,
+        "f1": 0.6486486486486487,
+        "ece": 0.032398268398268426,
+        "calibration_slope": 1.551935030356028,
+        "calibration_intercept": -0.062431891546693825,
+        "reliability": [
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 43,
+            "forecast": 0.474025974025974,
+            "actual": 0.4186046511627907
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 100,
+            "forecast": 0.537948051948052,
+            "actual": 0.56
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 7,
+            "forecast": 0.610204081632653,
+            "actual": 0.5714285714285714
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.0014173995156652763,
+      "paired_day_95_interval": {
+        "lower": -0.02492637761426415,
+        "upper": 0.0134552590052866,
+        "win_fraction": 0.5
+      },
+      "by_pregame_role": {
+        "team": {
+          "rows": 150,
+          "dates": 12,
+          "reference_brier": 0.24743543515967498,
+          "challenger_brier": 0.24601803564400967
+        }
+      }
+    },
+    {
+      "period": "q2",
+      "market": "ast",
+      "threshold": 1,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 1439,
+      "dates": 12,
+      "reference": {
+        "n": 1439,
+        "brier": 0.21451655767579592,
+        "log_loss": 0.6194214320021824,
+        "roc_auc": 0.6942541788695633,
+        "accuracy": 0.6622654621264767,
+        "f1": 0.5335892514395394,
+        "ece": 0.020236129410934434,
+        "calibration_slope": 0.9779204671121589,
+        "calibration_intercept": -0.032188388713260414,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 1,
+            "forecast": 0.09726071750876619,
+            "actual": 1.0
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 129,
+            "forecast": 0.16451457686705942,
+            "actual": 0.20930232558139536
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 273,
+            "forecast": 0.2517244534860806,
+            "actual": 0.25274725274725274
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 322,
+            "forecast": 0.348941547583499,
+            "actual": 0.30745341614906835
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 266,
+            "forecast": 0.4471929957063989,
+            "actual": 0.45112781954887216
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 203,
+            "forecast": 0.5499498355855597,
+            "actual": 0.5467980295566502
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 144,
+            "forecast": 0.6494387446225736,
+            "actual": 0.6180555555555556
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 94,
+            "forecast": 0.7414371095407496,
+            "actual": 0.7659574468085106
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 7,
+            "forecast": 0.815648837039886,
+            "actual": 0.8571428571428571
+          }
+        ]
+      },
+      "environment": {
+        "n": 1439,
+        "brier": 0.2047050849928931,
+        "log_loss": 0.5948541182920468,
+        "roc_auc": 0.7241627318550395,
+        "accuracy": 0.6935371785962474,
+        "f1": 0.5576730190571715,
+        "ece": 0.04043302076658575,
+        "calibration_slope": 1.0726432888344481,
+        "calibration_intercept": 0.1073934285879193,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 37,
+            "forecast": 0.07641277641277643,
+            "actual": 0.05405405405405406
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 157,
+            "forecast": 0.15393332781867813,
+            "actual": 0.18471337579617833
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 298,
+            "forecast": 0.2509892791771986,
+            "actual": 0.2651006711409396
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 308,
+            "forecast": 0.3467448136279305,
+            "actual": 0.37987012987012986
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 236,
+            "forecast": 0.4454985692273828,
+            "actual": 0.3771186440677966
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 173,
+            "forecast": 0.5455671496133924,
+            "actual": 0.5838150289017341
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 116,
+            "forecast": 0.646462158531124,
+            "actual": 0.7672413793103449
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 85,
+            "forecast": 0.7460809778456837,
+            "actual": 0.7411764705882353
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 29,
+            "forecast": 0.82987012987013,
+            "actual": 0.8620689655172413
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.009811472682902823,
+      "paired_day_95_interval": {
+        "lower": -0.014378071307840917,
+        "upper": -0.0046345556079274595,
+        "win_fraction": 0.3333333333333333
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 764,
+          "dates": 12,
+          "reference_brier": 0.20432085619450754,
+          "challenger_brier": 0.192915883327932
+        },
+        "historical_starter": {
+          "rows": 675,
+          "dates": 12,
+          "reference_brier": 0.22605658127832082,
+          "challenger_brier": 0.2180487147292342
+        }
+      }
+    },
+    {
+      "period": "q2",
+      "market": "game_total",
+      "threshold": 55,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 75,
+      "dates": 12,
+      "reference": {
+        "n": 75,
+        "brier": 0.2489423877447464,
+        "log_loss": 0.6905586148234394,
+        "roc_auc": 0.6190817790530846,
+        "accuracy": 0.5466666666666666,
+        "f1": 0.7068965517241379,
+        "ece": 0.08293809635717614,
+        "calibration_slope": 1.4191326096094237,
+        "calibration_intercept": -0.5706570139377865,
+        "reliability": [
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 22,
+            "forecast": 0.5637405311373934,
+            "actual": 0.45454545454545453
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 44,
+            "forecast": 0.6449597419827365,
+            "actual": 0.5681818181818182
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 9,
+            "forecast": 0.7155374327250166,
+            "actual": 0.6666666666666666
+          }
+        ]
+      },
+      "environment": {
+        "n": 75,
+        "brier": 0.25555893630179344,
+        "log_loss": 0.7044846972991394,
+        "roc_auc": 0.43149210903873747,
+        "accuracy": 0.49333333333333335,
+        "f1": 0.6415094339622641,
+        "ece": 0.0652640692640692,
+        "calibration_slope": -1.0370734024001802,
+        "calibration_intercept": 0.41073301896524284,
+        "reliability": [
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 10,
+            "forecast": 0.4776623376623377,
+            "actual": 0.7
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 52,
+            "forecast": 0.5477522477522477,
+            "actual": 0.5192307692307693
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 13,
+            "forecast": 0.6298701298701298,
+            "actual": 0.5384615384615384
+          }
+        ]
+      },
+      "environment_minus_reference_brier": 0.006616548557047026,
+      "paired_day_95_interval": {
+        "lower": -0.007116314192318331,
+        "upper": 0.02278648111931956,
+        "win_fraction": 0.6666666666666666
+      },
+      "by_pregame_role": {
+        "team": {
+          "rows": 75,
+          "dates": 12,
+          "reference_brier": 0.2489423877447464,
+          "challenger_brier": 0.25555893630179344
+        }
+      }
+    },
+    {
+      "period": "q2",
+      "market": "pts",
+      "threshold": 5,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 1512,
+      "dates": 12,
+      "reference": {
+        "n": 1512,
+        "brier": 0.15127768369920636,
+        "log_loss": 0.4688394812442358,
+        "roc_auc": 0.7389645590379008,
+        "accuracy": 0.7863756613756614,
+        "f1": 0.3023758099352052,
+        "ece": 0.028826303244115014,
+        "calibration_slope": 1.1323639215308252,
+        "calibration_intercept": -0.04246538447536764,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 206,
+            "forecast": 0.07843653076030097,
+            "actual": 0.038834951456310676
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 505,
+            "forecast": 0.1505966342879282,
+            "actual": 0.11485148514851486
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 344,
+            "forecast": 0.24734827521016878,
+            "actual": 0.24127906976744187
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 205,
+            "forecast": 0.34914298594488735,
+            "actual": 0.3024390243902439
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 125,
+            "forecast": 0.44404128341307825,
+            "actual": 0.44
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 100,
+            "forecast": 0.5420331401788201,
+            "actual": 0.56
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 24,
+            "forecast": 0.6369157949331765,
+            "actual": 0.5
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 3,
+            "forecast": 0.7087335249757286,
+            "actual": 0.6666666666666666
+          }
+        ]
+      },
+      "environment": {
+        "n": 1512,
+        "brier": 0.14822686624170855,
+        "log_loss": 0.4569809644173821,
+        "roc_auc": 0.7571228640265629,
+        "accuracy": 0.7876984126984127,
+        "f1": 0.23389021479713604,
+        "ece": 0.026293547722119153,
+        "calibration_slope": 0.9538493782526951,
+        "calibration_intercept": 0.08208553126010902,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 497,
+            "forecast": 0.05544696751940211,
+            "actual": 0.05432595573440644
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 409,
+            "forecast": 0.14793446162639318,
+            "actual": 0.18092909535452323
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 226,
+            "forecast": 0.24429375933800707,
+            "actual": 0.26548672566371684
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 183,
+            "forecast": 0.34522035341707474,
+            "actual": 0.4262295081967213
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 114,
+            "forecast": 0.44554568238778763,
+            "actual": 0.42105263157894735
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 47,
+            "forecast": 0.547803260569218,
+            "actual": 0.574468085106383
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 27,
+            "forecast": 0.644973544973545,
+            "actual": 0.6296296296296297
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 9,
+            "forecast": 0.7366522366522366,
+            "actual": 0.5555555555555556
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.0030508174574978204,
+      "paired_day_95_interval": {
+        "lower": -0.007622268491408217,
+        "upper": 0.0012792652023417988,
+        "win_fraction": 0.3333333333333333
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 810,
+          "dates": 12,
+          "reference_brier": 0.10265747131721827,
+          "challenger_brier": 0.09576097815924657
+        },
+        "historical_starter": {
+          "rows": 702,
+          "dates": 12,
+          "reference_brier": 0.2073779287553464,
+          "challenger_brier": 0.2087644294137801
+        }
+      }
+    },
+    {
+      "period": "q2",
+      "market": "reb",
+      "threshold": 2,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 1414,
+      "dates": 12,
+      "reference": {
+        "n": 1414,
+        "brier": 0.17567581865369164,
+        "log_loss": 0.529589124444652,
+        "roc_auc": 0.7158937129442022,
+        "accuracy": 0.7475247524752475,
+        "f1": 0.33519553072625696,
+        "ece": 0.015705412346062885,
+        "calibration_slope": 1.1094343704792036,
+        "calibration_intercept": 0.06409611326795375,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 58,
+            "forecast": 0.07660426872761436,
+            "actual": 0.06896551724137931
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 440,
+            "forecast": 0.15544291812505845,
+            "actual": 0.1318181818181818
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 403,
+            "forecast": 0.2446702599222655,
+            "actual": 0.24069478908188585
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 208,
+            "forecast": 0.3466780559030895,
+            "actual": 0.33653846153846156
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 161,
+            "forecast": 0.4479206368231749,
+            "actual": 0.45962732919254656
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 97,
+            "forecast": 0.5408734885853755,
+            "actual": 0.5773195876288659
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 33,
+            "forecast": 0.6404978723405639,
+            "actual": 0.696969696969697
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 14,
+            "forecast": 0.7589462979899168,
+            "actual": 0.7857142857142857
+          }
+        ]
+      },
+      "environment": {
+        "n": 1414,
+        "brier": 0.1748310571847007,
+        "log_loss": 0.5267334988046037,
+        "roc_auc": 0.7260095251624287,
+        "accuracy": 0.7446958981612447,
+        "f1": 0.30174081237911027,
+        "ece": 0.03381766748103384,
+        "calibration_slope": 0.9357885061788807,
+        "calibration_intercept": 0.1287049410657624,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 252,
+            "forecast": 0.061770768913626053,
+            "actual": 0.09126984126984126
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 401,
+            "forecast": 0.14756938821776727,
+            "actual": 0.1770573566084788
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 345,
+            "forecast": 0.2474345943911161,
+            "actual": 0.2782608695652174
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 188,
+            "forecast": 0.34678087869577223,
+            "actual": 0.39361702127659576
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 104,
+            "forecast": 0.4457792207792207,
+            "actual": 0.49038461538461536
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 55,
+            "forecast": 0.5392443919716647,
+            "actual": 0.5636363636363636
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 50,
+            "forecast": 0.6462337662337662,
+            "actual": 0.68
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 18,
+            "forecast": 0.737085137085137,
+            "actual": 0.6666666666666666
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 1,
+            "forecast": 0.8168831168831169,
+            "actual": 1.0
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.0008447614689909398,
+      "paired_day_95_interval": {
+        "lower": -0.004483804020952508,
+        "upper": 0.0044309554791352275,
+        "win_fraction": 0.4166666666666667
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 760,
+          "dates": 12,
+          "reference_brier": 0.15126861025351895,
+          "challenger_brier": 0.15047113651898342
+        },
+        "historical_starter": {
+          "rows": 654,
+          "dates": 12,
+          "reference_brier": 0.20403893544899937,
+          "challenger_brier": 0.20313922187269023
+        }
+      }
+    },
+    {
+      "period": "q2",
+      "market": "team_total",
+      "threshold": 28,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 150,
+      "dates": 12,
+      "reference": {
+        "n": 150,
+        "brier": 0.25438392260329207,
+        "log_loss": 0.702160480473884,
+        "roc_auc": 0.5136913229018493,
+        "accuracy": 0.5,
+        "f1": 0.6231155778894473,
+        "ece": 0.06758763726363093,
+        "calibration_slope": 0.23301627799756436,
+        "calibration_intercept": -0.02940233175661207,
+        "reliability": [
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 27,
+            "forecast": 0.4765962730790326,
+            "actual": 0.5185185185185185
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 86,
+            "forecast": 0.554920348599247,
+            "actual": 0.5116279069767442
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 37,
+            "forecast": 0.6292728373822508,
+            "actual": 0.4864864864864865
+          }
+        ]
+      },
+      "environment": {
+        "n": 150,
+        "brier": 0.2537855062686232,
+        "log_loss": 0.7008231018396704,
+        "roc_auc": 0.4799075391180655,
+        "accuracy": 0.4666666666666667,
+        "f1": 0.550561797752809,
+        "ece": 0.07130735930735928,
+        "calibration_slope": -0.5054059190545073,
+        "calibration_intercept": 0.062074106349413946,
+        "reliability": [
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 48,
+            "forecast": 0.46769480519480516,
+            "actual": 0.5625
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 98,
+            "forecast": 0.5377153458786111,
+            "actual": 0.5
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 4,
+            "forecast": 0.6123376623376624,
+            "actual": 0.0
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.0005984163346689257,
+      "paired_day_95_interval": {
+        "lower": -0.016934226381306757,
+        "upper": 0.014130977730441432,
+        "win_fraction": 0.75
+      },
+      "by_pregame_role": {
+        "team": {
+          "rows": 150,
+          "dates": 12,
+          "reference_brier": 0.25438392260329207,
+          "challenger_brier": 0.2537855062686232
+        }
+      }
+    },
+    {
+      "period": "q3",
+      "market": "ast",
+      "threshold": 1,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 1439,
+      "dates": 12,
+      "reference": {
+        "n": 1439,
+        "brier": 0.19875481610596768,
+        "log_loss": 0.5829031543874815,
+        "roc_auc": 0.7360570831349318,
+        "accuracy": 0.6886726893676164,
+        "f1": 0.5502008032128514,
+        "ece": 0.03365464673948839,
+        "calibration_slope": 1.1882769925264263,
+        "calibration_intercept": -0.012568139703800345,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 22,
+            "forecast": 0.08988744971986883,
+            "actual": 0.045454545454545456
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 126,
+            "forecast": 0.15682736759901172,
+            "actual": 0.16666666666666666
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 297,
+            "forecast": 0.25262062411896846,
+            "actual": 0.21548821548821548
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 312,
+            "forecast": 0.3484984968453028,
+            "actual": 0.3108974358974359
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 257,
+            "forecast": 0.44563683143989025,
+            "actual": 0.44357976653696496
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 169,
+            "forecast": 0.5505166651815805,
+            "actual": 0.4911242603550296
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 141,
+            "forecast": 0.6416861528132148,
+            "actual": 0.6382978723404256
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 89,
+            "forecast": 0.7548385541183831,
+            "actual": 0.8539325842696629
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 26,
+            "forecast": 0.8235074470450789,
+            "actual": 0.9615384615384616
+          }
+        ]
+      },
+      "environment": {
+        "n": 1439,
+        "brier": 0.19180870202421962,
+        "log_loss": 0.5665263409752098,
+        "roc_auc": 0.7589684198632846,
+        "accuracy": 0.7046560111188325,
+        "f1": 0.5676500508646999,
+        "ece": 0.040362625560679766,
+        "calibration_slope": 1.2755746798187717,
+        "calibration_intercept": 0.07456305378089896,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 36,
+            "forecast": 0.07893217893217892,
+            "actual": 0.08333333333333333
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 154,
+            "forecast": 0.15616461460617306,
+            "actual": 0.11688311688311688
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 302,
+            "forecast": 0.25267910897049967,
+            "actual": 0.23178807947019867
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 295,
+            "forecast": 0.34907770195905785,
+            "actual": 0.3050847457627119
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 240,
+            "forecast": 0.44596320346320345,
+            "actual": 0.4625
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 156,
+            "forecast": 0.5435064935064936,
+            "actual": 0.5
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 134,
+            "forecast": 0.6410544679201396,
+            "actual": 0.7089552238805971
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 92,
+            "forecast": 0.741022021456804,
+            "actual": 0.8260869565217391
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 30,
+            "forecast": 0.8364502164502166,
+            "actual": 1.0
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.006946114081747994,
+      "paired_day_95_interval": {
+        "lower": -0.011660692647707721,
+        "upper": -0.0018171913649285172,
+        "win_fraction": 0.25
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 764,
+          "dates": 12,
+          "reference_brier": 0.1858293474808026,
+          "challenger_brier": 0.17363636363636364
+        },
+        "historical_starter": {
+          "rows": 675,
+          "dates": 12,
+          "reference_brier": 0.21338453170541374,
+          "challenger_brier": 0.212377096880993
+        }
+      }
+    },
+    {
+      "period": "q3",
+      "market": "game_total",
+      "threshold": 55,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 75,
+      "dates": 12,
+      "reference": {
+        "n": 75,
+        "brier": 0.24132863009043334,
+        "log_loss": 0.6769306787598068,
+        "roc_auc": 0.5217391304347826,
+        "accuracy": 0.6133333333333333,
+        "f1": 0.7603305785123967,
+        "ece": 0.0917920826238283,
+        "calibration_slope": 0.2026065553164636,
+        "calibration_intercept": 0.32091568877813265,
+        "reliability": [
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 7,
+            "forecast": 0.5723057332189531,
+            "actual": 0.7142857142857143
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 51,
+            "forecast": 0.6546327729746253,
+            "actual": 0.5490196078431373
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 17,
+            "forecast": 0.7350426524932996,
+            "actual": 0.7647058823529411
+          }
+        ]
+      },
+      "environment": {
+        "n": 75,
+        "brier": 0.24016810029797042,
+        "log_loss": 0.6732323846429327,
+        "roc_auc": 0.512743628185907,
+        "accuracy": 0.5866666666666667,
+        "f1": 0.7304347826086957,
+        "ece": 0.04548917748917751,
+        "calibration_slope": 0.1930889656746827,
+        "calibration_intercept": 0.4036396357701157,
+        "reliability": [
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 6,
+            "forecast": 0.4831168831168831,
+            "actual": 0.6666666666666666
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 48,
+            "forecast": 0.5606601731601731,
+            "actual": 0.6041666666666666
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 21,
+            "forecast": 0.6296227581941869,
+            "actual": 0.6190476190476191
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.001160529792462944,
+      "paired_day_95_interval": {
+        "lower": -0.03152307560871118,
+        "upper": 0.029746382194387654,
+        "win_fraction": 0.5
+      },
+      "by_pregame_role": {
+        "team": {
+          "rows": 75,
+          "dates": 12,
+          "reference_brier": 0.24132863009043334,
+          "challenger_brier": 0.24016810029797042
+        }
+      }
+    },
+    {
+      "period": "q3",
+      "market": "pts",
+      "threshold": 5,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 1512,
+      "dates": 12,
+      "reference": {
+        "n": 1512,
+        "brier": 0.15108014373763126,
+        "log_loss": 0.46935965059303947,
+        "roc_auc": 0.7515264337165563,
+        "accuracy": 0.7962962962962963,
+        "f1": 0.3937007874015748,
+        "ece": 0.030256350421342865,
+        "calibration_slope": 1.1623104521503784,
+        "calibration_intercept": 0.038447628282608594,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 198,
+            "forecast": 0.07114357123442863,
+            "actual": 0.050505050505050504
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 468,
+            "forecast": 0.1431904275724376,
+            "actual": 0.12393162393162394
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 355,
+            "forecast": 0.24414612321826382,
+            "actual": 0.21971830985915494
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 236,
+            "forecast": 0.342923296026423,
+            "actual": 0.3008474576271186
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 108,
+            "forecast": 0.44573400484062775,
+            "actual": 0.4074074074074074
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 79,
+            "forecast": 0.5475795966728249,
+            "actual": 0.5822784810126582
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 42,
+            "forecast": 0.6477216309069304,
+            "actual": 0.7380952380952381
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 19,
+            "forecast": 0.7290596231431387,
+            "actual": 0.8421052631578947
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 7,
+            "forecast": 0.8253942891129534,
+            "actual": 1.0
+          }
+        ]
+      },
+      "environment": {
+        "n": 1512,
+        "brier": 0.1456315786185916,
+        "log_loss": 0.4476307947853372,
+        "roc_auc": 0.7927876758978702,
+        "accuracy": 0.7883597883597884,
+        "f1": 0.2920353982300885,
+        "ece": 0.03422661994090566,
+        "calibration_slope": 1.1943074840042038,
+        "calibration_intercept": 0.4364495053865288,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 489,
+            "forecast": 0.057241122885294655,
+            "actual": 0.053169734151329244
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 393,
+            "forecast": 0.14638974257294868,
+            "actual": 0.16793893129770993
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 247,
+            "forecast": 0.2464745780535254,
+            "actual": 0.26720647773279355
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 174,
+            "forecast": 0.34633527392148084,
+            "actual": 0.41379310344827586
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 118,
+            "forecast": 0.4439357252916575,
+            "actual": 0.5508474576271186
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 58,
+            "forecast": 0.5452306314375279,
+            "actual": 0.6724137931034483
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 22,
+            "forecast": 0.6550177095631641,
+            "actual": 0.7272727272727273
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 11,
+            "forecast": 0.7408500590318771,
+            "actual": 1.0
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.005448565119039644,
+      "paired_day_95_interval": {
+        "lower": -0.01079672215918332,
+        "upper": 0.00015223571038386902,
+        "win_fraction": 0.4166666666666667
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 810,
+          "dates": 12,
+          "reference_brier": 0.10332554745580431,
+          "challenger_brier": 0.09617158182526149
+        },
+        "historical_starter": {
+          "rows": 702,
+          "dates": 12,
+          "reference_brier": 0.2061816009858931,
+          "challenger_brier": 0.20270080568781867
+        }
+      }
+    },
+    {
+      "period": "q3",
+      "market": "reb",
+      "threshold": 2,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 1414,
+      "dates": 12,
+      "reference": {
+        "n": 1414,
+        "brier": 0.16909890682408485,
+        "log_loss": 0.5123469400905719,
+        "roc_auc": 0.7273414504479973,
+        "accuracy": 0.751060820367751,
+        "f1": 0.33079847908745247,
+        "ece": 0.023161646332027115,
+        "calibration_slope": 1.0796412526479984,
+        "calibration_intercept": -0.05086212404709367,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 107,
+            "forecast": 0.08144224714374868,
+            "actual": 0.056074766355140186
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 416,
+            "forecast": 0.15284627655724542,
+            "actual": 0.125
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 345,
+            "forecast": 0.24585818970839435,
+            "actual": 0.21739130434782608
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 252,
+            "forecast": 0.3462567678568983,
+            "actual": 0.3531746031746032
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 137,
+            "forecast": 0.44151801131720986,
+            "actual": 0.43795620437956206
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 101,
+            "forecast": 0.5410097047728265,
+            "actual": 0.504950495049505
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 43,
+            "forecast": 0.6563344179079359,
+            "actual": 0.6046511627906976
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 11,
+            "forecast": 0.7413032760143914,
+            "actual": 0.7272727272727273
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 2,
+            "forecast": 0.809418633439661,
+            "actual": 1.0
+          }
+        ]
+      },
+      "environment": {
+        "n": 1414,
+        "brier": 0.16678249192531233,
+        "log_loss": 0.5062760152998332,
+        "roc_auc": 0.7292644026918738,
+        "accuracy": 0.7609618104667609,
+        "f1": 0.324,
+        "ece": 0.01726886974411727,
+        "calibration_slope": 0.9574497441746019,
+        "calibration_intercept": 0.030177560538727534,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 249,
+            "forecast": 0.06270797475616752,
+            "actual": 0.060240963855421686
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 404,
+            "forecast": 0.14798122669409797,
+            "actual": 0.17574257425742573
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 315,
+            "forecast": 0.2475407132549989,
+            "actual": 0.24761904761904763
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 200,
+            "forecast": 0.34110389610389613,
+            "actual": 0.365
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 115,
+            "forecast": 0.4451157538114059,
+            "actual": 0.4434782608695652
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 68,
+            "forecast": 0.5469824293353706,
+            "actual": 0.5882352941176471
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 44,
+            "forecast": 0.6504132231404959,
+            "actual": 0.5909090909090909
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 17,
+            "forecast": 0.7323911382734912,
+            "actual": 0.8235294117647058
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 2,
+            "forecast": 0.8116883116883117,
+            "actual": 0.5
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.0023164148987725383,
+      "paired_day_95_interval": {
+        "lower": -0.007093909148007214,
+        "upper": 0.0019472192268364381,
+        "win_fraction": 0.4166666666666667
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 760,
+          "dates": 12,
+          "reference_brier": 0.1363946607410585,
+          "challenger_brier": 0.1389200983568721
+        },
+        "historical_starter": {
+          "rows": 654,
+          "dates": 12,
+          "reference_brier": 0.20710384111017052,
+          "challenger_brier": 0.19916080861034988
+        }
+      }
+    },
+    {
+      "period": "q3",
+      "market": "team_total",
+      "threshold": 28,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 150,
+      "dates": 12,
+      "reference": {
+        "n": 150,
+        "brier": 0.24962751309546577,
+        "log_loss": 0.69325735030272,
+        "roc_auc": 0.49140271493212667,
+        "accuracy": 0.5666666666666667,
+        "f1": 0.7136563876651982,
+        "ece": 0.03805429805382766,
+        "calibration_slope": 0.06429406526649423,
+        "calibration_intercept": 0.24309496097500463,
+        "reliability": [
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 8,
+            "forecast": 0.4464820746793331,
+            "actual": 0.5
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 67,
+            "forecast": 0.5639142657024439,
+            "actual": 0.5671641791044776
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 67,
+            "forecast": 0.6297068323837571,
+            "actual": 0.582089552238806
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 8,
+            "forecast": 0.7339874172326033,
+            "actual": 0.5
+          }
+        ]
+      },
+      "environment": {
+        "n": 150,
+        "brier": 0.244097262045314,
+        "log_loss": 0.6812404575544498,
+        "roc_auc": 0.5462443438914026,
+        "accuracy": 0.56,
+        "f1": 0.6796116504854369,
+        "ece": 0.032727272727272695,
+        "calibration_slope": 1.182992979481459,
+        "calibration_intercept": 0.10913939590612978,
+        "reliability": [
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 29,
+            "forecast": 0.47178683385579945,
+            "actual": 0.5172413793103449
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 111,
+            "forecast": 0.542026442026442,
+            "actual": 0.5675675675675675
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 10,
+            "forecast": 0.6244155844155845,
+            "actual": 0.7
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.005530251050151792,
+      "paired_day_95_interval": {
+        "lower": -0.020386650926800063,
+        "upper": 0.009582210798887275,
+        "win_fraction": 0.4166666666666667
+      },
+      "by_pregame_role": {
+        "team": {
+          "rows": 150,
+          "dates": 12,
+          "reference_brier": 0.24962751309546577,
+          "challenger_brier": 0.244097262045314
+        }
+      }
+    },
+    {
+      "period": "q4",
+      "market": "ast",
+      "threshold": 1,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 1439,
+      "dates": 12,
+      "reference": {
+        "n": 1439,
+        "brier": 0.21008618352669042,
+        "log_loss": 0.609236525717304,
+        "roc_auc": 0.6873733852101548,
+        "accuracy": 0.6824183460736623,
+        "f1": 0.4322981366459627,
+        "ece": 0.030214604910796354,
+        "calibration_slope": 1.1591339841363022,
+        "calibration_intercept": 0.07730497174941785,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 3,
+            "forecast": 0.08936362784014258,
+            "actual": 0.3333333333333333
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 102,
+            "forecast": 0.15836199727499461,
+            "actual": 0.11764705882352941
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 376,
+            "forecast": 0.2518823072700206,
+            "actual": 0.2526595744680851
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 393,
+            "forecast": 0.3483609882043453,
+            "actual": 0.31297709923664124
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 298,
+            "forecast": 0.44353925282752826,
+            "actual": 0.4463087248322148
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 165,
+            "forecast": 0.5451795634082907,
+            "actual": 0.6545454545454545
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 93,
+            "forecast": 0.6500301417066318,
+            "actual": 0.6129032258064516
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 9,
+            "forecast": 0.7697350084909343,
+            "actual": 1.0
+          }
+        ]
+      },
+      "environment": {
+        "n": 1439,
+        "brier": 0.20805211800374387,
+        "log_loss": 0.6068207704707232,
+        "roc_auc": 0.6968403549958948,
+        "accuracy": 0.6824183460736623,
+        "f1": 0.4961411245865491,
+        "ece": 0.02765358338673141,
+        "calibration_slope": 0.8580821715862101,
+        "calibration_intercept": -0.1168885412924925,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 42,
+            "forecast": 0.07829313543599258,
+            "actual": 0.2619047619047619
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 166,
+            "forecast": 0.1538726333907057,
+            "actual": 0.1746987951807229
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 325,
+            "forecast": 0.24877922077922082,
+            "actual": 0.22153846153846155
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 296,
+            "forecast": 0.3495261495261495,
+            "actual": 0.3310810810810811
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 241,
+            "forecast": 0.44519588295521906,
+            "actual": 0.42738589211618255
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 152,
+            "forecast": 0.5502904989747095,
+            "actual": 0.5394736842105263
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 119,
+            "forecast": 0.6465458910837061,
+            "actual": 0.6050420168067226
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 78,
+            "forecast": 0.7426573426573427,
+            "actual": 0.7051282051282052
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 20,
+            "forecast": 0.8254545454545456,
+            "actual": 0.8
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.0020340655229465587,
+      "paired_day_95_interval": {
+        "lower": -0.0071036776661307244,
+        "upper": 0.0030719378302530623,
+        "win_fraction": 0.3333333333333333
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 764,
+          "dates": 12,
+          "reference_brier": 0.1929180110702849,
+          "challenger_brier": 0.19192443036666876
+        },
+        "historical_starter": {
+          "rows": 675,
+          "dates": 12,
+          "reference_brier": 0.22951801131438498,
+          "challenger_brier": 0.22630627112185553
+        }
+      }
+    },
+    {
+      "period": "q4",
+      "market": "game_total",
+      "threshold": 55,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 75,
+      "dates": 12,
+      "reference": {
+        "n": 75,
+        "brier": 0.23423541854747473,
+        "log_loss": 0.6611386864883625,
+        "roc_auc": 0.6799999999999999,
+        "accuracy": 0.64,
+        "f1": 0.6301369863013698,
+        "ece": 0.10173229104634553,
+        "calibration_slope": 2.6061634806643377,
+        "calibration_intercept": -0.22735070960847262,
+        "reliability": [
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 3,
+            "forecast": 0.3828280894191041,
+            "actual": 0.0
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 34,
+            "forecast": 0.4585441226405823,
+            "actual": 0.35294117647058826
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 32,
+            "forecast": 0.550201019024894,
+            "actual": 0.53125
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 6,
+            "forecast": 0.619249203059634,
+            "actual": 1.0
+          }
+        ]
+      },
+      "environment": {
+        "n": 75,
+        "brier": 0.2420643166357452,
+        "log_loss": 0.6769847067510185,
+        "roc_auc": 0.6053571428571429,
+        "accuracy": 0.6133333333333333,
+        "f1": 0.5538461538461539,
+        "ece": 0.0803982683982684,
+        "calibration_slope": 1.4876275283625824,
+        "calibration_intercept": -0.012058600416340841,
+        "reliability": [
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 6,
+            "forecast": 0.3666666666666667,
+            "actual": 0.0
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 39,
+            "forecast": 0.4523809523809524,
+            "actual": 0.4358974358974359
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 29,
+            "forecast": 0.5328705776981639,
+            "actual": 0.6206896551724138
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 1,
+            "forecast": 0.6402597402597403,
+            "actual": 0.0
+          }
+        ]
+      },
+      "environment_minus_reference_brier": 0.007828898088270477,
+      "paired_day_95_interval": {
+        "lower": -0.0041013925235367996,
+        "upper": 0.021425977621126763,
+        "win_fraction": 0.5833333333333334
+      },
+      "by_pregame_role": {
+        "team": {
+          "rows": 75,
+          "dates": 12,
+          "reference_brier": 0.23423541854747473,
+          "challenger_brier": 0.2420643166357452
+        }
+      }
+    },
+    {
+      "period": "q4",
+      "market": "pts",
+      "threshold": 5,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 1512,
+      "dates": 12,
+      "reference": {
+        "n": 1512,
+        "brier": 0.15973450197499148,
+        "log_loss": 0.4896629255135875,
+        "roc_auc": 0.714939263322884,
+        "accuracy": 0.7744708994708994,
+        "f1": 0.14536340852130325,
+        "ece": 0.020254606889802265,
+        "calibration_slope": 1.220340421709131,
+        "calibration_intercept": 0.23914164775444957,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 146,
+            "forecast": 0.08100933770031095,
+            "actual": 0.02054794520547945
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 574,
+            "forecast": 0.15067986264904898,
+            "actual": 0.1480836236933798
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 413,
+            "forecast": 0.24499874768794186,
+            "actual": 0.23728813559322035
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 219,
+            "forecast": 0.34610323844586943,
+            "actual": 0.3835616438356164
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 113,
+            "forecast": 0.4447686503021239,
+            "actual": 0.4690265486725664
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 43,
+            "forecast": 0.5430820726474904,
+            "actual": 0.6511627906976745
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 4,
+            "forecast": 0.6327185462722564,
+            "actual": 0.25
+          }
+        ]
+      },
+      "environment": {
+        "n": 1512,
+        "brier": 0.16032764253543474,
+        "log_loss": 0.4967098440289003,
+        "roc_auc": 0.7239064949059562,
+        "accuracy": 0.7671957671957672,
+        "f1": 0.17370892018779344,
+        "ece": 0.05022847522847523,
+        "calibration_slope": 0.7845015445971598,
+        "calibration_intercept": 0.013180543891844166,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 538,
+            "forecast": 0.05524067011055858,
+            "actual": 0.10408921933085502
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 396,
+            "forecast": 0.14484454939000393,
+            "actual": 0.1691919191919192
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 234,
+            "forecast": 0.2455988455988456,
+            "actual": 0.2863247863247863
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 179,
+            "forecast": 0.3461583109627802,
+            "actual": 0.46368715083798884
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 91,
+            "forecast": 0.43886113886113887,
+            "actual": 0.46153846153846156
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 49,
+            "forecast": 0.5479194275112642,
+            "actual": 0.40816326530612246
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 20,
+            "forecast": 0.6422077922077922,
+            "actual": 0.65
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 5,
+            "forecast": 0.7223376623376623,
+            "actual": 0.8
+          }
+        ]
+      },
+      "environment_minus_reference_brier": 0.0005931405604432536,
+      "paired_day_95_interval": {
+        "lower": -0.004042114147130501,
+        "upper": 0.004090780721957165,
+        "win_fraction": 0.5833333333333334
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 810,
+          "dates": 12,
+          "reference_brier": 0.12229971049274178,
+          "challenger_brier": 0.12184481383615584
+        },
+        "historical_starter": {
+          "rows": 702,
+          "dates": 12,
+          "reference_brier": 0.20292849214681807,
+          "challenger_brier": 0.20473090641921807
+        }
+      }
+    },
+    {
+      "period": "q4",
+      "market": "reb",
+      "threshold": 2,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 1414,
+      "dates": 12,
+      "reference": {
+        "n": 1414,
+        "brier": 0.1645797656271409,
+        "log_loss": 0.5068038930702707,
+        "roc_auc": 0.6847173951298915,
+        "accuracy": 0.7722772277227723,
+        "f1": 0.25116279069767444,
+        "ece": 0.04347466971603666,
+        "calibration_slope": 1.1918940105718057,
+        "calibration_intercept": 0.025973878874181833,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 35,
+            "forecast": 0.07968758341989071,
+            "actual": 0.05714285714285714
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 468,
+            "forecast": 0.16197472649291625,
+            "actual": 0.1452991452991453
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 468,
+            "forecast": 0.24546284646133473,
+            "actual": 0.19230769230769232
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 243,
+            "forecast": 0.34100093591030634,
+            "actual": 0.2757201646090535
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 108,
+            "forecast": 0.4468759602567807,
+            "actual": 0.5277777777777778
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 83,
+            "forecast": 0.5359024339714773,
+            "actual": 0.5542168674698795
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 5,
+            "forecast": 0.6106908568559062,
+            "actual": 0.8
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 4,
+            "forecast": 0.7659834995924397,
+            "actual": 1.0
+          }
+        ]
+      },
+      "environment": {
+        "n": 1414,
+        "brier": 0.1617976679724691,
+        "log_loss": 0.5021298610539998,
+        "roc_auc": 0.7036567057477838,
+        "accuracy": 0.7743988684582744,
+        "f1": 0.2926829268292683,
+        "ece": 0.02839692132478552,
+        "calibration_slope": 0.8217289368293137,
+        "calibration_intercept": -0.14845455958287312,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 296,
+            "forecast": 0.06334678834678835,
+            "actual": 0.11148648648648649
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 423,
+            "forecast": 0.1495778453225262,
+            "actual": 0.1536643026004728
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 321,
+            "forecast": 0.248416069911397,
+            "actual": 0.24299065420560748
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 158,
+            "forecast": 0.345191517343416,
+            "actual": 0.2911392405063291
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 103,
+            "forecast": 0.441167570293784,
+            "actual": 0.4854368932038835
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 57,
+            "forecast": 0.5396445659603555,
+            "actual": 0.45614035087719296
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 44,
+            "forecast": 0.6412042502951594,
+            "actual": 0.6818181818181818
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 11,
+            "forecast": 0.7299881936245572,
+            "actual": 0.9090909090909091
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 1,
+            "forecast": 0.8168831168831169,
+            "actual": 0.0
+          }
+        ]
+      },
+      "environment_minus_reference_brier": -0.0027820976546717884,
+      "paired_day_95_interval": {
+        "lower": -0.008164402126160188,
+        "upper": 0.0015161986762888967,
+        "win_fraction": 0.3333333333333333
+      },
+      "by_pregame_role": {
+        "historical_reserve": {
+          "rows": 760,
+          "dates": 12,
+          "reference_brier": 0.13602848312256122,
+          "challenger_brier": 0.12961472157370996
+        },
+        "historical_starter": {
+          "rows": 654,
+          "dates": 12,
+          "reference_brier": 0.19775862603001643,
+          "challenger_brier": 0.1991968105765318
+        }
+      }
+    },
+    {
+      "period": "q4",
+      "market": "team_total",
+      "threshold": 28,
+      "reference_type": "V6.2 personalized period empirical replay",
+      "rows": 150,
+      "dates": 12,
+      "reference": {
+        "n": 150,
+        "brier": 0.24359559210405554,
+        "log_loss": 0.6801956996761612,
+        "roc_auc": 0.5912648994840777,
+        "accuracy": 0.6,
+        "f1": 0.589041095890411,
+        "ece": 0.0642738650194748,
+        "calibration_slope": 1.1269885083674014,
+        "calibration_intercept": -0.025984025742044135,
+        "reliability": [
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 17,
+            "forecast": 0.36023255161040246,
+            "actual": 0.35294117647058826
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 60,
+            "forecast": 0.4638043102352685,
+            "actual": 0.4
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 66,
+            "forecast": 0.5410428304993117,
+            "actual": 0.6060606060606061
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 7,
+            "forecast": 0.6282420820546912,
+            "actual": 0.42857142857142855
+          }
+        ]
+      },
+      "environment": {
+        "n": 150,
+        "brier": 0.24477712936414237,
+        "log_loss": 0.6824579848032554,
+        "roc_auc": 0.5976694538338374,
+        "accuracy": 0.5533333333333333,
+        "f1": 0.3853211009174312,
+        "ece": 0.04507359307359304,
+        "calibration_slope": 1.520344655049846,
+        "calibration_intercept": 0.17845584049853097,
+        "reliability": [
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 21,
+            "forecast": 0.3760667903525047,
+            "actual": 0.3333333333333333
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 93,
+            "forecast": 0.45545314900153616,
+            "actual": 0.4838709677419355
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 35,
+            "forecast": 0.5264192949907236,
+            "actual": 0.6
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 1,
+            "forecast": 0.6454545454545455,
+            "actual": 0.0
+          }
+        ]
+      },
+      "environment_minus_reference_brier": 0.0011815372600867838,
+      "paired_day_95_interval": {
+        "lower": -0.01058756254361981,
+        "upper": 0.011337704331541229,
+        "win_fraction": 0.3333333333333333
+      },
+      "by_pregame_role": {
+        "team": {
+          "rows": 150,
+          "dates": 12,
+          "reference_brier": 0.24359559210405554,
+          "challenger_brier": 0.24477712936414237
+        }
+      }
+    }
+  ],
+  "limitations": [
+    "Locked historical snapshots supply pregame eligibility, identities, injuries and lineup evidence. All profile fits exclude same-date outcomes and observations not available by the earliest cutoff that day.",
+    "Player scoring is conditional on participation. The simulator uses regulation draws. Verified full-game labels may include overtime.",
+    "Periods use historically observed team quarter scoring shapes across the paired possession environment. They do not independently model each player's substitution clock.",
+    "Direct potential assists, rebound chances and touches are unavailable. Verified on-court exposures and explicitly marked estimates have separate fields.",
+    "PRA and full-game team totals have no matching frozen V6.2 comparator here and use simple empirical or count-model baselines.",
+    "Evaluation is retrospective. These data do not establish prospective skill or promotion eligibility."
+  ]
+}

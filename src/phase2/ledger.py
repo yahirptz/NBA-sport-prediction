@@ -590,14 +590,20 @@ class Ledger:
         """, parameters)
         return [row | {"coverage": row["predicted"] / row["roster"]} for row in counts]
 
-    def snapshot_players(self, game_id, *, latest_only=True):
+    def snapshot_players(self, game_id, *, latest_only=True, snapshot_id=None):
+        filters, parameters = ["s.game_id=?"], [str(game_id)]
+        if snapshot_id is not None:
+            filters.append("s.id=?")
+            parameters.append(snapshot_id)
+        elif latest_only:
+            filters.append("s.id=(SELECT MAX(id) FROM snapshots WHERE game_id=s.game_id)")
         rows = self._query(f"""
             SELECT s.id AS snapshot_id, s.stage, s.created_at, s.cutoff_at, s.freshness, g.lifecycle,
                    (s.id=g.official_snapshot_id) AS official, pl.player, pl.eligibility, pl.availability
             FROM snapshots s JOIN games g ON g.game_id=s.game_id JOIN players pl ON pl.payload_id=s.payload_id
-            WHERE s.game_id=? {"AND s.id=(SELECT MAX(id) FROM snapshots WHERE game_id=s.game_id)" if latest_only else ""}
+            WHERE {' AND '.join(filters)}
             ORDER BY s.id, pl.team_id, pl.player_id
-        """, (str(game_id),))
+        """, parameters)
         return [json.loads(row["player"]) | {key: value for key, value in row.items() if key != "player"}
                 | {"freshness": json.loads(row["freshness"])} for row in rows]
 

@@ -30,9 +30,10 @@ from src.phase46.registry import registry_path
 from src.phase5.final_prediction import (JOINT_SLOTS, combination_card, generate_joint_models, in_probability_range,
                                         joint_allowed, leg_allowed, order_joint_candidates, should_expand,
                                         validated_model)
+from src.phase63.research import ResearchEvidence, add_player_evidence
 
 
-VERSION = "phase52-evidence-1"
+VERSION = "phase63-evidence-1"
 MODE_LIMITS = {"quick": 4, "deep": 8, "maximum": 14}
 MAX_ITEMS = 12
 INJURY_UNCERTAIN = {"questionable", "doubtful", "probable", "uncertain", "out", "confirmed_unavailable", "missing"}
@@ -611,7 +612,7 @@ def _team_projection(leg, team, side):
     return margin
 
 
-def _capture(candidate, games, team_records, ctx, packet, memory, distribution, *, mode, quote_max_age=20):
+def _capture(candidate, games, team_records, ctx, packet, memory, distribution, *, mode, quote_max_age=20, opportunity=None):
     legs = candidate["legs"]
     gids = sorted({leg["game_id"] for leg in legs})
     model = candidate["model"]
@@ -671,6 +672,8 @@ def _capture(candidate, games, team_records, ctx, packet, memory, distribution, 
             except (ValueError, KeyError):
                 pass
         result = ctx.leg(game, leg, player=player, model=leg_model, team_forecast=team)
+        if player:
+            add_player_evidence(packet, candidate_id, gid, player, leg["stat"], opportunity)
         packet.context(candidate_id, result, game)
         gaps.extend(result["gaps"])
         expected = (_projection(result["model"].get("projection")) if player
@@ -814,6 +817,7 @@ def prepare_evidence(settings, *, mode="deep", game_id=None, game_ids=(), reques
     archived = {gid: _saved(analyses, game, at) for gid, game in games.items()}
     teams = {gid: _saved(intelligence, game, at) for gid, game in games.items()}
     group_states = {}
+    player_sources = {}
     availability = {}
     packet = _Packet(at)
     research = []
@@ -851,6 +855,7 @@ def prepare_evidence(settings, *, mode="deep", game_id=None, game_ids=(), reques
                              "input_hash": record.get("input_hash", record.get("phase2_input_hash")),
                              "eligible_player_conditions": len(player_candidates), "team_conditions": len(team_candidates),
                              "forecast_failure": failure}
+            player_sources[gid] = record
             rosters = [row for team in (game["away_team_id"], game["home_team_id"])
                        for row in rows(_roster(view, team, game["season"], at))]
             group_states[gid] = {"rosters": [{key: row.get(key) for key in ("player_id", "player_name", "team_id",
@@ -875,12 +880,13 @@ def prepare_evidence(settings, *, mode="deep", game_id=None, game_ids=(), reques
             except (OSError, ValueError):
                 pass
         skipped = []
+        opportunity = ResearchEvidence(settings, view, at, games, player_sources, group_states) if chosen else None
         for candidate in chosen:
             if stopped():
                 break
             try:
                 research.append(_capture(candidate, games, teams, ctx, packet, memory, distribution, mode=mode,
-                                         quote_max_age=config.quote_max_age_minutes))
+                                         quote_max_age=config.quote_max_age_minutes, opportunity=opportunity))
             except (KeyError, ValueError, TypeError) as error:
                 skipped.append({"game_ids": sorted({leg["game_id"] for leg in candidate["legs"]}),
                                 "kind": candidate["kind"], "reason": str(error)})

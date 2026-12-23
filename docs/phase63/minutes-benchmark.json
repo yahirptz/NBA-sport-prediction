@@ -1,0 +1,351 @@
+{
+  "status": "retrospective_locked_replay",
+  "as_of": "2026-12-21T23:45:38.513592+00:00",
+  "external_requests": 0,
+  "archived_v62_rows": 1445,
+  "rows": 1445,
+  "dates": 13,
+  "lineups": {
+    "unknown": 1445
+  },
+  "supported_absence_scenario_rows": 299,
+  "verified_rotation_rows": 1013,
+  "trials": {
+    "default": {
+      "matched_v62": {
+        "n": 1445,
+        "mae": 4.966279132279021,
+        "rmse": 6.41705810230654,
+        "median_absolute_error": 3.9520052705382156,
+        "bias": 0.3076543188935624,
+        "r2": 0.6172361033685609
+      },
+      "v63": {
+        "n": 1445,
+        "mae": 4.600758762445051,
+        "rmse": 6.068450955567233,
+        "median_absolute_error": 3.662202204548926,
+        "bias": 0.014661207130263634,
+        "r2": 0.6576938382691591,
+        "interval_coverage": 0.7418685121107267,
+        "interval_width": 13.887551326412916
+      },
+      "paired_mae_delta": -0.36552036983396974,
+      "paired_date_95pct": {
+        "lower": -0.44962519415797586,
+        "upper": -0.30149976813286816,
+        "win_fraction": 0.0
+      },
+      "dates": 13,
+      "changed_vs_default": 0
+    },
+    "with_injury_scenario": {
+      "matched_v62": {
+        "n": 1445,
+        "mae": 4.966279132279021,
+        "rmse": 6.41705810230654,
+        "median_absolute_error": 3.9520052705382156,
+        "bias": 0.3076543188935624,
+        "r2": 0.6172361033685609
+      },
+      "v63": {
+        "n": 1445,
+        "mae": 4.6111411928996615,
+        "rmse": 6.09689864171677,
+        "median_absolute_error": 3.6589946873509476,
+        "bias": 0.11675787797270755,
+        "r2": 0.6544769900813561,
+        "interval_coverage": 0.7384083044982699,
+        "interval_width": 13.886731362063543
+      },
+      "paired_mae_delta": -0.3551379393793593,
+      "paired_date_95pct": {
+        "lower": -0.4446518716931963,
+        "upper": -0.27692776370052735,
+        "win_fraction": 0.07692307692307693
+      },
+      "dates": 13,
+      "changed_vs_default": 299
+    },
+    "with_season_anchor": {
+      "matched_v62": {
+        "n": 1445,
+        "mae": 4.966279132279021,
+        "rmse": 6.41705810230654,
+        "median_absolute_error": 3.9520052705382156,
+        "bias": 0.3076543188935624,
+        "r2": 0.6172361033685609
+      },
+      "v63": {
+        "n": 1445,
+        "mae": 4.602897945858956,
+        "rmse": 6.068602090426102,
+        "median_absolute_error": 3.6469350852574003,
+        "bias": 0.005354615078563988,
+        "r2": 0.6576767877770171,
+        "interval_coverage": 0.7384083044982699,
+        "interval_width": 13.760487889273355
+      },
+      "paired_mae_delta": -0.3633811864200649,
+      "paired_date_95pct": {
+        "lower": -0.445453015001091,
+        "upper": -0.29972043501455137,
+        "win_fraction": 0.0
+      },
+      "dates": 13,
+      "changed_vs_default": 803
+    },
+    "with_foul_history": {
+      "matched_v62": {
+        "n": 1445,
+        "mae": 4.966279132279021,
+        "rmse": 6.41705810230654,
+        "median_absolute_error": 3.9520052705382156,
+        "bias": 0.3076543188935624,
+        "r2": 0.6172361033685609
+      },
+      "v63": {
+        "n": 1445,
+        "mae": 4.602307008018588,
+        "rmse": 6.0700343502884255,
+        "median_absolute_error": 3.657366012393908,
+        "bias": 0.013598434952901913,
+        "r2": 0.6575151842817724,
+        "interval_coverage": 0.7418685121107267,
+        "interval_width": 13.873565167243367
+      },
+      "paired_mae_delta": -0.3639721242604328,
+      "paired_date_95pct": {
+        "lower": -0.44962364673430316,
+        "upper": -0.299474158527405,
+        "win_fraction": 0.0
+      },
+      "dates": 13,
+      "changed_vs_default": 199
+    },
+    "without_recency": {
+      "matched_v62": {
+        "n": 1445,
+        "mae": 4.966279132279021,
+        "rmse": 6.41705810230654,
+        "median_absolute_error": 3.9520052705382156,
+        "bias": 0.3076543188935624,
+        "r2": 0.6172361033685609
+      },
+      "v63": {
+        "n": 1445,
+        "mae": 4.885510152073697,
+        "rmse": 6.372261365414703,
+        "median_absolute_error": 3.8891845878136166,
+        "bias": -0.03690271050896159,
+        "r2": 0.6225615107991722,
+        "interval_coverage": 0.7570934256055364,
+        "interval_width": 14.727200692041523
+      },
+      "paired_mae_delta": -0.08076898020532441,
+      "paired_date_95pct": {
+        "lower": -0.13625269960567504,
+        "upper": -0.03398554676673846,
+        "win_fraction": 0.23076923076923078
+      },
+      "dates": 13,
+      "changed_vs_default": 1445
+    },
+    "without_role": {
+      "matched_v62": {
+        "n": 1445,
+        "mae": 4.966279132279021,
+        "rmse": 6.41705810230654,
+        "median_absolute_error": 3.9520052705382156,
+        "bias": 0.3076543188935624,
+        "r2": 0.6172361033685609
+      },
+      "v63": {
+        "n": 1445,
+        "mae": 4.621280466535386,
+        "rmse": 6.088365749311109,
+        "median_absolute_error": 3.676514040644932,
+        "bias": 0.04835585027607916,
+        "r2": 0.6554434642485336,
+        "interval_coverage": 0.7453287197231834,
+        "interval_width": 14.01301038062284
+      },
+      "paired_mae_delta": -0.3449986657436345,
+      "paired_date_95pct": {
+        "lower": -0.4198993490909495,
+        "upper": -0.28570837131079224,
+        "win_fraction": 0.0
+      },
+      "dates": 13,
+      "changed_vs_default": 157
+    },
+    "without_rest": {
+      "matched_v62": {
+        "n": 1445,
+        "mae": 4.966279132279021,
+        "rmse": 6.41705810230654,
+        "median_absolute_error": 3.9520052705382156,
+        "bias": 0.3076543188935624,
+        "r2": 0.6172361033685609
+      },
+      "v63": {
+        "n": 1445,
+        "mae": 4.614305685493186,
+        "rmse": 6.077537428405274,
+        "median_absolute_error": 3.622491487270807,
+        "bias": 0.06734117295445072,
+        "r2": 0.656667980343357,
+        "interval_coverage": 0.7418685121107267,
+        "interval_width": 13.9468615916955
+      },
+      "paired_mae_delta": -0.35197344678583475,
+      "paired_date_95pct": {
+        "lower": -0.4335088122992436,
+        "upper": -0.2842444379157756,
+        "win_fraction": 0.07692307692307693
+      },
+      "dates": 13,
+      "changed_vs_default": 1315
+    },
+    "without_environment": {
+      "matched_v62": {
+        "n": 1445,
+        "mae": 4.966279132279021,
+        "rmse": 6.41705810230654,
+        "median_absolute_error": 3.9520052705382156,
+        "bias": 0.3076543188935624,
+        "r2": 0.6172361033685609
+      },
+      "v63": {
+        "n": 1445,
+        "mae": 4.609192639627807,
+        "rmse": 6.073343204057739,
+        "median_absolute_error": 3.657366012393908,
+        "bias": 0.016078347545163376,
+        "r2": 0.6571416967600479,
+        "interval_coverage": 0.7432525951557093,
+        "interval_width": 13.897201845444059
+      },
+      "paired_mae_delta": -0.3570864926512139,
+      "paired_date_95pct": {
+        "lower": -0.4383250177670636,
+        "upper": -0.2949589697067809,
+        "win_fraction": 0.0
+      },
+      "dates": 13,
+      "changed_vs_default": 848
+    },
+    "uniform_recent20": {
+      "matched_v62": {
+        "n": 1445,
+        "mae": 4.966279132279021,
+        "rmse": 6.41705810230654,
+        "median_absolute_error": 3.9520052705382156,
+        "bias": 0.3076543188935624,
+        "r2": 0.6172361033685609
+      },
+      "v63": {
+        "n": 1445,
+        "mae": 4.954475379831429,
+        "rmse": 6.446474781845385,
+        "median_absolute_error": 3.9366666666666674,
+        "bias": 0.04925586868021643,
+        "r2": 0.6137187748406212,
+        "interval_coverage": 0.7453287197231834,
+        "interval_width": 14.657657439446368
+      },
+      "paired_mae_delta": -0.011803752447591579,
+      "paired_date_95pct": {
+        "lower": -0.07936674252830003,
+        "upper": 0.041434537028592476,
+        "win_fraction": 0.38461538461538464
+      },
+      "dates": 13,
+      "changed_vs_default": 1445
+    }
+  },
+  "roles": {
+    "bench": {
+      "matched_v62": {
+        "n": 671,
+        "mae": 5.491668472296131,
+        "rmse": 6.997191551032012,
+        "median_absolute_error": 4.356346049282389,
+        "bias": 0.948104502779172,
+        "r2": 0.30781701764814684
+      },
+      "v63": {
+        "n": 671,
+        "mae": 4.976711614962062,
+        "rmse": 6.503409086328591,
+        "median_absolute_error": 3.996543161242979,
+        "bias": -0.021412469625697643,
+        "r2": 0.40206284803276293,
+        "interval_coverage": 0.7451564828614009,
+        "interval_width": 15.228559364133137
+      },
+      "paired_mae_delta": -0.51495685733407,
+      "paired_date_95pct": {
+        "lower": -0.7493949152116934,
+        "upper": -0.31718459848866654,
+        "win_fraction": 0.23076923076923078
+      },
+      "dates": 13
+    },
+    "starter": {
+      "matched_v62": {
+        "n": 595,
+        "mae": 4.151224910894234,
+        "rmse": 5.462531797289901,
+        "median_absolute_error": 3.3304194225131862,
+        "bias": -0.44521203154444916,
+        "r2": 0.272666403115
+      },
+      "v63": {
+        "n": 595,
+        "mae": 3.98776697995105,
+        "rmse": 5.332262828923934,
+        "median_absolute_error": 3.23124831965848,
+        "bias": -0.1676458118764029,
+        "r2": 0.3069432647153766,
+        "interval_coverage": 0.7294117647058823,
+        "interval_width": 11.725408963585435
+      },
+      "paired_mae_delta": -0.16345793094318375,
+      "paired_date_95pct": {
+        "lower": -0.29329128423313455,
+        "upper": -0.06253716299511772,
+        "win_fraction": 0.15384615384615385
+      },
+      "dates": 13
+    },
+    "variable": {
+      "matched_v62": {
+        "n": 179,
+        "mae": 5.70606133659448,
+        "rmse": 7.049762660221385,
+        "median_absolute_error": 4.767948096570933,
+        "bias": 0.4094051855045836,
+        "r2": 0.30496906478246333
+      },
+      "v63": {
+        "n": 179,
+        "mae": 5.229059022473078,
+        "rmse": 6.650309319983369,
+        "median_absolute_error": 4.510228723236189,
+        "bias": 0.7558797178130376,
+        "r2": 0.3815012385430697,
+        "interval_coverage": 0.770949720670391,
+        "interval_width": 16.047653631284916
+      },
+      "paired_mae_delta": -0.47700231412140187,
+      "paired_date_95pct": {
+        "lower": -0.7087259538020152,
+        "upper": -0.21680929302527002,
+        "win_fraction": 0.23076923076923078
+      },
+      "dates": 13
+    }
+  },
+  "scope": "Matched V6.2 previously logged minute expectations and final-box actuals. Each replay bank uses verified sources available before that date's first forecast and excludes same-day outcomes. This diagnostic estimates minutes given participation and does not claim prospective improvement."
+}

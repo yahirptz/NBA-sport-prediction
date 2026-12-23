@@ -14,10 +14,11 @@ from src.phase5.settings import DEFAULT_RESPONSE_TOKENS
 
 INSTRUCTIONS_VERSION = "basketball-analysts-4"
 COLLABORATIVE_INSTRUCTIONS_VERSION = "basketball-analysts-5.1"
-ACCOUNTABLE_INSTRUCTIONS_VERSION = "basketball-analysts-6.2"
+ACCOUNTABLE_INSTRUCTIONS_VERSION = "basketball-analysts-6.3"
 EVIDENCE_INTERPRETATION = (
     "Count shared evidence once even when analysts agree. Distinguish observed association from a verified cause. "
-    "Flag missing evidence when it prevents a conclusion."
+    "Flag missing evidence when it prevents a conclusion. Identify opportunity, lineup and shot-zone estimates as estimates. "
+    "Cite numerical facts by their evidence IDs. Keep statistical forecasts fixed and never infer a confirmed defender assignment."
 )
 ROLE_ENHANCEMENTS = {
     "statistical": "Use the exact registered line. Separate description from prediction. Identify conditional probabilities and interval limits.",

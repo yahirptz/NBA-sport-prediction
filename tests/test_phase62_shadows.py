@@ -11,6 +11,7 @@ from src.phase1.storage import ParquetStore
 from src.phase2.ledger import Ledger
 from src.phase61 import periods
 from src.phase62.shadows import RECIPE, ShadowWorker, _write_json, shadow_summary
+from src.phase63.pregame import VARIANT
 
 
 GAME = "0022600910"
@@ -136,6 +137,55 @@ def test_verified_schedule_movement_voids_the_original_capture(tmp_path, monkeyp
     assert worker.refresh(parquet.view())["recorded"] == 1
     report = shadow_summary(tmp_path, "simulation", now=FINAL)
     assert report["void"] == 3 and report["settled"] == 0
+
+
+def test_v63_challenger_appends_to_the_existing_capture_and_shares_its_final_grade(tmp_path, monkeypatch):
+    worker, clock, snapshot = _fixture(tmp_path)
+    _bank(worker)
+
+    class Challenger:
+        def attach(self, ledger, game, snapshot_id, rows, records):
+            assert ledger.snapshot_players(game["game_id"], snapshot_id=snapshot_id)[0]["official"]
+            frozen, = worker.archive.read("SELECT records FROM captures")
+            assert all(VARIANT not in row["variants"] for row in json.loads(frozen["records"]))
+            records[0]["variants"][VARIANT] = {"probability": .6, "version": "v63-fixture"}
+
+    worker.opportunity = Challenger()
+    assert worker.capture(_game(), snapshot)["status"] == "captured"
+    assert worker.capture(_game(), snapshot)["status"] == "already_captured"
+    assert len(worker.archive.read("SELECT * FROM challenger_captures")) == 1
+    assert shadow_summary(tmp_path, "simulation", now=TIP)["v63"]["pending"] == 1
+    monkeypatch.setattr(worker, "opportunity", None)
+    monkeypatch.setattr(worker, "_calibrators", lambda *_: None)
+    monkeypatch.setattr(worker, "_period_bank", lambda *_: None)
+    monkeypatch.setattr(periods, "verified_outcomes", lambda *_a, **_k: (pd.DataFrame(), {}))
+    clock[0] = FINAL
+    final = _game("final", retrieved=FINAL)
+    store = ParquetStore(tmp_path)
+    store.append({"games": pd.DataFrame([final])})
+    worker.ledger.evaluate_game(final, [{"player_id": 10, "team_id": 1, "played": True, "pts": 24}], "final-v1")
+    assert worker.refresh(store.view())["recorded"] == 1
+    summary = shadow_summary(tmp_path, "simulation", now=FINAL)
+    v63 = next(row for row in summary["markets"] if row["challenger"] == VARIANT)
+    assert summary["v63"] == {"games": 1, "captured": 1, "settled": 1, "pending": 0, "void": 0}
+    assert round(v63["experimental"]["brier"], 2) == .16
+    assert v63["matched_v62"]["paired_brier"]["n"] == 1
+
+
+def test_late_v63_challenger_cannot_remove_v62_archive(tmp_path):
+    worker, clock, snapshot = _fixture(tmp_path)
+    _bank(worker)
+
+    class SlowChallenger:
+        def attach(self, ledger, game, snapshot_id, rows, records):
+            clock[0] = TIP
+            records[0]["variants"][VARIANT] = {"probability": .6, "version": "late"}
+
+    worker.opportunity = SlowChallenger()
+    assert worker.capture(_game(), snapshot)["status"] == "captured"
+    summary = shadow_summary(tmp_path, "simulation", now=TIP)
+    assert summary["captures"] == summary["full_pairs"] == 1
+    assert summary["v63"]["captured"] == 0
 
 
 def test_calibration_bank_excludes_same_day_and_future_labels(tmp_path, monkeypatch):

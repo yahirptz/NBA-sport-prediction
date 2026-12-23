@@ -101,6 +101,28 @@ def _window(data, frame, key):
     return window
 
 
+@st.cache_resource(max_entries=1, show_spinner=False)
+def _adjusted_defense(commits, cutoff):
+    from src.phase63.defense import DefenseEvidence
+
+    return DefenseEvidence.from_view(ParquetView(commits), cutoff=cutoff, include_matchups=False)
+
+
+def _adjusted_zones(data, player_id, opponent):
+    evidence = _adjusted_defense(tuple(data.view.commits), data.now.floor("10min").isoformat())
+    summary = evidence.zone_summary(player_id, TEAM_IDS[opponent])
+    if not summary["player_attempts"] or summary["compatibility_pps"] is None:
+        empty("Insufficient matched zone data", "The adjustment needs both player shot volume and verified opponent shots by zone.")
+        return
+    metrics = [("Located player attempts", summary["player_attempts"]),
+               ("Opponent points per shot change", f'{summary["compatibility_pps"]:+.3f}')]
+    if summary["three_point_compatibility_pps"] is not None:
+        metrics.append(("Opponent points per three-point attempt change", f'{summary["three_point_compatibility_pps"]:+.3f}'))
+    metric_tiles(metrics)
+    st.caption("The estimate weights each zone by the player's shot mix and adjusts opponent results for shooter strength. "
+               "Small samples are weighted toward the zone average.")
+
+
 def render_shooting(data, player_id, opponent=None):
     shots = advanced_table(data, "shots")
     if shots.empty:
@@ -124,6 +146,8 @@ def render_shooting(data, player_id, opponent=None):
             st.dataframe(selected.rename(columns={"zone_label": "Zone", "attempts_player": "Player attempts",
                 "frequency_player": "Player shot share", "attempts_allowed": "Defense attempts allowed",
                 "shrunk_delta_pps_allowed": "Defense points/shot vs zone baseline"}).round(3), hide_index=True)
+        if st.toggle("Show opponent-adjusted shot compatibility", key=f"{key}_compatibility"):
+            _adjusted_zones(data, player_id, opponent)
     show_defenders = st.toggle("Show observed defender pairings", key=f"{key}_defenders")
     if show_defenders:
         perspective = st.radio("Matchup role", ("As scorer", "As defender"), horizontal=True, key=f"{key}_matchup_role")
