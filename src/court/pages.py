@@ -358,6 +358,12 @@ def _joint_metrics(data):
 
 def render_performance(data):
     st.title("Model Performance")
+    if st.query_params.get("section") == "reliability":
+        from src.court.reliability import render_reliability
+
+        render_reliability(data)
+        return
+    st.html(link_to("Prediction Reliability", "performance", action=True, section="reliability"))
     mode = st.segmented_control("Evidence", ["Prospective", "Model readiness", "Historical joint benchmark", "Academic holdout"],
                                 default="Prospective", key="cp_perf_mode")
     if mode == "Model readiness":

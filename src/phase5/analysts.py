@@ -14,7 +14,11 @@ from src.phase5.settings import DEFAULT_RESPONSE_TOKENS
 
 INSTRUCTIONS_VERSION = "basketball-analysts-4"
 COLLABORATIVE_INSTRUCTIONS_VERSION = "basketball-analysts-5.1"
-ACCOUNTABLE_INSTRUCTIONS_VERSION = "basketball-analysts-5.2"
+ACCOUNTABLE_INSTRUCTIONS_VERSION = "basketball-analysts-6.2"
+EVIDENCE_INTERPRETATION = (
+    "Count shared evidence once even when analysts agree. Distinguish observed association from a verified cause. "
+    "Flag missing evidence when it prevents a conclusion."
+)
 ROLE_ENHANCEMENTS = {
     "statistical": "Use the exact registered line. Separate description from prediction. Identify conditional probabilities and interval limits.",
     "offensive": "Connect expected workload to the selected condition. Distinguish minutes, opportunities, and conversion without inferring cause.",
@@ -22,7 +26,8 @@ ROLE_ENHANCEMENTS = {
     "injury_rotation": "Distinguish observed availability, projected participation, and minutes. Check simultaneous teammate absences and sample size.",
     "matchup": "Use systematically matched games. Cite both similar results and differences in rotation, pace, or opponent.",
     "correlation": "Compare frozen joint and marginal estimates. Cite dependence assumptions, shared game risks, or available counterexamples.",
-    "memory": "Prefer current evidence and exact role matches. Look for reviewed counterexamples before generalizing a prior outcome.",
+    "memory": "Prefer current evidence and exact role matches. Retrieve relevant verified misses alongside successful examples."
+              " Preserve the original conditions and any differences in today's role or opponent.",
     "skeptic": "Challenge a specific condition, source, sample, or mechanism. A lost forecast alone does not establish that a challenge was correct.",
     "head": "Tie the decision to each selected condition. Distinguish eligibility, likelihood, and what remains uncertain. Keep material dissent.",
 }
@@ -657,7 +662,8 @@ def run_analysts(client, model, evidence, *, analysis_id, mode="deep", tools=Non
         raise ValueError("Choose recognized specialist roles for the comparison")
     roles = [role for role in ROLES if role.id not in excluded]
     if instruction_profile == "phase52":
-        roles = [replace(role, instructions=f"{role.instructions} {ROLE_ENHANCEMENTS[role.id]}") for role in roles]
+        roles = [replace(role, instructions=f"{role.instructions} {ROLE_ENHANCEMENTS[role.id]} {EVIDENCE_INTERPRETATION}")
+                 for role in roles]
     started = monotonic()
     budget = MODES[mode]
     compact_quick = instruction_profile == "phase52" and mode == "quick"

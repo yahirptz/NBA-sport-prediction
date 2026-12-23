@@ -1,0 +1,3152 @@
+{
+  "schema": "phase62-joint-evidence-1",
+  "evaluated_at": "2026-12-21T23:40:42.726947+00:00",
+  "external_requests": 0,
+  "candidate_publications": 0,
+  "status": "research_only",
+  "feeds": {
+    "statistical_shadow": {
+      "saved_scoreable_rows": 607,
+      "original": {
+        "n": 607,
+        "brier": 0.20710056680027894,
+        "log_loss": 0.6024788170416561,
+        "roc_auc": 0.6398242679913132,
+        "accuracy": 0.6754530477759473,
+        "f1": 0.029556650246305417,
+        "ece": 0.029496062437181947,
+        "calibration_slope": 0.9809837197718646,
+        "calibration_intercept": 0.09301490311066116,
+        "n_probabilities": 607,
+        "n_classified": 607,
+        "correct": 410,
+        "incorrect": 197,
+        "positives": 194,
+        "negatives": 413,
+        "precision": 0.3333333333333333,
+        "recall": 0.015463917525773196,
+        "specificity": 0.9854721549636803,
+        "balanced_accuracy": 0.5004680362447268,
+        "positive_prediction_success": 0.3333333333333333,
+        "negative_prediction_success": 0.6806020066889632,
+        "pr_auc": 0.4356165403650665,
+        "mean_probability": 0.2976050558494737,
+        "observed_probability_sample_rate": 0.31960461285008235,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 129,
+            "forecast": 0.1641995004437718,
+            "actual": 0.18604651162790697
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 186,
+            "forecast": 0.24927343328572044,
+            "actual": 0.2849462365591398
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 176,
+            "forecast": 0.3493980348122727,
+            "actual": 0.3693181818181818
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 107,
+            "forecast": 0.4361971340680374,
+            "actual": 0.45794392523364486
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 8,
+            "forecast": 0.534398675,
+            "actual": 0.25
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 1,
+            "forecast": 0.6573378799999999,
+            "actual": 1.0
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          }
+        ]
+      },
+      "independence": {
+        "n": 607,
+        "brier": 0.20586010097697147,
+        "log_loss": 0.5994685246804934,
+        "roc_auc": 0.6508948852999177,
+        "accuracy": 0.6754530477759473,
+        "f1": 0.029556650246305417,
+        "ece": 0.04100292243773364,
+        "calibration_slope": 1.0565039182877716,
+        "calibration_intercept": 0.2139582906339081,
+        "n_probabilities": 607,
+        "n_classified": 607,
+        "correct": 410,
+        "incorrect": 197,
+        "positives": 194,
+        "negatives": 413,
+        "precision": 0.3333333333333333,
+        "recall": 0.015463917525773196,
+        "specificity": 0.9854721549636803,
+        "balanced_accuracy": 0.5004680362447268,
+        "positive_prediction_success": 0.3333333333333333,
+        "negative_prediction_success": 0.6806020066889632,
+        "pr_auc": 0.45266166433045485,
+        "mean_probability": 0.286652090883172,
+        "observed_probability_sample_rate": 0.31960461285008235,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 2,
+            "forecast": 0.080718871447424,
+            "actual": 0.0
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 153,
+            "forecast": 0.16428163427805592,
+            "actual": 0.17647058823529413
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 184,
+            "forecast": 0.25197772382526085,
+            "actual": 0.29891304347826086
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 173,
+            "forecast": 0.34518055685789595,
+            "actual": 0.3699421965317919
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 86,
+            "forecast": 0.43816229277190677,
+            "actual": 0.5232558139534884
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 8,
+            "forecast": 0.53523235,
+            "actual": 0.25
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 1,
+            "forecast": 0.6573378799999999,
+            "actual": 1.0
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          }
+        ]
+      },
+      "independence_minus_original": {
+        "n": 607,
+        "dates": 12,
+        "delta": -0.0012404658233074678,
+        "day_block_95_interval": [
+          -0.004903500049887647,
+          0.0017434170559720032
+        ]
+      },
+      "by_scope": {
+        "cross_game": {
+          "original": {
+            "n": 367,
+            "brier": 0.20414211120755868,
+            "log_loss": 0.5939989355775428,
+            "roc_auc": 0.6877216460354634,
+            "accuracy": 0.662125340599455,
+            "f1": 0.03125,
+            "ece": 0.04646013834839936,
+            "calibration_slope": 1.3216107479133585,
+            "calibration_intercept": 0.4456702219697565,
+            "n_probabilities": 367,
+            "n_classified": 367,
+            "correct": 243,
+            "incorrect": 124,
+            "positives": 122,
+            "negatives": 245,
+            "precision": 0.3333333333333333,
+            "recall": 0.01639344262295082,
+            "specificity": 0.9836734693877551,
+            "balanced_accuracy": 0.500033456005353,
+            "positive_prediction_success": 0.3333333333333333,
+            "negative_prediction_success": 0.667590027700831,
+            "pr_auc": 0.5005066893592107,
+            "mean_probability": 0.2954774803831895,
+            "observed_probability_sample_rate": 0.33242506811989103,
+            "reliability": [
+              {
+                "lower": 0.0,
+                "upper": 0.1,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.1,
+                "upper": 0.2,
+                "n": 87,
+                "forecast": 0.1619834900832938,
+                "actual": 0.16091954022988506
+              },
+              {
+                "lower": 0.2,
+                "upper": 0.3,
+                "n": 109,
+                "forecast": 0.2519964292765504,
+                "actual": 0.27522935779816515
+              },
+              {
+                "lower": 0.3,
+                "upper": 0.4,
+                "n": 95,
+                "forecast": 0.3480474737574736,
+                "actual": 0.4
+              },
+              {
+                "lower": 0.4,
+                "upper": 0.5,
+                "n": 70,
+                "forecast": 0.435788908361143,
+                "actual": 0.5428571428571428
+              },
+              {
+                "lower": 0.5,
+                "upper": 0.6,
+                "n": 5,
+                "forecast": 0.53059788,
+                "actual": 0.2
+              },
+              {
+                "lower": 0.6,
+                "upper": 0.7,
+                "n": 1,
+                "forecast": 0.6573378799999999,
+                "actual": 1.0
+              },
+              {
+                "lower": 0.7,
+                "upper": 0.8,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.8,
+                "upper": 0.9,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.9,
+                "upper": 1.0,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              }
+            ]
+          },
+          "independence": {
+            "n": 367,
+            "brier": 0.20414211120755868,
+            "log_loss": 0.5939989355775428,
+            "roc_auc": 0.6877216460354634,
+            "accuracy": 0.662125340599455,
+            "f1": 0.03125,
+            "ece": 0.04646013834839936,
+            "calibration_slope": 1.3216107479133585,
+            "calibration_intercept": 0.4456702219697565,
+            "n_probabilities": 367,
+            "n_classified": 367,
+            "correct": 243,
+            "incorrect": 124,
+            "positives": 122,
+            "negatives": 245,
+            "precision": 0.3333333333333333,
+            "recall": 0.01639344262295082,
+            "specificity": 0.9836734693877551,
+            "balanced_accuracy": 0.500033456005353,
+            "positive_prediction_success": 0.3333333333333333,
+            "negative_prediction_success": 0.667590027700831,
+            "pr_auc": 0.5005066893592107,
+            "mean_probability": 0.2954774803831895,
+            "observed_probability_sample_rate": 0.33242506811989103,
+            "reliability": [
+              {
+                "lower": 0.0,
+                "upper": 0.1,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.1,
+                "upper": 0.2,
+                "n": 87,
+                "forecast": 0.1619834900832938,
+                "actual": 0.16091954022988506
+              },
+              {
+                "lower": 0.2,
+                "upper": 0.3,
+                "n": 109,
+                "forecast": 0.2519964292765504,
+                "actual": 0.27522935779816515
+              },
+              {
+                "lower": 0.3,
+                "upper": 0.4,
+                "n": 95,
+                "forecast": 0.3480474737574736,
+                "actual": 0.4
+              },
+              {
+                "lower": 0.4,
+                "upper": 0.5,
+                "n": 70,
+                "forecast": 0.435788908361143,
+                "actual": 0.5428571428571428
+              },
+              {
+                "lower": 0.5,
+                "upper": 0.6,
+                "n": 5,
+                "forecast": 0.53059788,
+                "actual": 0.2
+              },
+              {
+                "lower": 0.6,
+                "upper": 0.7,
+                "n": 1,
+                "forecast": 0.6573378799999999,
+                "actual": 1.0
+              },
+              {
+                "lower": 0.7,
+                "upper": 0.8,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.8,
+                "upper": 0.9,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.9,
+                "upper": 1.0,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              }
+            ]
+          },
+          "independence_minus_original": {
+            "n": 367,
+            "dates": 10,
+            "delta": 0.0,
+            "day_block_95_interval": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "mixed_same_and_cross_game": {
+          "original": {
+            "n": 46,
+            "brier": 0.18105393205641934,
+            "log_loss": 0.5518900285624618,
+            "roc_auc": 0.45,
+            "accuracy": 0.782608695652174,
+            "f1": 0.0,
+            "ece": 0.07187256521739127,
+            "calibration_slope": -0.5256823302865695,
+            "calibration_intercept": -1.916244085187334,
+            "n_probabilities": 46,
+            "n_classified": 46,
+            "correct": 36,
+            "incorrect": 10,
+            "positives": 10,
+            "negatives": 36,
+            "precision": null,
+            "recall": 0.0,
+            "specificity": 1.0,
+            "balanced_accuracy": 0.5,
+            "positive_prediction_success": null,
+            "negative_prediction_success": 0.782608695652174,
+            "pr_auc": 0.1846888026600644,
+            "mean_probability": 0.24109203478260866,
+            "observed_probability_sample_rate": 0.21739130434782608,
+            "reliability": [
+              {
+                "lower": 0.0,
+                "upper": 0.1,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.1,
+                "upper": 0.2,
+                "n": 13,
+                "forecast": 0.1626593784615385,
+                "actual": 0.15384615384615385
+              },
+              {
+                "lower": 0.2,
+                "upper": 0.3,
+                "n": 21,
+                "forecast": 0.2329546571428572,
+                "actual": 0.2857142857142857
+              },
+              {
+                "lower": 0.3,
+                "upper": 0.4,
+                "n": 11,
+                "forecast": 0.3343767381818182,
+                "actual": 0.18181818181818182
+              },
+              {
+                "lower": 0.4,
+                "upper": 0.5,
+                "n": 1,
+                "forecast": 0.40546975999999996,
+                "actual": 0.0
+              },
+              {
+                "lower": 0.5,
+                "upper": 0.6,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.6,
+                "upper": 0.7,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.7,
+                "upper": 0.8,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.8,
+                "upper": 0.9,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.9,
+                "upper": 1.0,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              }
+            ]
+          },
+          "independence": {
+            "n": 46,
+            "brier": 0.18406034550420505,
+            "log_loss": 0.5606570676300174,
+            "roc_auc": 0.4166666666666667,
+            "accuracy": 0.782608695652174,
+            "f1": 0.0,
+            "ece": 0.09780496951205009,
+            "calibration_slope": -0.6957134832735157,
+            "calibration_intercept": -2.2343934892883306,
+            "n_probabilities": 46,
+            "n_classified": 46,
+            "correct": 36,
+            "incorrect": 10,
+            "positives": 10,
+            "negatives": 36,
+            "precision": null,
+            "recall": 0.0,
+            "specificity": 1.0,
+            "balanced_accuracy": 0.5,
+            "positive_prediction_success": null,
+            "negative_prediction_success": 0.782608695652174,
+            "pr_auc": 0.1759172709639117,
+            "mean_probability": 0.2170350549443978,
+            "observed_probability_sample_rate": 0.21739130434782608,
+            "reliability": [
+              {
+                "lower": 0.0,
+                "upper": 0.1,
+                "n": 1,
+                "forecast": 0.09636474393830399,
+                "actual": 0.0
+              },
+              {
+                "lower": 0.1,
+                "upper": 0.2,
+                "n": 22,
+                "forecast": 0.1616953388869091,
+                "actual": 0.18181818181818182
+              },
+              {
+                "lower": 0.2,
+                "upper": 0.3,
+                "n": 14,
+                "forecast": 0.22749960781657144,
+                "actual": 0.35714285714285715
+              },
+              {
+                "lower": 0.3,
+                "upper": 0.4,
+                "n": 8,
+                "forecast": 0.342192463182,
+                "actual": 0.125
+              },
+              {
+                "lower": 0.4,
+                "upper": 0.5,
+                "n": 1,
+                "forecast": 0.40741611310400005,
+                "actual": 0.0
+              },
+              {
+                "lower": 0.5,
+                "upper": 0.6,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.6,
+                "upper": 0.7,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.7,
+                "upper": 0.8,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.8,
+                "upper": 0.9,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.9,
+                "upper": 1.0,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              }
+            ]
+          },
+          "independence_minus_original": {
+            "n": 46,
+            "dates": 10,
+            "delta": 0.003006413447785718,
+            "day_block_95_interval": [
+              -0.005516728043911143,
+              0.01500957016898156
+            ]
+          }
+        },
+        "same_player": {
+          "original": {
+            "n": 1,
+            "brier": 0.22372899999999998,
+            "log_loss": 0.6405547304407747,
+            "roc_auc": null,
+            "accuracy": 1.0,
+            "f1": null,
+            "ece": 0.473,
+            "calibration_slope": null,
+            "calibration_intercept": null,
+            "n_probabilities": 1,
+            "n_classified": 1,
+            "correct": 1,
+            "incorrect": 0,
+            "positives": 0,
+            "negatives": 1,
+            "precision": null,
+            "recall": null,
+            "specificity": 1.0,
+            "balanced_accuracy": null,
+            "positive_prediction_success": null,
+            "negative_prediction_success": 1.0,
+            "pr_auc": null,
+            "mean_probability": 0.473,
+            "observed_probability_sample_rate": 0.0,
+            "reliability": [
+              {
+                "lower": 0.0,
+                "upper": 0.1,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.1,
+                "upper": 0.2,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.2,
+                "upper": 0.3,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.3,
+                "upper": 0.4,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.4,
+                "upper": 0.5,
+                "n": 1,
+                "forecast": 0.473,
+                "actual": 0.0
+              },
+              {
+                "lower": 0.5,
+                "upper": 0.6,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.6,
+                "upper": 0.7,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.7,
+                "upper": 0.8,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.8,
+                "upper": 0.9,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.9,
+                "upper": 1.0,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              }
+            ]
+          },
+          "independence": {
+            "n": 1,
+            "brier": 0.12822357812224,
+            "log_loss": 0.4432965787059119,
+            "roc_auc": null,
+            "accuracy": 1.0,
+            "f1": null,
+            "ece": 0.3580832,
+            "calibration_slope": null,
+            "calibration_intercept": null,
+            "n_probabilities": 1,
+            "n_classified": 1,
+            "correct": 1,
+            "incorrect": 0,
+            "positives": 0,
+            "negatives": 1,
+            "precision": null,
+            "recall": null,
+            "specificity": 1.0,
+            "balanced_accuracy": null,
+            "positive_prediction_success": null,
+            "negative_prediction_success": 1.0,
+            "pr_auc": null,
+            "mean_probability": 0.3580832,
+            "observed_probability_sample_rate": 0.0,
+            "reliability": [
+              {
+                "lower": 0.0,
+                "upper": 0.1,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.1,
+                "upper": 0.2,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.2,
+                "upper": 0.3,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.3,
+                "upper": 0.4,
+                "n": 1,
+                "forecast": 0.3580832,
+                "actual": 0.0
+              },
+              {
+                "lower": 0.4,
+                "upper": 0.5,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.5,
+                "upper": 0.6,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.6,
+                "upper": 0.7,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.7,
+                "upper": 0.8,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.8,
+                "upper": 0.9,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.9,
+                "upper": 1.0,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              }
+            ]
+          },
+          "independence_minus_original": {
+            "n": 1,
+            "dates": 1,
+            "delta": -0.09550542187775998,
+            "day_block_95_interval": null
+          }
+        },
+        "shared_game_environment": {
+          "original": {
+            "n": 150,
+            "brier": 0.21316889679999998,
+            "log_loss": 0.6179161729608986,
+            "roc_auc": 0.5667851170568562,
+            "accuracy": 0.6866666666666666,
+            "f1": 0.04081632653061224,
+            "ece": 0.059137333333333306,
+            "calibration_slope": 0.47068273386592374,
+            "calibration_intercept": -0.4574837849962755,
+            "n_probabilities": 150,
+            "n_classified": 150,
+            "correct": 103,
+            "incorrect": 47,
+            "positives": 46,
+            "negatives": 104,
+            "precision": 0.3333333333333333,
+            "recall": 0.021739130434782608,
+            "specificity": 0.9807692307692307,
+            "balanced_accuracy": 0.5012541806020067,
+            "positive_prediction_success": 0.3333333333333333,
+            "negative_prediction_success": 0.6938775510204082,
+            "pr_auc": 0.3517468099118069,
+            "mean_probability": 0.322428,
+            "observed_probability_sample_rate": 0.30666666666666664,
+            "reliability": [
+              {
+                "lower": 0.0,
+                "upper": 0.1,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.1,
+                "upper": 0.2,
+                "n": 18,
+                "forecast": 0.16461111111111112,
+                "actual": 0.2777777777777778
+              },
+              {
+                "lower": 0.2,
+                "upper": 0.3,
+                "n": 46,
+                "forecast": 0.2561695652173913,
+                "actual": 0.2826086956521739
+              },
+              {
+                "lower": 0.3,
+                "upper": 0.4,
+                "n": 51,
+                "forecast": 0.3539490196078431,
+                "actual": 0.3333333333333333
+              },
+              {
+                "lower": 0.4,
+                "upper": 0.5,
+                "n": 32,
+                "forecast": 0.43574375,
+                "actual": 0.3125
+              },
+              {
+                "lower": 0.5,
+                "upper": 0.6,
+                "n": 3,
+                "forecast": 0.5407333333333333,
+                "actual": 0.3333333333333333
+              },
+              {
+                "lower": 0.6,
+                "upper": 0.7,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.7,
+                "upper": 0.8,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.8,
+                "upper": 0.9,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.9,
+                "upper": 1.0,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              }
+            ]
+          },
+          "independence": {
+            "n": 150,
+            "brier": 0.20838989950309666,
+            "log_loss": 0.6059661139601402,
+            "roc_auc": 0.5980351170568563,
+            "accuracy": 0.6866666666666666,
+            "f1": 0.04081632653061224,
+            "ece": 0.033440877170399994,
+            "calibration_slope": 0.7511743553207113,
+            "calibration_intercept": -0.12252494136671375,
+            "n_probabilities": 150,
+            "n_classified": 150,
+            "correct": 103,
+            "incorrect": 47,
+            "positives": 46,
+            "negatives": 104,
+            "precision": 0.3333333333333333,
+            "recall": 0.021739130434782608,
+            "specificity": 0.9807692307692307,
+            "balanced_accuracy": 0.5012541806020067,
+            "positive_prediction_success": 0.3333333333333333,
+            "negative_prediction_success": 0.6938775510204082,
+            "pr_auc": 0.37559260831738694,
+            "mean_probability": 0.28718467696293337,
+            "observed_probability_sample_rate": 0.30666666666666664,
+            "reliability": [
+              {
+                "lower": 0.0,
+                "upper": 0.1,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.1,
+                "upper": 0.2,
+                "n": 33,
+                "forecast": 0.1644892294550303,
+                "actual": 0.18181818181818182
+              },
+              {
+                "lower": 0.2,
+                "upper": 0.3,
+                "n": 52,
+                "forecast": 0.2635304659312308,
+                "actual": 0.3076923076923077
+              },
+              {
+                "lower": 0.3,
+                "upper": 0.4,
+                "n": 50,
+                "forecast": 0.33798112368,
+                "actual": 0.36
+              },
+              {
+                "lower": 0.4,
+                "upper": 0.5,
+                "n": 12,
+                "forecast": 0.45150393000000005,
+                "actual": 0.4166666666666667
+              },
+              {
+                "lower": 0.5,
+                "upper": 0.6,
+                "n": 3,
+                "forecast": 0.5429564666666666,
+                "actual": 0.3333333333333333
+              },
+              {
+                "lower": 0.6,
+                "upper": 0.7,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.7,
+                "upper": 0.8,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.8,
+                "upper": 0.9,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.9,
+                "upper": 1.0,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              }
+            ]
+          },
+          "independence_minus_original": {
+            "n": 150,
+            "dates": 12,
+            "delta": -0.004778997296903352,
+            "day_block_95_interval": [
+              -0.015363155287175674,
+              0.006583250460356649
+            ]
+          }
+        },
+        "teammates": {
+          "original": {
+            "n": 43,
+            "brier": 0.23865918232558134,
+            "log_loss": 0.6742351302064713,
+            "roc_auc": 0.5821759259259259,
+            "accuracy": 0.627906976744186,
+            "f1": 0.0,
+            "ece": 0.10261860465116279,
+            "calibration_slope": 0.580490331980624,
+            "calibration_intercept": 0.02518812841986781,
+            "n_probabilities": 43,
+            "n_classified": 43,
+            "correct": 27,
+            "incorrect": 16,
+            "positives": 16,
+            "negatives": 27,
+            "precision": null,
+            "recall": 0.0,
+            "specificity": 1.0,
+            "balanced_accuracy": 0.5,
+            "positive_prediction_success": null,
+            "negative_prediction_success": 0.627906976744186,
+            "pr_auc": 0.4346235434450818,
+            "mean_probability": 0.28554883720930235,
+            "observed_probability_sample_rate": 0.37209302325581395,
+            "reliability": [
+              {
+                "lower": 0.0,
+                "upper": 0.1,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.1,
+                "upper": 0.2,
+                "n": 11,
+                "forecast": 0.18287272727272727,
+                "actual": 0.2727272727272727
+              },
+              {
+                "lower": 0.2,
+                "upper": 0.3,
+                "n": 10,
+                "forecast": 0.22214,
+                "actual": 0.4
+              },
+              {
+                "lower": 0.3,
+                "upper": 0.4,
+                "n": 19,
+                "forecast": 0.3526315789473684,
+                "actual": 0.42105263157894735
+              },
+              {
+                "lower": 0.4,
+                "upper": 0.5,
+                "n": 3,
+                "forecast": 0.4485333333333334,
+                "actual": 0.3333333333333333
+              },
+              {
+                "lower": 0.5,
+                "upper": 0.6,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.6,
+                "upper": 0.7,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.7,
+                "upper": 0.8,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.8,
+                "upper": 0.9,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.9,
+                "upper": 1.0,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              }
+            ]
+          },
+          "independence": {
+            "n": 43,
+            "brier": 0.23682423448994155,
+            "log_loss": 0.6686359614045011,
+            "roc_auc": 0.5949074074074074,
+            "accuracy": 0.627906976744186,
+            "f1": 0.0,
+            "ece": 0.09283626521722194,
+            "calibration_slope": 0.6973525777325013,
+            "calibration_intercept": 0.14902970570798935,
+            "n_probabilities": 43,
+            "n_classified": 43,
+            "correct": 27,
+            "incorrect": 16,
+            "positives": 16,
+            "negatives": 27,
+            "precision": null,
+            "recall": 0.0,
+            "specificity": 1.0,
+            "balanced_accuracy": 0.5,
+            "positive_prediction_success": null,
+            "negative_prediction_success": 0.627906976744186,
+            "pr_auc": 0.4561617409808848,
+            "mean_probability": 0.28228340915284983,
+            "observed_probability_sample_rate": 0.37209302325581395,
+            "reliability": [
+              {
+                "lower": 0.0,
+                "upper": 0.1,
+                "n": 1,
+                "forecast": 0.065072998956544,
+                "actual": 0.0
+              },
+              {
+                "lower": 0.1,
+                "upper": 0.2,
+                "n": 11,
+                "forecast": 0.187007670888,
+                "actual": 0.2727272727272727
+              },
+              {
+                "lower": 0.2,
+                "upper": 0.3,
+                "n": 9,
+                "forecast": 0.22307907276088892,
+                "actual": 0.4444444444444444
+              },
+              {
+                "lower": 0.3,
+                "upper": 0.4,
+                "n": 19,
+                "forecast": 0.350370907368421,
+                "actual": 0.3684210526315789
+              },
+              {
+                "lower": 0.4,
+                "upper": 0.5,
+                "n": 3,
+                "forecast": 0.45042344,
+                "actual": 0.6666666666666666
+              },
+              {
+                "lower": 0.5,
+                "upper": 0.6,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.6,
+                "upper": 0.7,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.7,
+                "upper": 0.8,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.8,
+                "upper": 0.9,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.9,
+                "upper": 1.0,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              }
+            ]
+          },
+          "independence_minus_original": {
+            "n": 43,
+            "dates": 10,
+            "delta": -0.001834947835639846,
+            "day_block_95_interval": [
+              -0.004148009418910437,
+              0.00045577994196168217
+            ]
+          }
+        }
+      },
+      "chronological_shrinkage": {
+        "original": {
+          "n": 234,
+          "brier": 0.2217954069482748,
+          "log_loss": 0.6361698447640415,
+          "roc_auc": 0.6091142490372272,
+          "accuracy": 0.6410256410256411,
+          "f1": 0.023255813953488372,
+          "ece": 0.055991744432512834,
+          "calibration_slope": 0.814416125734786,
+          "calibration_intercept": 0.05352057777239949,
+          "n_probabilities": 234,
+          "n_classified": 234,
+          "correct": 150,
+          "incorrect": 84,
+          "positives": 82,
+          "negatives": 152,
+          "precision": 0.25,
+          "recall": 0.012195121951219513,
+          "specificity": 0.9802631578947368,
+          "balanced_accuracy": 0.4962291399229782,
+          "positive_prediction_success": 0.25,
+          "negative_prediction_success": 0.6478260869565218,
+          "pr_auc": 0.44903023553628935,
+          "mean_probability": 0.3082926179606496,
+          "observed_probability_sample_rate": 0.3504273504273504,
+          "reliability": [
+            {
+              "lower": 0.0,
+              "upper": 0.1,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "n": 34,
+              "forecast": 0.16725595926329412,
+              "actual": 0.20588235294117646
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "n": 82,
+              "forecast": 0.2485288151531707,
+              "actual": 0.32926829268292684
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "n": 68,
+              "forecast": 0.35154066,
+              "actual": 0.36764705882352944
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "n": 46,
+              "forecast": 0.43241378228869565,
+              "actual": 0.4782608695652174
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "n": 3,
+              "forecast": 0.5404234666666666,
+              "actual": 0.0
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "n": 1,
+              "forecast": 0.6573378799999999,
+              "actual": 1.0
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1.0,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            }
+          ]
+        },
+        "shrunk": {
+          "n": 234,
+          "brier": 0.2223835873503528,
+          "log_loss": 0.6385647297526509,
+          "roc_auc": 0.6129653401797175,
+          "accuracy": 0.6410256410256411,
+          "f1": 0.023255813953488372,
+          "ece": 0.06994634333673065,
+          "calibration_slope": 0.8362500902477845,
+          "calibration_intercept": 0.12875050479072053,
+          "n_probabilities": 234,
+          "n_classified": 234,
+          "correct": 150,
+          "incorrect": 84,
+          "positives": 82,
+          "negatives": 152,
+          "precision": 0.25,
+          "recall": 0.012195121951219513,
+          "specificity": 0.9802631578947368,
+          "balanced_accuracy": 0.4962291399229782,
+          "positive_prediction_success": 0.25,
+          "negative_prediction_success": 0.6478260869565218,
+          "pr_auc": 0.46539557590517056,
+          "mean_probability": 0.2943724720478847,
+          "observed_probability_sample_rate": 0.3504273504273504,
+          "reliability": [
+            {
+              "lower": 0.0,
+              "upper": 0.1,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "n": 44,
+              "forecast": 0.16846486175042988,
+              "actual": 0.20454545454545456
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "n": 82,
+              "forecast": 0.24955333523436682,
+              "actual": 0.34146341463414637
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "n": 72,
+              "forecast": 0.34448325902995475,
+              "actual": 0.3611111111111111
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "n": 32,
+              "forecast": 0.4350592850878529,
+              "actual": 0.5625
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "n": 3,
+              "forecast": 0.5417671333333334,
+              "actual": 0.0
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "n": 1,
+              "forecast": 0.6573378799999999,
+              "actual": 1.0
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1.0,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            }
+          ]
+        },
+        "independence": {
+          "n": 234,
+          "brier": 0.2225552297069358,
+          "log_loss": 0.6389729296595263,
+          "roc_auc": 0.6140083440308086,
+          "accuracy": 0.6410256410256411,
+          "f1": 0.023255813953488372,
+          "ece": 0.0733602538596581,
+          "calibration_slope": 0.8273472546805019,
+          "calibration_intercept": 0.13629883253543373,
+          "n_probabilities": 234,
+          "n_classified": 234,
+          "correct": 150,
+          "incorrect": 84,
+          "positives": 82,
+          "negatives": 152,
+          "precision": 0.25,
+          "recall": 0.012195121951219513,
+          "specificity": 0.9802631578947368,
+          "balanced_accuracy": 0.4962291399229782,
+          "positive_prediction_success": 0.25,
+          "negative_prediction_success": 0.6478260869565218,
+          "pr_auc": 0.46499494351665244,
+          "mean_probability": 0.29095856152495725,
+          "observed_probability_sample_rate": 0.3504273504273504,
+          "reliability": [
+            {
+              "lower": 0.0,
+              "upper": 0.1,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "n": 50,
+              "forecast": 0.16561350216144,
+              "actual": 0.22
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "n": 78,
+              "forecast": 0.25032621704143593,
+              "actual": 0.3333333333333333
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "n": 69,
+              "forecast": 0.3430434575979131,
+              "actual": 0.36231884057971014
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "n": 33,
+              "forecast": 0.4341074395539394,
+              "actual": 0.5757575757575758
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "n": 3,
+              "forecast": 0.5417671333333334,
+              "actual": 0.0
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "n": 1,
+              "forecast": 0.6573378799999999,
+              "actual": 1.0
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1.0,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            }
+          ]
+        },
+        "shrunk_minus_original": {
+          "n": 234,
+          "dates": 7,
+          "delta": 0.0005881804020780467,
+          "day_block_95_interval": [
+            -0.0062996881663590285,
+            0.006880626029612633
+          ]
+        },
+        "minimum_prior_cases": 24,
+        "minimum_prior_date_groups": 5
+      }
+    },
+    "statistical_paper": {
+      "saved_scoreable_rows": 0,
+      "original": {
+        "n": 0,
+        "n_probabilities": 0,
+        "n_classified": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "positives": 0,
+        "negatives": 0,
+        "accuracy": null,
+        "precision": null,
+        "recall": null,
+        "specificity": null,
+        "f1": null,
+        "balanced_accuracy": null,
+        "positive_prediction_success": null,
+        "negative_prediction_success": null,
+        "pr_auc": null,
+        "mean_probability": null,
+        "observed_probability_sample_rate": null,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          }
+        ]
+      },
+      "independence": {
+        "n": 0,
+        "n_probabilities": 0,
+        "n_classified": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "positives": 0,
+        "negatives": 0,
+        "accuracy": null,
+        "precision": null,
+        "recall": null,
+        "specificity": null,
+        "f1": null,
+        "balanced_accuracy": null,
+        "positive_prediction_success": null,
+        "negative_prediction_success": null,
+        "pr_auc": null,
+        "mean_probability": null,
+        "observed_probability_sample_rate": null,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          }
+        ]
+      },
+      "independence_minus_original": {
+        "n": 0,
+        "dates": 0,
+        "delta": null,
+        "day_block_95_interval": null
+      },
+      "by_scope": {},
+      "chronological_shrinkage": {
+        "original": {
+          "n": 0,
+          "n_probabilities": 0,
+          "n_classified": 0,
+          "correct": 0,
+          "incorrect": 0,
+          "positives": 0,
+          "negatives": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "specificity": null,
+          "f1": null,
+          "balanced_accuracy": null,
+          "positive_prediction_success": null,
+          "negative_prediction_success": null,
+          "pr_auc": null,
+          "mean_probability": null,
+          "observed_probability_sample_rate": null,
+          "reliability": [
+            {
+              "lower": 0.0,
+              "upper": 0.1,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1.0,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            }
+          ]
+        },
+        "shrunk": {
+          "n": 0,
+          "n_probabilities": 0,
+          "n_classified": 0,
+          "correct": 0,
+          "incorrect": 0,
+          "positives": 0,
+          "negatives": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "specificity": null,
+          "f1": null,
+          "balanced_accuracy": null,
+          "positive_prediction_success": null,
+          "negative_prediction_success": null,
+          "pr_auc": null,
+          "mean_probability": null,
+          "observed_probability_sample_rate": null,
+          "reliability": [
+            {
+              "lower": 0.0,
+              "upper": 0.1,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1.0,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            }
+          ]
+        },
+        "independence": {
+          "n": 0,
+          "n_probabilities": 0,
+          "n_classified": 0,
+          "correct": 0,
+          "incorrect": 0,
+          "positives": 0,
+          "negatives": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "specificity": null,
+          "f1": null,
+          "balanced_accuracy": null,
+          "positive_prediction_success": null,
+          "negative_prediction_success": null,
+          "pr_auc": null,
+          "mean_probability": null,
+          "observed_probability_sample_rate": null,
+          "reliability": [
+            {
+              "lower": 0.0,
+              "upper": 0.1,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1.0,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            }
+          ]
+        },
+        "shrunk_minus_original": {
+          "n": 0,
+          "dates": 0,
+          "delta": null,
+          "day_block_95_interval": null
+        },
+        "minimum_prior_cases": 24,
+        "minimum_prior_date_groups": 5
+      }
+    },
+    "ai_published": {
+      "saved_scoreable_rows": 15,
+      "original": {
+        "n": 13,
+        "brier": 0.19684847092392038,
+        "log_loss": 0.5829637184324461,
+        "roc_auc": 0.5333333333333333,
+        "accuracy": 0.7692307692307693,
+        "f1": 0.0,
+        "ece": 0.16054009538461542,
+        "calibration_slope": 0.16491810609330354,
+        "calibration_intercept": -1.1050726139794511,
+        "n_probabilities": 13,
+        "n_classified": 13,
+        "correct": 10,
+        "incorrect": 3,
+        "positives": 3,
+        "negatives": 10,
+        "precision": null,
+        "recall": 0.0,
+        "specificity": 1.0,
+        "balanced_accuracy": 0.5,
+        "positive_prediction_success": null,
+        "negative_prediction_success": 0.7692307692307693,
+        "pr_auc": 0.23751803751803752,
+        "mean_probability": 0.35613397230769234,
+        "observed_probability_sample_rate": 0.23076923076923078,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 3,
+            "forecast": 0.25712006666666665,
+            "actual": 0.3333333333333333
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 5,
+            "forecast": 0.340359872,
+            "actual": 0.2
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 5,
+            "forecast": 0.43131641600000004,
+            "actual": 0.2
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          }
+        ]
+      },
+      "independence": {
+        "n": 13,
+        "brier": 0.18101014486625513,
+        "log_loss": 0.5490548098090826,
+        "roc_auc": 0.4666666666666667,
+        "accuracy": 0.7692307692307693,
+        "f1": 0.0,
+        "ece": 0.15600843926153846,
+        "calibration_slope": 0.7326127607362832,
+        "calibration_intercept": -0.602085748775982,
+        "n_probabilities": 13,
+        "n_classified": 13,
+        "correct": 10,
+        "incorrect": 3,
+        "positives": 3,
+        "negatives": 10,
+        "precision": null,
+        "recall": 0.0,
+        "specificity": 1.0,
+        "balanced_accuracy": 0.5,
+        "positive_prediction_success": null,
+        "negative_prediction_success": 0.7692307692307693,
+        "pr_auc": 0.4631734006734006,
+        "mean_probability": 0.3053893746461539,
+        "observed_probability_sample_rate": 0.23076923076923078,
+        "reliability": [
+          {
+            "lower": 0.0,
+            "upper": 0.1,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.1,
+            "upper": 0.2,
+            "n": 1,
+            "forecast": 0.1738636704,
+            "actual": 0.0
+          },
+          {
+            "lower": 0.2,
+            "upper": 0.3,
+            "n": 6,
+            "forecast": 0.26709900000000003,
+            "actual": 0.3333333333333333
+          },
+          {
+            "lower": 0.3,
+            "upper": 0.4,
+            "n": 4,
+            "forecast": 0.33130553,
+            "actual": 0.0
+          },
+          {
+            "lower": 0.4,
+            "upper": 0.5,
+            "n": 2,
+            "forecast": 0.43419104,
+            "actual": 0.5
+          },
+          {
+            "lower": 0.5,
+            "upper": 0.6,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.6,
+            "upper": 0.7,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.7,
+            "upper": 0.8,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.8,
+            "upper": 0.9,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          },
+          {
+            "lower": 0.9,
+            "upper": 1.0,
+            "n": 0,
+            "forecast": null,
+            "actual": null
+          }
+        ]
+      },
+      "independence_minus_original": {
+        "n": 13,
+        "dates": 5,
+        "delta": -0.015838326057665254,
+        "day_block_95_interval": [
+          -0.04334122486851286,
+          0.01621220580488084
+        ]
+      },
+      "by_scope": {
+        "cross_game": {
+          "original": {
+            "n": 5,
+            "brier": 0.23698732108204706,
+            "log_loss": 0.6676697373778316,
+            "roc_auc": 0.6666666666666667,
+            "accuracy": 0.6,
+            "f1": 0.0,
+            "ece": 0.18834248800000003,
+            "calibration_slope": 0.8512561718901328,
+            "calibration_intercept": 0.14090739015068768,
+            "n_probabilities": 5,
+            "n_classified": 5,
+            "correct": 3,
+            "incorrect": 2,
+            "positives": 2,
+            "negatives": 3,
+            "precision": null,
+            "recall": 0.0,
+            "specificity": 1.0,
+            "balanced_accuracy": 0.5,
+            "positive_prediction_success": null,
+            "negative_prediction_success": 0.6,
+            "pr_auc": 0.7083333333333333,
+            "mean_probability": 0.346697256,
+            "observed_probability_sample_rate": 0.4,
+            "reliability": [
+              {
+                "lower": 0.0,
+                "upper": 0.1,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.1,
+                "upper": 0.2,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.2,
+                "upper": 0.3,
+                "n": 2,
+                "forecast": 0.26375242,
+                "actual": 0.5
+              },
+              {
+                "lower": 0.3,
+                "upper": 0.4,
+                "n": 1,
+                "forecast": 0.33759936,
+                "actual": 0.0
+              },
+              {
+                "lower": 0.4,
+                "upper": 0.5,
+                "n": 2,
+                "forecast": 0.43419104,
+                "actual": 0.5
+              },
+              {
+                "lower": 0.5,
+                "upper": 0.6,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.6,
+                "upper": 0.7,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.7,
+                "upper": 0.8,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.8,
+                "upper": 0.9,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.9,
+                "upper": 1.0,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              }
+            ]
+          },
+          "independence": {
+            "n": 5,
+            "brier": 0.23698732108204706,
+            "log_loss": 0.6676697373778316,
+            "roc_auc": 0.6666666666666667,
+            "accuracy": 0.6,
+            "f1": 0.0,
+            "ece": 0.18834248800000003,
+            "calibration_slope": 0.8512561718901328,
+            "calibration_intercept": 0.14090739015068768,
+            "n_probabilities": 5,
+            "n_classified": 5,
+            "correct": 3,
+            "incorrect": 2,
+            "positives": 2,
+            "negatives": 3,
+            "precision": null,
+            "recall": 0.0,
+            "specificity": 1.0,
+            "balanced_accuracy": 0.5,
+            "positive_prediction_success": null,
+            "negative_prediction_success": 0.6,
+            "pr_auc": 0.7083333333333333,
+            "mean_probability": 0.346697256,
+            "observed_probability_sample_rate": 0.4,
+            "reliability": [
+              {
+                "lower": 0.0,
+                "upper": 0.1,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.1,
+                "upper": 0.2,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.2,
+                "upper": 0.3,
+                "n": 2,
+                "forecast": 0.26375242,
+                "actual": 0.5
+              },
+              {
+                "lower": 0.3,
+                "upper": 0.4,
+                "n": 1,
+                "forecast": 0.33759936,
+                "actual": 0.0
+              },
+              {
+                "lower": 0.4,
+                "upper": 0.5,
+                "n": 2,
+                "forecast": 0.43419104,
+                "actual": 0.5
+              },
+              {
+                "lower": 0.5,
+                "upper": 0.6,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.6,
+                "upper": 0.7,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.7,
+                "upper": 0.8,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.8,
+                "upper": 0.9,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.9,
+                "upper": 1.0,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              }
+            ]
+          },
+          "independence_minus_original": {
+            "n": 5,
+            "dates": 4,
+            "delta": 0.0,
+            "day_block_95_interval": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "mixed_same_and_cross_game": {
+          "original": {
+            "n": 1,
+            "brier": 0.05946543660072959,
+            "log_loss": 0.27952259835114474,
+            "roc_auc": null,
+            "accuracy": 1.0,
+            "f1": null,
+            "ece": 0.24385536,
+            "calibration_slope": null,
+            "calibration_intercept": null,
+            "n_probabilities": 1,
+            "n_classified": 1,
+            "correct": 1,
+            "incorrect": 0,
+            "positives": 0,
+            "negatives": 1,
+            "precision": null,
+            "recall": null,
+            "specificity": 1.0,
+            "balanced_accuracy": null,
+            "positive_prediction_success": null,
+            "negative_prediction_success": 1.0,
+            "pr_auc": null,
+            "mean_probability": 0.24385536,
+            "observed_probability_sample_rate": 0.0,
+            "reliability": [
+              {
+                "lower": 0.0,
+                "upper": 0.1,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.1,
+                "upper": 0.2,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.2,
+                "upper": 0.3,
+                "n": 1,
+                "forecast": 0.24385536,
+                "actual": 0.0
+              },
+              {
+                "lower": 0.3,
+                "upper": 0.4,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.4,
+                "upper": 0.5,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.5,
+                "upper": 0.6,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.6,
+                "upper": 0.7,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.7,
+                "upper": 0.8,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.8,
+                "upper": 0.9,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.9,
+                "upper": 1.0,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              }
+            ]
+          },
+          "independence": {
+            "n": 1,
+            "brier": 0.03022857588495985,
+            "log_loss": 0.1909954711381835,
+            "roc_auc": null,
+            "accuracy": 1.0,
+            "f1": null,
+            "ece": 0.1738636704,
+            "calibration_slope": null,
+            "calibration_intercept": null,
+            "n_probabilities": 1,
+            "n_classified": 1,
+            "correct": 1,
+            "incorrect": 0,
+            "positives": 0,
+            "negatives": 1,
+            "precision": null,
+            "recall": null,
+            "specificity": 1.0,
+            "balanced_accuracy": null,
+            "positive_prediction_success": null,
+            "negative_prediction_success": 1.0,
+            "pr_auc": null,
+            "mean_probability": 0.1738636704,
+            "observed_probability_sample_rate": 0.0,
+            "reliability": [
+              {
+                "lower": 0.0,
+                "upper": 0.1,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.1,
+                "upper": 0.2,
+                "n": 1,
+                "forecast": 0.1738636704,
+                "actual": 0.0
+              },
+              {
+                "lower": 0.2,
+                "upper": 0.3,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.3,
+                "upper": 0.4,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.4,
+                "upper": 0.5,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.5,
+                "upper": 0.6,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.6,
+                "upper": 0.7,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.7,
+                "upper": 0.8,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.8,
+                "upper": 0.9,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.9,
+                "upper": 1.0,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              }
+            ]
+          },
+          "independence_minus_original": {
+            "n": 1,
+            "dates": 1,
+            "delta": -0.029236860715769756,
+            "day_block_95_interval": null
+          }
+        },
+        "shared_game_environment": {
+          "original": {
+            "n": 7,
+            "brier": 0.18780401142857142,
+            "log_loss": 0.5658081506259283,
+            "roc_auc": 0.33333333333333337,
+            "accuracy": 0.8571428571428571,
+            "f1": 0.0,
+            "ece": 0.23605714285714288,
+            "calibration_slope": -2.5924400070223816,
+            "calibration_intercept": -3.1774938779428465,
+            "n_probabilities": 7,
+            "n_classified": 7,
+            "correct": 6,
+            "incorrect": 1,
+            "positives": 1,
+            "negatives": 6,
+            "precision": null,
+            "recall": 0.0,
+            "specificity": 1.0,
+            "balanced_accuracy": 0.5,
+            "positive_prediction_success": null,
+            "negative_prediction_success": 0.8571428571428571,
+            "pr_auc": 0.1,
+            "mean_probability": 0.3789142857142857,
+            "observed_probability_sample_rate": 0.14285714285714285,
+            "reliability": [
+              {
+                "lower": 0.0,
+                "upper": 0.1,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.1,
+                "upper": 0.2,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.2,
+                "upper": 0.3,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.3,
+                "upper": 0.4,
+                "n": 4,
+                "forecast": 0.34105,
+                "actual": 0.25
+              },
+              {
+                "lower": 0.4,
+                "upper": 0.5,
+                "n": 3,
+                "forecast": 0.4294,
+                "actual": 0.0
+              },
+              {
+                "lower": 0.5,
+                "upper": 0.6,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.6,
+                "upper": 0.7,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.7,
+                "upper": 0.8,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.8,
+                "upper": 0.9,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.9,
+                "upper": 1.0,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              }
+            ]
+          },
+          "independence": {
+            "n": 7,
+            "brier": 0.1625666717094459,
+            "log_loss": 0.5154811956415332,
+            "roc_auc": 0.0,
+            "accuracy": 0.8571428571428571,
+            "f1": 0.0,
+            "ece": 0.15181598857142858,
+            "calibration_slope": -8.621930184754358,
+            "calibration_intercept": -10.136963353963901,
+            "n_probabilities": 7,
+            "n_classified": 7,
+            "correct": 6,
+            "incorrect": 1,
+            "positives": 1,
+            "negatives": 6,
+            "precision": null,
+            "recall": 0.0,
+            "specificity": 1.0,
+            "balanced_accuracy": 0.5,
+            "positive_prediction_success": null,
+            "negative_prediction_success": 0.8571428571428571,
+            "pr_auc": 0.07142857142857142,
+            "mean_probability": 0.29467313142857143,
+            "observed_probability_sample_rate": 0.14285714285714285,
+            "reliability": [
+              {
+                "lower": 0.0,
+                "upper": 0.1,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.1,
+                "upper": 0.2,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.2,
+                "upper": 0.3,
+                "n": 4,
+                "forecast": 0.26877229,
+                "actual": 0.25
+              },
+              {
+                "lower": 0.3,
+                "upper": 0.4,
+                "n": 3,
+                "forecast": 0.32920758666666666,
+                "actual": 0.0
+              },
+              {
+                "lower": 0.4,
+                "upper": 0.5,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.5,
+                "upper": 0.6,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.6,
+                "upper": 0.7,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.7,
+                "upper": 0.8,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.8,
+                "upper": 0.9,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              },
+              {
+                "lower": 0.9,
+                "upper": 1.0,
+                "n": 0,
+                "forecast": null,
+                "actual": null
+              }
+            ]
+          },
+          "independence_minus_original": {
+            "n": 7,
+            "dates": 5,
+            "delta": -0.0252373397191255,
+            "day_block_95_interval": [
+              -0.07761018903899039,
+              0.025303367374713122
+            ]
+          }
+        }
+      },
+      "chronological_shrinkage": {
+        "original": {
+          "n": 0,
+          "n_probabilities": 0,
+          "n_classified": 0,
+          "correct": 0,
+          "incorrect": 0,
+          "positives": 0,
+          "negatives": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "specificity": null,
+          "f1": null,
+          "balanced_accuracy": null,
+          "positive_prediction_success": null,
+          "negative_prediction_success": null,
+          "pr_auc": null,
+          "mean_probability": null,
+          "observed_probability_sample_rate": null,
+          "reliability": [
+            {
+              "lower": 0.0,
+              "upper": 0.1,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1.0,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            }
+          ]
+        },
+        "shrunk": {
+          "n": 0,
+          "n_probabilities": 0,
+          "n_classified": 0,
+          "correct": 0,
+          "incorrect": 0,
+          "positives": 0,
+          "negatives": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "specificity": null,
+          "f1": null,
+          "balanced_accuracy": null,
+          "positive_prediction_success": null,
+          "negative_prediction_success": null,
+          "pr_auc": null,
+          "mean_probability": null,
+          "observed_probability_sample_rate": null,
+          "reliability": [
+            {
+              "lower": 0.0,
+              "upper": 0.1,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1.0,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            }
+          ]
+        },
+        "independence": {
+          "n": 0,
+          "n_probabilities": 0,
+          "n_classified": 0,
+          "correct": 0,
+          "incorrect": 0,
+          "positives": 0,
+          "negatives": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "specificity": null,
+          "f1": null,
+          "balanced_accuracy": null,
+          "positive_prediction_success": null,
+          "negative_prediction_success": null,
+          "pr_auc": null,
+          "mean_probability": null,
+          "observed_probability_sample_rate": null,
+          "reliability": [
+            {
+              "lower": 0.0,
+              "upper": 0.1,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.1,
+              "upper": 0.2,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.2,
+              "upper": 0.3,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.3,
+              "upper": 0.4,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.4,
+              "upper": 0.5,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.5,
+              "upper": 0.6,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.6,
+              "upper": 0.7,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.7,
+              "upper": 0.8,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.8,
+              "upper": 0.9,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            },
+            {
+              "lower": 0.9,
+              "upper": 1.0,
+              "n": 0,
+              "forecast": null,
+              "actual": null
+            }
+          ]
+        },
+        "shrunk_minus_original": {
+          "n": 0,
+          "dates": 0,
+          "delta": null,
+          "day_block_95_interval": null
+        },
+        "minimum_prior_cases": 24,
+        "minimum_prior_date_groups": 5
+      }
+    }
+  }
+}

@@ -177,7 +177,18 @@ def test_autonomous_game_lifecycle(tmp_path):
     pipeline = Pipeline(configuration.phase1, nba, injury, now=clock, bootstrap=fixture_history)
     ledger = Ledger(tmp_path, now=clock, environment="simulation")
     predictor = Predictor()
-    service = Service(configuration, pipeline, ledger, predictor, report_writer=write_report)
+
+    class ShadowProbe:
+        registrations = []
+
+        def capture(self, game, snapshot_id):
+            assert ledger.games(game["game_id"])[0]["official_snapshot_id"] == snapshot_id
+            assert clock() < TIP
+            self.registrations.append(snapshot_id)
+            raise OSError("experimental archive unavailable")
+
+    shadows = ShadowProbe()
+    service = Service(configuration, pipeline, ledger, predictor, report_writer=write_report, shadows=shadows)
     clock.at(-600)
     service.tick()
     assert nba.calls == ["schedule"]
@@ -202,12 +213,14 @@ def test_autonomous_game_lifecycle(tmp_path):
     clock.at(-10)
     service.tick()
     calls_before_final = list(nba.calls)
+    assert not shadows.registrations
     clock.at(-5)
-    service = Service(configuration, pipeline, ledger, predictor, report_writer=write_report)
+    service = Service(configuration, pipeline, ledger, predictor, report_writer=write_report, shadows=shadows)
     assert service.tick()["saved"] == 1
     assert nba.calls == calls_before_final
     official = ledger.games(GAME)[0]["official_snapshot_id"]
     assert official is not None
+    assert shadows.registrations == [official]
     assert service.tick()["saved"] == 0
     clock.at(0)
     service.tick()
