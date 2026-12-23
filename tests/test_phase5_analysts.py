@@ -186,6 +186,16 @@ def test_invalid_schema_has_bounded_retries_and_later_role_survives():
     assert output["metrics"]["statuses"] == {"invalid": 2, "completed": 2}
 
 
+def test_accountability_prompt_counts_shared_sources_once_and_versions_new_runs():
+    client = MockModel([_answer(), _answer(), _answer()])
+    output = run_analysts(client, "local", _snapshot(), analysis_id="test", mode="quick", instruction_profile="phase52")
+    assert output["instructions_version"] == "basketball-analysts-6.2"
+    assert len(client.calls) == 3
+    for _, messages, _ in client.calls:
+        assert "Count shared evidence once even when analysts agree" in messages[0]["content"]
+        assert "Distinguish observed association from a verified cause" in messages[0]["content"]
+
+
 def test_tools_enforce_role_scope_and_cache_identical_snapshot_queries():
     request = {"tool": "model_forecasts", "candidate_id": "c01"}
     client = MockModel([_answer(more=(request, {"tool": "shell", "candidate_id": "c01"},

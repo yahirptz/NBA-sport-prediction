@@ -23,7 +23,7 @@ STATUS_FILE = "automation.json"
 
 class Service:
     def __init__(self, settings, pipeline, ledger, predictor, *, report_writer=None, learning=None, props=None,
-                 intelligence=None, research=None):
+                 intelligence=None, research=None, shadows=None):
         self.settings, self.pipeline, self.ledger, self.predictor = settings, pipeline, ledger, predictor
         self.default_settings = settings
         self.root = settings.phase1.root
@@ -34,6 +34,7 @@ class Service:
         self.props = props
         self.intelligence = intelligence
         self.research = research
+        self.shadows = shadows
         self._cache = {}
         self._synced = {}
         self._evaluated = None
@@ -156,6 +157,11 @@ class Service:
                 self._missed(game, str(error))
             self.journal.checkpoint(job, self.now(), "failed", message=str(error))
             return
+        if final and self.shadows is not None:
+            try:
+                self.shadows.capture(game, snapshot_id)
+            except (OSError, ValueError, TypeError, KeyError, RuntimeError, SQLiteError):
+                LOG.exception("Could not archive the experimental forecast for %s", job.game_id)
         if self.props is not None:
             outcome = self._prop_call(self.props.analyze, view, game, batch, snapshot_id,
                                       stage=job.stage, captured_at=now, deadline=deadline)

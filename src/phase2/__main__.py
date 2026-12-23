@@ -216,12 +216,15 @@ def main(argv=None):
     except (OSError, ValueError) as error:
         LOG.warning("Phase 4.2 configuration is unavailable. Earlier forecasts will continue: %s", error)
     research = None
+    shadows = None
     if options.command == "serve" and intelligence is not None:
         from src.phase43.reports import ReportWorker
+        from src.phase62.shadows import ShadowWorker
 
-        research = ReportWorker(settings)
+        shadows = ShadowWorker(settings, ledger, now=pipeline.now)
+        research = ReportWorker(settings, shadows=shadows)
     service = Service(settings, pipeline, ledger, predictor, report_writer=report, learning=learner, props=props,
-                      intelligence=intelligence, research=research)
+                      intelligence=intelligence, research=research, shadows=shadows)
     try:
         if options.command == "serve":
             serve_foreground(service, shutdown)

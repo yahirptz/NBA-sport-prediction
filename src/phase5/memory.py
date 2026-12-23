@@ -615,6 +615,7 @@ def _active_scope(record, current, at):
 def _candidate_records(history, scope, tags, at, mode):
     contexts = [(item, _active_scope(item, scope, at)) for item in history if _useful(item)]
     patterns, examples = _patterns(item for item, current in contexts if not current["outdated"])
+    markets = {(row.get("player_id"), row.get("stat")) for row in scope if row.get("player_id") and row.get("stat")}
     records = []
     for item, current in contexts:
         exact = set(item.get("tags", ())) & tags
@@ -636,6 +637,9 @@ def _candidate_records(history, scope, tags, at, mode):
         priority = _RELIABILITY_WEIGHT[level] + current["score"] + exact_score
         if counterexample:
             priority += 7 if mode == "counterexamples" else 2
+            past_markets = {(row.get("player_id"), row.get("stat")) for row in _objects(item.get("context"))}
+            if mode == "combined" and markets & past_markets:
+                priority += 5
         records.append(item | {"pattern": pattern, "pattern_examples": examples.get(family),
                                "reliability_level": level, "relevance": current, "is_shared": shared,
                                "_priority": priority})
