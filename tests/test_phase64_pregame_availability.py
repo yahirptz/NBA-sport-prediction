@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pandas as pd
 
 from src.phase1.pipeline import Pipeline
-from src.phase1.pregame import PROJECTED_SOURCE, project_lineups, read_bulletin
+from src.phase1.pregame import PROJECTED_SOURCE, project_lineups, read_bulletin, visible
 from src.phase1.sources import validate_lineups
 from src.phase1.storage import ParquetStore
 from src.phase1.validation import TEAM_IDS
@@ -113,3 +113,21 @@ def test_source_validation_rejects_actual_tipoff_and_incomplete_confirmations():
     assert validate_lineups(rows, {GAME["game_id"]: GAME | {"actual_tipoff_at": NOW.isoformat()}}, NOW) == []
     future_publication = [row | {"published_at": TIP.isoformat()} for row in rows]
     assert validate_lineups(future_publication, {GAME["game_id"]: GAME}, NOW) == []
+
+
+def test_workload_cutoff_drops_every_invalid_or_late_row(tmp_path):
+    store = _cached(tmp_path)
+    early = (NOW - pd.Timedelta(minutes=10)).isoformat()
+    late = (NOW + pd.Timedelta(seconds=1)).isoformat()
+    valid = {"game_id": GAME["game_id"], "team_id": HOME, "status": "confirmed", "event_time": TIP.isoformat(),
+             "player_id": 1, "published_at": early, "retrieved_at": early, "minutes_cap": 24}
+    rejected = [valid | {"player_id": 2, "retrieved_at": late}, valid | {"player_id": 3, "available_at": late},
+                valid | {"player_id": 4, "published_at": "unknown"}, valid | {"player_id": 5, "retrieved_at": None}]
+    store.append({"pregame_workload": pd.DataFrame(rejected)})
+    assert _workload(store.view(), GAME["game_id"], HOME, NOW, TIP, max_hours=8) == {}
+    frame = pd.DataFrame(rejected, index=[8, 3, 4, 2])
+    assert visible(frame, NOW, required=("published_at", "retrieved_at")).empty
+    store.append({"pregame_workload": pd.DataFrame([valid, valid | {"minutes_cap": 12, "retrieved_at": late}])})
+    result = _workload(store.view(), GAME["game_id"], HOME, NOW, TIP, max_hours=8)
+    assert list(result) == [1]
+    assert result[1]["minutes_cap"] == 24

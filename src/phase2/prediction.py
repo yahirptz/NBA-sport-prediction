@@ -14,7 +14,7 @@ from src.feature_engineering import engineer
 from src.nba_data import CENTRAL
 from src.phase1.features import EASTERN, LEGACY_FINAL_HOUR
 from src.phase1.pipeline import regular_history
-from src.phase1.pregame import PROJECTED_SOURCE
+from src.phase1.pregame import PROJECTED_SOURCE, visible
 from src.phase1.storage import ParquetView, timestamp
 from src.phase2.targets import target_registry
 from src.preprocess import IDENTITY, PROCESSED, STATS, TARGETS
@@ -61,17 +61,7 @@ def _utc(frame, column):
 
 def _known(frame, cutoff, columns, required=()):
     """Accept only timestamped data known by the forecast's as-of time."""
-    if frame.empty:
-        return frame
-    parsed = pd.DataFrame({column: _utc(frame, column) for column in columns})
-    valid = pd.Series(True, index=frame.index)
-    for column in columns:
-        if column in frame:
-            valid &= frame[column].isna() | parsed[column].notna()
-        if column in required:
-            valid &= parsed[column].notna()
-    known = parsed.max(axis=1)
-    return frame.loc[valid & known.le(cutoff)].assign(_known=known)
+    return visible(frame, cutoff, clocks=columns, required=required)
 
 
 def _optional(frame, column, default=None):

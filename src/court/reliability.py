@@ -82,10 +82,14 @@ def _shadows(data):
                   ("Settled conditions", report.get("settled", 0)),
                   ("Pending conditions", report.get("pending", 0)),
                   ("Voided conditions", report.get("void", 0))])
-    st.caption("Full-game pairs use the production estimate for the same condition. Period pairs use a pooled period baseline.")
+    st.caption("Full-game pairs use the production estimate for the same condition. Period pairs use the comparator listed for each condition.")
     v63 = report.get("v63") or {}
     st.caption(f'V6.3 opportunity simulation · {v63.get("games", 0):,} games · {v63.get("captured", 0):,} forecasts · '
                f'{v63.get("settled", 0):,} verified results')
+    v64 = report["v64"]
+    section("V6.4 period specialists")
+    metric_tiles([("Captured games", v64["games"]), ("Forecasts", v64["captured"]), ("Settled", v64["settled"]),
+                  ("Pending", v64["pending"]), ("Voided", v64["void"])])
     markets = report.get("markets") or ()
     if not markets:
         empty("No matched shadow results yet", "Saved experiments receive scores when a verified result is available.")
@@ -95,6 +99,7 @@ def _shadows(data):
         paired = row.get("paired_brier") or {}
         interval = paired.get("day_block_95_interval")
         matched_v62 = (row.get("matched_v62") or {}).get("paired_brier") or {}
+        matched_v63 = (row.get("matched_v63") or {}).get("paired_brier") or {}
         rows.append({"Period": PERIODS.get(row.get("period"), label(row.get("period"))), "Market": _name(row.get("market")),
                      "Line": f'{row["operator"]} {row["threshold"]:g}', "Experiment": label(row.get("challenger")),
                      "Reference": label(row.get("reference_kind")), "Captured": row.get("captured", 0),
@@ -103,7 +108,8 @@ def _shadows(data):
                      "Experiment Brier": (row.get("experimental") or {}).get("brier"),
                      "Brier change": paired.get("delta"),
                      "95% interval": " to ".join(f"{bound:+.4f}" for bound in interval) if interval else "—",
-                     "Matched V6.2 results": matched_v62.get("n"), "Brier change vs V6.2": matched_v62.get("delta")})
+                     "Matched V6.2 results": matched_v62.get("n"), "Brier change vs V6.2": matched_v62.get("delta"),
+                     "Matched V6.3 results": matched_v63.get("n"), "Brier change vs V6.3": matched_v63.get("delta")})
     st.dataframe(rows, hide_index=True, width="stretch")
     scored = [index for index, row in enumerate(markets) if row.get("n")]
     if scored:
