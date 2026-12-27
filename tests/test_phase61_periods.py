@@ -67,6 +67,23 @@ def test_exact_period_labels_reconcile_to_the_full_verified_boxes():
     assert periods.game_period_outcomes(_game("final"), version, _box(), _events()[:-1]) == ([], None)
 
 
+def test_extended_threes_and_combinations_require_independent_final_reconciliation():
+    version = {"retrieved_at": FINAL, "revision": "box"}
+    box = _box()
+    for player in box["players"]:
+        player["fg3m"] = int(player["player_id"] == 20)
+    records, modes = periods.game_period_outcomes(_game("final"), version, box, _events(), extended=True)
+    assert modes == ["pts", "reb", "ast", "fg3m", "pts_reb_ast"]
+    labels = _registry(records)
+    assert labels["h1", "fg3m", 20] == 1 and labels["q1", "fg3m", 20] == 0
+    assert labels["h1", "pts_reb_ast", 10] == 3 and labels["h1", "pts_reb_ast", 11] == 1
+    box["players"][2]["fg3m"] = 0
+    box["players"][0]["reb"] = 2
+    records, modes = periods.game_period_outcomes(_game("final"), version, box, _events(), extended=True)
+    assert modes == ["pts", "ast"]
+    assert not any(row["market"] in {"fg3m", "pts_reb_ast"} for row in records)
+
+
 def _earlier():
     return pd.DataFrame([
         {"game_id": f"fit-{day}-{replica}", "game_date": f"2026-11-{day:02d}", "period": "q1", "market": "team_total",

@@ -630,12 +630,14 @@ def validate_lineups(rows: list[dict], games: dict, now: datetime) -> list[dict]
         published_at = utc_timestamp(row.get("published_at"))
         retrieved_at = utc_timestamp(row["retrieved_at"])
         tipoff_at = utc_timestamp(game.get("tipoff_at"))
+        actual_tipoff = utc_timestamp(game.get("actual_tipoff_at"))
         if not row.get("source") or not retrieved_at:
             raise ValueError("Pregame lineup requires source and retrieval timestamp")
         available_at = max(published_at or retrieved_at, retrieved_at)
         if row["status"] == "confirmed" and published_at is None:
             continue
-        if tipoff_at is None or available_at >= tipoff_at or retrieved_at > utc_timestamp(now):
+        stop = min(anchor for anchor in (tipoff_at, actual_tipoff) if anchor) if tipoff_at is not None else None
+        if stop is None or available_at >= stop or available_at > utc_timestamp(now) or published_at and published_at > retrieved_at:
             continue
         snapshot = row | {
             "published_at": published_at, "retrieved_at": retrieved_at, "available_at": available_at,

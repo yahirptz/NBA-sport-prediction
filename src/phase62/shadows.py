@@ -16,6 +16,7 @@ from src.phase44.audit import _paired_brier
 from src.phase44.calibration import ProbabilityCalibrator, calibration_diagnostics, fit_calibrator
 from src.phase5.settlement import _visible, _void_reason
 from src.phase63.pregame import VARIANT as OPPORTUNITY_VARIANT
+from src.phase64.pregame import RECIPE as PREGAME_PAYLOAD, VARIANT as PERIOD_SPECIALIST
 
 
 RECIPE = "phase62-prospective-statistical-shadows-v1"
@@ -112,15 +113,25 @@ class _Archive:
             return core
         extras = self.read("SELECT capture_id, edition, payload FROM challenger_captures WHERE captured_at<=?", (at,))
         by_id = defaultdict(dict)
+        additions = defaultdict(list)
         for row in extras:
-            for key, estimate in json.loads(row["payload"]).items():
+            payload = json.loads(row["payload"])
+            if row["edition"] == PERIOD_SPECIALIST and payload.get("schema") == PREGAME_PAYLOAD:
+                additions[row["capture_id"]].extend(payload["records"])
+                payload = payload["variants"]
+            for key, estimate in payload.items():
                 by_id[row["capture_id"]].setdefault(key, {})[row["edition"]] = estimate
         for capture in core:
-            if predictions := by_id.get(capture["id"]):
-                records = json.loads(capture["records"])
-                for record in records:
-                    record["variants"].update(predictions.get(record["key"], {}))
-                capture["records"] = _json(records)
+            predictions = by_id.get(capture["id"], {})
+            extra = additions.get(capture["id"], ())
+            if not predictions and not extra:
+                continue
+            records = json.loads(capture["records"])
+            for record in records:
+                record["variants"].update(predictions.get(record["key"], {}))
+            keys = {record["key"] for record in records}
+            records.extend(row for row in extra if row["key"] not in keys)
+            capture["records"] = _json(records)
         return core
 
 
@@ -245,13 +256,14 @@ def _period_rows(rows, game, bank):
 class ShadowWorker:
     """Local shadow lane with precomputed banks and an append-only separate archive."""
 
-    def __init__(self, settings, ledger, now=utc_now, *, opportunity=None):
+    def __init__(self, settings, ledger, now=utc_now, *, opportunity=None, pregame=None):
         self.settings, self.ledger, self.now = settings, ledger, now
         self.archive = _Archive(settings.phase1.root, settings.environment)
         self._cached_banks = {}
         self._refresh_key = None
         self._period_day = None
         self.opportunity = opportunity
+        self.pregame = pregame
 
     def _bank(self, name):
         path = self.archive.directory / f"{name}.json"
@@ -297,6 +309,8 @@ class ShadowWorker:
             added, identity = inserted.rowcount, inserted.lastrowid
         if added and self.opportunity is not None and game_id.startswith("002"):
             self._capture_opportunity(game, snapshot_id, rows, records, identity, earliest)
+        if added and self.pregame is not None and game_id.startswith("002"):
+            self._capture_specialist(game, snapshot_id, rows, records, identity, earliest)
         return {"status": "captured" if added else "already_captured", "rows": len(records) if added else 0,
                 "external_requests": 0}
 
@@ -307,14 +321,29 @@ class ShadowWorker:
             self.opportunity.attach(self.ledger, game, snapshot_id, rows, records)
             estimates = {row["key"]: row["variants"][OPPORTUNITY_VARIANT] for row in records
                          if OPPORTUNITY_VARIANT in row["variants"]}
-            if estimates and timestamp(self.now()) < deadline:
-                with self.archive.write() as db:
-                    saved_at = timestamp(self.now())
-                    if saved_at < deadline:
-                        db.execute("INSERT OR IGNORE INTO challenger_captures(capture_id,edition,captured_at,payload) VALUES(?,?,?,?)",
-                                   (identity, OPPORTUNITY_VARIANT, _stamp(saved_at), _json(estimates)))
+            if estimates:
+                self._save_challenger(identity, OPPORTUNITY_VARIANT, estimates, deadline)
         except (OSError, ValueError, TypeError, KeyError, RuntimeError, sqlite3.Error):
             LOG.exception("Could not archive the V6.3 opportunity challenger for %s", game["game_id"])
+
+    def _capture_specialist(self, game, snapshot_id, rows, records, identity, deadline):
+        if deadline - timestamp(self.now()) <= timedelta(seconds=20):
+            return
+        try:
+            payload = self.pregame.capture(self.ledger, game, snapshot_id, rows, records)
+            if payload.get("records") or payload.get("variants"):
+                self._save_challenger(identity, PERIOD_SPECIALIST, payload, deadline)
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError, sqlite3.Error):
+            LOG.exception("Could not archive the V6.4 period specialist for %s", game["game_id"])
+
+    def _save_challenger(self, identity, edition, payload, deadline):
+        if timestamp(self.now()) >= deadline:
+            return
+        with self.archive.write() as db:
+            saved_at = timestamp(self.now())
+            if saved_at < deadline:
+                db.execute("INSERT OR IGNORE INTO challenger_captures(capture_id,edition,captured_at,payload) VALUES(?,?,?,?)",
+                           (identity, edition, _stamp(saved_at), _json(payload)))
 
     def _calibrators(self, day, at, revisions):
         previous = self._bank("calibration")
@@ -359,8 +388,12 @@ class ShadowWorker:
         previous = self._bank("periods")
         if self._period_day == day or previous.get("evaluated_for_day") == day:
             return
-        observed, coverage = verified_outcomes(view, at=at)
+        observed, coverage = (verified_outcomes(view, at=at, extended=True) if self.pregame is not None
+                              else verified_outcomes(view, at=at))
+        archived_markets = {market for lines in LINES.values() for market in lines}
         fit = observed.loc[observed.game_date.lt(day)] if not observed.empty else observed
+        if self.pregame is not None and not fit.empty:
+            fit = fit.loc[fit.market.isin(archived_markets)]
         source = _digest(fit[["game_id", "event_revision", "box_revision"]].drop_duplicates().to_dict("records")) if not fit.empty else None
         if source and previous.get("fit_source") == source:
             _write_json(self.archive.directory / "periods.json", previous | {"evaluated_for_day": day})
@@ -401,6 +434,11 @@ class ShadowWorker:
                 self.opportunity.prepare(view, now=at, period_outcomes=periods)
             except (OSError, ValueError, TypeError, KeyError, RuntimeError, sqlite3.Error):
                 LOG.exception("Could not stage the V6.3 opportunity bank")
+        if self.pregame is not None:
+            try:
+                self.pregame.prepare(view, now=at, period_outcomes=periods)
+            except (OSError, ValueError, TypeError, KeyError, RuntimeError, sqlite3.Error):
+                LOG.exception("Could not stage the V6.4 pregame bank")
         self._refresh_key = key
         return {"recorded": recorded, "external_requests": 0}
 
@@ -418,6 +456,7 @@ def _grade_captures(archive, ledger, view, captures, revisions, at):
     revisions = {(row["game_id"], row["snapshot_id"]): row["box_revision"] for row in revisions}
     work = []
     period_games = set()
+    extended = False
     for capture in captures:
         game = capture["game_id"]
         schedule = schedules.get(game)
@@ -431,9 +470,11 @@ def _grade_captures(archive, ledger, view, captures, revisions, at):
         work.append((capture, void, records))
         if not void and any(row["period"] != "full_game" for row in records):
             period_games.add(game)
+            extended |= any(row["period"] != "full_game" and row["market"] in {"fg3m", "pts_reb_ast"} for row in records)
     observed_periods = {}
     if period_games:
-        frame, _ = verified_outcomes(view, at=at, game_ids=period_games)
+        frame, _ = (verified_outcomes(view, at=at, game_ids=period_games, extended=True) if extended
+                    else verified_outcomes(view, at=at, game_ids=period_games))
         observed_periods = {(row.game_id, row.period, row.market, row.subject_id): row
                             for row in frame.itertuples(index=False)}
     writes = []
@@ -470,7 +511,7 @@ def _grade_captures(archive, ledger, view, captures, revisions, at):
                     new[key] = {"status": "settled", "actual": row.actual, "outcome": int(row.actual >= forecast["threshold"]),
                                 "box_revision": row.box_revision, "event_revision": row.event_revision,
                                 "observed_at": row.available_at}
-                elif forecast["subject_id"] in did_not_play and forecast["market"] in {"pts", "reb", "ast"}:
+                elif forecast["subject_id"] in did_not_play and forecast["market"] in {"pts", "reb", "ast", "fg3m", "pts_reb_ast"}:
                     row = did_not_play[forecast["subject_id"]]
                     new[key] = {"status": "void", "reason": row.get("evaluation_reason") or "did_not_play",
                                 "box_revision": row["box_revision"], "observed_at": row["evaluated_at"]}
@@ -514,8 +555,9 @@ def shadow_summary(root, environment="production", *, now=None):
     statuses, counts = Counter(), Counter()
     groups = defaultdict(list)
     group_counts = Counter()
-    opportunity_games, opportunity_status = set(), Counter()
-    opportunity_matches = defaultdict(list)
+    studies = {OPPORTUNITY_VARIANT: "v63", PERIOD_SPECIALIST: "v64"}
+    study_games, study_status = defaultdict(set), defaultdict(Counter)
+    matched = defaultdict(list)
     for capture in captures:
         results = json.loads(capture["results"] or "{}")
         for forecast in json.loads(capture["records"]):
@@ -532,13 +574,17 @@ def shadow_summary(root, environment="production", *, now=None):
                 key = (forecast["period"], forecast["market"], forecast["operator"], float(forecast["threshold"]),
                        challenger, forecast["reference"]["kind"])
                 group_counts[key] += 1
-                if challenger == OPPORTUNITY_VARIANT:
-                    opportunity_games.add(capture["game_id"])
-                    opportunity_status[status] += 1
-                    prior = variants.get("platt" if full else "period_empirical")
-                    if prior and status == "settled" and result.get("outcome") in (0, 1):
-                        opportunity_matches[key].append({"game_date": capture["game_date"], "outcome": result["outcome"],
-                                                         "reference": prior["probability"], "candidate": estimate["probability"]})
+                if challenger in studies:
+                    edition = studies[challenger]
+                    study_games[edition].add(capture["game_id"])
+                    study_status[edition][status] += 1
+                    comparators = {"v62": variants.get("platt" if full else "period_empirical")}
+                    if challenger == PERIOD_SPECIALIST:
+                        comparators["v63"] = variants.get(OPPORTUNITY_VARIANT)
+                    for name, prior in comparators.items():
+                        if prior and status == "settled" and result.get("outcome") in (0, 1):
+                            matched[key, name].append({"game_date": capture["game_date"], "outcome": result["outcome"],
+                                                       "reference": prior["probability"], "candidate": estimate["probability"]})
                 if status == "settled" and result.get("outcome") in (0, 1):
                     groups[key].append({"game_date": capture["game_date"], "game_id": capture["game_id"],
                                         "outcome": result["outcome"], "reference": forecast["reference"]["probability"],
@@ -554,7 +600,8 @@ def shadow_summary(root, environment="production", *, now=None):
                         "games": len({row["game_id"] for row in rows}),
                         "reference_versions": sorted({row["reference_version"] for row in rows}),
                         "experimental_versions": sorted({row["experimental_version"] for row in rows}), **_paired_scores(rows),
-                        **({"matched_v62": _paired_scores(opportunity_matches[key])} if challenger == OPPORTUNITY_VARIANT else {})})
+                        **({"matched_v62": _paired_scores(matched[key, "v62"])} if challenger in studies else {}),
+                        **({"matched_v63": _paired_scores(matched[key, "v63"])} if challenger == PERIOD_SPECIALIST else {})})
     calibration = _read_json(archive.directory / "calibration.json")
     periods = _read_json(archive.directory / "periods.json")
     ready = {key: {"version": value["version"], "ready_at": value["ready_at"], "fit_rows": value["parameters"]["rows"],
@@ -566,8 +613,9 @@ def shadow_summary(root, environment="production", *, now=None):
             "production_rows": counts["production_rows"], "full_pairs": counts["full_pairs"],
             "period_rows": counts["period_rows"], "period_pairs": counts["period_pairs"],
             "settled": statuses["settled"], "pending": statuses["pending"], "void": statuses["void"], "markets": markets,
-            "v63": {"games": len(opportunity_games), "captured": sum(opportunity_status.values()),
-                    "settled": opportunity_status["settled"], "pending": opportunity_status["pending"], "void": opportunity_status["void"]},
+            **{name: {"games": len(study_games[name]), "captured": sum(study_status[name].values()),
+                      **{status: study_status[name][status] for status in ("settled", "pending", "void")}}
+               for name in studies.values()},
             "bank": {"calibrators": ready, "calibration_diagnostics": calibration.get("diagnostics", {}),
                      "periods": {"ready_at": periods["ready_at"], "known_through": periods["known_through"],
                                  "model_count": len(periods["models"]), "version": periods["version"]}

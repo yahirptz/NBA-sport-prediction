@@ -466,6 +466,9 @@ class Pipeline:
                                      for report_id in self.injury.successful_reports if report_id not in failed_reports])
 
     def lineups(self):
+        from src.phase1.pregame import project_lineups, read_bulletin
+        from src.phase1.sources import SOURCE_ERRORS, validate_lineups
+
         view = self.store.view()
         games, now = latest(view.read("games"), ["game_id"]), timestamp(self.now())
         if games.empty:
@@ -475,14 +478,29 @@ class Pipeline:
                     and (self.pregame_scope is None or row["game_id"] in self.pregame_scope)]
         if not upcoming:
             return
-        known = _keys(view.read("lineups"), "row_id") if "row_id" in view.read("lineups") else set()
+        stored = view.read("lineups")
+        rosters = view.read("rosters")
+        game_map = {game["game_id"]: game for game in upcoming}
+        known = _keys(stored, "row_id") if "row_id" in stored else set()
+        try:
+            authorized = self.nba.lineups(upcoming, rows(current_rosters(rosters)))
+        except SOURCE_ERRORS as error:
+            self._issue("authorized pregame lineup", error)
+            authorized = []
+        try:
+            bulletins, workload = read_bulletin(getattr(self.settings, "pregame_bulletin", None), upcoming, now)
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            self._issue("local pregame bulletin", error, kind="validation")
+            bulletins, workload = [], []
+        projected = project_lineups(view, upcoming, rosters, now, stored_lineups=stored)
+        local = validate_lineups([*projected, *bulletins], game_map, now)
         accepted = []
-        for row in self.nba.lineups(upcoming, rows(current_rosters(view.read("rosters")))):
+        for row in [*authorized, *local]:
             try:
                 validate_times(row)
                 player_id(row["player_id"])
                 team_id(row["team_id"])
-                game = next((game for game in upcoming if game["game_id"] == row["game_id"]), None)
+                game = game_map.get(row["game_id"])
                 if (game is None or row["team_id"] not in {game["home_team_id"], game["away_team_id"]}
                         or row["status"] not in {"projected", "confirmed", "unknown"}):
                     raise ValueError("Invalid pregame lineup game, team or status")
@@ -497,7 +515,14 @@ class Pipeline:
             if row_id not in known:
                 accepted.append(row | {"row_id": row_id})
                 known.add(row_id)
-        self._append(lineups=accepted)
+        workload_known = _keys(view.read("pregame_workload"), "row_id") if workload else set()
+        workload_rows = []
+        for row in workload:
+            row_id = fingerprint([row], {"retrieved_at", "available_at"})
+            if row_id not in workload_known:
+                workload_rows.append(row | {"row_id": row_id})
+                workload_known.add(row_id)
+        self._append(lineups=accepted, pregame_workload=workload_rows)
 
     def features(self):
         from src.phase1.features import FEATURE_VERSION, LEGACY_FINAL_HOUR, FeatureBuilder

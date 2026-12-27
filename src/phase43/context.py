@@ -344,28 +344,40 @@ class ContextResearch:
         return self._ranks[date]
 
     def _availability(self, game):
+        from src.phase2.prediction import _matching_game_day
+
         reports = self.injuries
         if reports.empty:
             return []
-        reports = reports.loc[reports.game_id.eq(str(game["game_id"]))]
+        reports = _matching_game_day(reports.loc[reports.game_id.eq(str(game["game_id"]))], timestamp(game["tipoff_at"]))
         if reports.empty:
             return []
         freshest = reports.sort_values(["published_at", "retrieved_at"], kind="stable").drop_duplicates("team_id", keep="last")
         keys = ["team_id", "report_id"] if "report_id" in reports else ["team_id", "published_at"]
         matched = reports.merge(freshest[keys], on=keys, validate="many_to_one")
         fields = ("game_id", "team_id", "player_id", "player_name", "availability", "status", "submission_status",
-                  "source", "published_at", "retrieved_at")
+                  "source", "published_at", "retrieved_at", "description")
         return [{key: _value(row.get(key)) for key in fields} for row in matched.to_dict("records")]
 
     def _pregame_lineup(self, game):
-        frame = self.lineups
-        if frame.empty or "status" not in frame:
-            return []
-        selected = frame.loc[frame.game_id.eq(str(game["game_id"])) & frame.status.isin(["confirmed", "projected"])]
-        keys = ["player_id", "team_id"]
-        fields = (*keys, "game_id", "status", "role", "started", "source", "published_at", "retrieved_at")
-        selected = selected.sort_values("retrieved_at", kind="stable").drop_duplicates(keys, keep="last")
-        return [{key: _value(row.get(key)) for key in fields} for row in selected.to_dict("records")]
+        from src.phase2.prediction import _injuries, _lineup
+
+        gid, tip = str(game["game_id"]), timestamp(game["tipoff_at"])
+        result = []
+        for team in (game["home_team_id"], game["away_team_id"]):
+            injuries, report_at, _ = _injuries(self.view, gid, team, self.cutoff, tip)
+            ruled_out = {pid for pid, injury in injuries.items() if injury["availability"] == "confirmed_unavailable"}
+            later_out = (report_at, ruled_out) if report_at is not None else None
+            players, _ = _lineup(self.view, gid, team, self.cutoff, tip, later_out=later_out)
+            for pid, item in players.items():
+                result.append({"player_id": pid, "team_id": team, "game_id": gid, "status": item["lineup_status"],
+                               "reported_status": item["lineup_reported_status"], "started": item["expected_starter"],
+                               "role": "starter" if item["expected_starter"] is True else None,
+                               "source": item["lineup_source"], "published_at": item["lineup_published_at"],
+                               "retrieved_at": item["lineup_observed_at"],
+                               "projection_team_games": item["projection_team_games"],
+                               "projection_player_starts": item["projection_player_starts"]})
+        return result
 
     def _person(self, player_id):
         if player_id not in self._people:
@@ -698,9 +710,14 @@ class ContextResearch:
                 method="Timestamped availability from the stored provider report", observations=adverse,
                 status="observed", summary={"sample_size": len(adverse)}))
         if lineups:
-            evidence.add("lineup", "Pregame lineup observations", f'{len(lineups)} saved lineup entries are available.',
-                         method="Latest recorded confirmed or projected lineup before cutoff", observations=lineups,
-                         summary={"sample_size": len(lineups)}, status="observed_or_reported")
+            lineup_counts = {kind: sum(item["status"] == kind for item in lineups)
+                             for kind in ("confirmed", "projected", "stale")}
+            evidence.add("lineup", "Pregame lineup evidence",
+                         f'{lineup_counts["confirmed"]} confirmed, {lineup_counts["projected"]} projected and '
+                         f'{lineup_counts["stale"]} stale starter entries.',
+                         method="Timestamped confirmations and separately labeled archive-based projections",
+                         observations=lineups, summary={"sample_size": len(lineups), **lineup_counts},
+                         status="observed_or_reported" if lineup_counts["confirmed"] else "historical_estimate")
         model = model or {}
         projected = model.get("projection") or player.get("projections", {}).get(stat)
         minutes = player.get("minutes_source")
@@ -716,7 +733,7 @@ class ContextResearch:
         gaps = [f"Verified {field.replace('_', ' ')} tracking is unavailable." for field in TRACKING if field not in tracking]
         if not available:
             gaps.append("No timestamped injury report was available for this matchup.")
-        if not lineups:
+        if not any(item["status"] in {"confirmed", "projected"} for item in lineups):
             gaps.append("No confirmed or projected lineup was available at the cutoff.")
         gaps.append("Future individual defensive assignments are unconfirmed.")
         if not rows:
