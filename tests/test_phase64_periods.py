@@ -1,6 +1,7 @@
 """Causal staging and exact research-only first-period forecasts."""
 
 import pandas as pd
+import pytest
 
 from src.phase64.periods import LINES, VARIANT, _assemble, _before, forecast_rows
 
@@ -69,7 +70,8 @@ def test_rotation_requires_matching_final_box_and_pregame_receipt():
     staged = _assemble(earlier, rotation, CUT, lambda: CUT)
     rows = forecast_rows(staged, _game(), _players(), cutoff=CUT)
     estimates = [row["information"] for row in rows if row["period"] == "q1"]
-    assert all(row["estimated_period_minutes"] == 7. for row in estimates)
+    assert estimates
+    assert [row["estimated_period_minutes"] for row in estimates] == pytest.approx([7.] * len(estimates), abs=1e-9)
     earlier_wrong = rotation.assign(box_revision="other")
     wrong_bank = _assemble(earlier, earlier_wrong, CUT, lambda: CUT)
     wrong_rows = forecast_rows(wrong_bank, _game(), _players(), cutoff=CUT)

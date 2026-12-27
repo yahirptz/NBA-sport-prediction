@@ -35,7 +35,9 @@ def visible(frame, cutoff, *, clocks=LINEUP_COLUMNS, required=("retrieved_at",))
         if name in required:
             accepted &= times[name].notna()
     known = times.max(axis=1)
-    return frame.loc[accepted & known.le(cutoff)].assign(_known=known)
+    accepted &= known.le(cutoff)
+    # Assigning a full-length Series to an empty frame can re-create rejected rows.
+    return frame.loc[accepted].assign(_known=known.loc[accepted])
 
 
 def _recent_verified_starters(lineups, revisions, cutoff, teams):

@@ -49,6 +49,19 @@ def test_default_entry_point_opens_basketball_overview():
     assert "Research archive" not in app.radio(key="cp_navigation").options
 
 
+def test_reliability_shows_v64_forecasts_and_settlement_counts(tmp_path, monkeypatch):
+    snapshot = {"v64": {"games": 2, "captured": 20, "settled": 11, "pending": 8, "void": 1}, "markets": []}
+    monkeypatch.setattr("src.phase62.shadows.shadow_summary", lambda *args, **kwargs: snapshot)
+    app = _app(tmp_path)
+    app.query_params.update({"view": "performance", "section": "reliability"})
+    app.run()
+    assert not app.exception
+    markup = " ".join(card.proto.body for card in app.get("html"))
+    assert any(heading.value == "V6.4 period specialists" for heading in app.subheader)
+    for label, count in (("Forecasts", 20), ("Settled", 11), ("Pending", 8), ("Voided", 1)):
+        assert f'<span>{label}</span><strong class="">{count}</strong>' in markup
+
+
 def test_cup_championship_appears_with_forecast_context(tmp_path, monkeypatch):
     game = {"game_id": "0062600001", "home_team": "BOS", "away_team": "SAN", "status": "scheduled",
             "tipoff_at": "2026-12-12T01:00:00Z", "venue_name": "Hinkle Fieldhouse", "game_type": "cup_final",
