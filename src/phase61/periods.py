@@ -110,7 +110,7 @@ def _player_market(players, reconstructed, field):
     return observed == Counter({identity: int(amount) for identity, amount in official.items() if amount})
 
 
-def game_period_outcomes(game, version, boxes, events):
+def game_period_outcomes(game, version, boxes, events, *, extended=False):
     """Reconcile final points and each player category independently against official boxes."""
     if (game.get("status") != "final" or not events or not boxes.get("teams")
             or any(not _count(row.get("event_id")) for row in events)):
@@ -134,6 +134,14 @@ def game_period_outcomes(game, version, boxes, events):
     scores, active, _ = reconstructed
     modes = [field for field in PLAYER_MARKETS if people and (field != "ast" or reliable_assists)
              and _player_market(people, reconstructed, field)]
+    if extended and people and _player_market(people, reconstructed, "fg3m"):
+        modes.append("fg3m")
+    if extended and all(field in modes for field in PLAYER_MARKETS):
+        modes.append("pts_reb_ast")
+    pace_fields = {"fga": 1, "fta": .44, "oreb": -1, "tov": 1}
+    has_pace = extended and people and all(_player_market(people, reconstructed, field) for field in pace_fields)
+    opportunity_fields = ({field for field in ("fga", "fta") if _player_market(people, reconstructed, field)}
+                          if extended and people else set())
     common = {"game_id": game["game_id"], "game_date": game["game_date"],
               "home_team_id": game["home_team_id"], "away_team_id": game["away_team_id"],
               "available_at": max(box_at, event_at).isoformat(), "source_kind": events[0]["source_kind"],
@@ -145,20 +153,37 @@ def game_period_outcomes(game, version, boxes, events):
             team = game[f"{side}_team_id"]
             count = sum(scores[quarter][team] for quarter in quarters)
             scored.append(count)
-            values.append(common | {"period": period, "market": "team_total", "subject_id": team, "actual": count})
+            possession_proxy = None
+            if has_pace:
+                possession_proxy = sum(active[quarter][row["player_id"]][field] * weight
+                                       for quarter in quarters for field, weight in pace_fields.items()
+                                       for row in people if row["team_id"] == team)
+            info = {"period": period, "market": "team_total", "subject_id": team, "actual": count}
+            values.append(common | info | ({"possessions_proxy": possession_proxy} if extended else {}))
         values.append(common | {"period": period, "market": "game_total", "subject_id": 0, "actual": sum(scored)})
         for field in modes:
-            values.extend(common | {"period": period, "market": field, "subject_id": row["player_id"],
-                                    "actual": sum(active[quarter][row["player_id"]][field] for quarter in quarters)}
-                          for row in people)
+            fields = PLAYER_MARKETS if field == "pts_reb_ast" else (field,)
+            for row in people:
+                player_id = row["player_id"]
+                info = {"period": period, "market": field, "subject_id": player_id,
+                        "actual": sum(active[quarter][player_id][stat] for quarter in quarters for stat in fields)}
+                if extended:
+                    team_ids = (game["home_team_id"], game["away_team_id"])
+                    team = row["team_id"]
+                    other = next((item for item in team_ids if item != team), None) if team in team_ids else None
+                    info |= {"team_id": team, "opponent_id": other, "started": row.get("started")}
+                    info.update({f"opportunity_{stat}": sum(active[quarter][player_id][stat] for quarter in quarters)
+                                 if stat in opportunity_fields else None for stat in ("fga", "fta")})
+                values.append(common | info)
     return values, modes
 
 
-def verified_outcomes(view, *, at=None, game_ids=None):
+def verified_outcomes(view, *, at=None, game_ids=None, extended=False):
     """Use only committed regular-season play-by-play and box revisions."""
     at = timestamp(at or utc_now())
     event_rows = read_advanced(view, "events", cutoff=at)
-    coverage = {"event_games": 0, "verified_games": 0, "player_market_games": dict.fromkeys(PLAYER_MARKETS, 0),
+    markets = (*PLAYER_MARKETS, "fg3m", "pts_reb_ast") if extended else PLAYER_MARKETS
+    coverage = {"event_games": 0, "verified_games": 0, "player_market_games": dict.fromkeys(markets, 0),
                 "sources": {}, "external_requests": 0}
     if event_rows.empty:
         return pd.DataFrame(), coverage
@@ -180,11 +205,11 @@ def verified_outcomes(view, *, at=None, game_ids=None):
         if game_id not in games or game_id not in versions:
             continue
         game_boxes = {kind: boxes.get(kind, {}).get(game_id, ()) for kind in ("players", "teams")}
-        labels, markets = game_period_outcomes(games[game_id], versions[game_id], game_boxes, rows(events))
-        if markets is not None:
+        labels, usable = game_period_outcomes(games[game_id], versions[game_id], game_boxes, rows(events), extended=extended)
+        if usable is not None:
             coverage["verified_games"] += 1
             sources[labels[0]["source_kind"]] += 1
-            for market in markets:
+            for market in usable:
                 coverage["player_market_games"][market] += 1
             outcomes.extend(labels)
     coverage["sources"] = dict(sources)

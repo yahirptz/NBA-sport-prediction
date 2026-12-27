@@ -22,15 +22,18 @@ class Settings:
     intervals: dict
     http: dict
     thresholds: dict
+    pregame_bulletin: Path | None = None
 
     @classmethod
     def load(cls, path="phase1.toml", root=None):
         with Path(path).open("rb") as handle:
             data = tomllib.load(handle)
         values = data["pipeline"]
+        bulletin = values.get("pregame_bulletin")
         settings = cls(
             **(values | {"root": Path(root if root is not None else values["root"]),
-                         "timezone": ZoneInfo(values["timezone"])}),
+                         "timezone": ZoneInfo(values["timezone"]),
+                         "pregame_bulletin": Path(path).parent / bulletin if bulletin else None}),
             intervals=data["intervals"], http=data["http"], thresholds=data["thresholds"],
         )
         if set(settings.intervals) != set(JOBS) or any(

@@ -80,6 +80,17 @@ def report(view, current_season, now, horizon_hours=30):
         revisions = latest(view.read("box_versions"), ["game_id"])
         actual = actual.merge(revisions[["game_id", "revision"]], on=["game_id", "revision"], how="inner")
     pregame = lineups.loc[lineups.status.isin(["projected", "confirmed"])] if not lineups.empty else lineups
+    lineup_status = {kind: int(pregame.loc[pregame.status.eq(kind), "game_id"].nunique()) if not pregame.empty else 0
+                     for kind in ("confirmed", "projected")}
+    upcoming_lineups = pregame.loc[pregame.game_id.isin(upcoming_ids)] if not pregame.empty else pregame
+    if not upcoming_lineups.empty:
+        publication = pd.to_datetime(upcoming_lineups.published_at, utc=True, errors="coerce", format="mixed")
+        receipt = pd.to_datetime(upcoming_lineups.retrieved_at, utc=True, errors="coerce", format="mixed")
+        fresh = publication.fillna(receipt).between(now - timedelta(hours=3), now) & receipt.le(now)
+        fresh_games = int(upcoming_lineups.loc[fresh, "game_id"].nunique())
+    else:
+        fresh_games = 0
+    work = view.read("pregame_workload")
     identified = injuries.loc[injuries.player_id.notna() & injuries.game_id.notna()] if not injuries.empty else injuries
     relevant = injuries.loc[injuries.game_id.notna()] if not injuries.empty else injuries
     if not relevant.empty:
@@ -143,7 +154,11 @@ def report(view, current_season, now, horizon_hours=30):
                       identified_rows=len(identified), latest_publication=injuries.published_at.max() if not injuries.empty else None),
         lineups=dict(actual_games=int(actual.game_id.nunique()) if not actual.empty else 0,
                      tracked_pregame_games=int(pregame.game_id.nunique()) if not pregame.empty else 0,
-                     latest_pregame_retrieval=pregame.retrieved_at.max() if not pregame.empty else None),
+                     latest_pregame_retrieval=pregame.retrieved_at.max() if not pregame.empty else None,
+                     confirmed_games=lineup_status["confirmed"], projected_games=lineup_status["projected"],
+                     upcoming_games_with_fresh_evidence=fresh_games,
+                     upcoming_games_without_fresh_evidence=len(upcoming_ids) - fresh_games,
+                     workload_report_rows=len(work)),
         advanced=dict(with_any=int(played.reindex(columns=ADVANCED).notna().any(axis=1).sum()), total=len(played),
                       by_stat={key: int(value) for key, value in played.reindex(columns=ADVANCED).notna().sum().items()}),
         features=dict(upcoming_snapshots=snapshots, populated_numeric_fraction=populated / possible if possible else None),

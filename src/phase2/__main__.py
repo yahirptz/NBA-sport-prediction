@@ -221,9 +221,11 @@ def main(argv=None):
         from src.phase43.reports import ReportWorker
         from src.phase62.shadows import ShadowWorker
         from src.phase63.pregame import OpportunityLane
+        from src.phase64.pregame import PregameLane
 
         opportunity = OpportunityLane(settings, now=pipeline.now)
-        shadows = ShadowWorker(settings, ledger, now=pipeline.now, opportunity=opportunity)
+        pregame = PregameLane(settings, now=pipeline.now)
+        shadows = ShadowWorker(settings, ledger, now=pipeline.now, opportunity=opportunity, pregame=pregame)
         research = ReportWorker(settings, shadows=shadows)
     service = Service(settings, pipeline, ledger, predictor, report_writer=report, learning=learner, props=props,
                       intelligence=intelligence, research=research, shadows=shadows)

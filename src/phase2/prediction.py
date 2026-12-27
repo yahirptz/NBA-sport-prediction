@@ -14,6 +14,7 @@ from src.feature_engineering import engineer
 from src.nba_data import CENTRAL
 from src.phase1.features import EASTERN, LEGACY_FINAL_HOUR
 from src.phase1.pipeline import regular_history
+from src.phase1.pregame import PROJECTED_SOURCE
 from src.phase1.storage import ParquetView, timestamp
 from src.phase2.targets import target_registry
 from src.preprocess import IDENTITY, PROCESSED, STATS, TARGETS
@@ -144,11 +145,15 @@ def _injuries(view, game_id, team_id, cutoff, tipoff):
     for row in _records(selected.dropna(subset=["player_id"]).drop_duplicates("player_id", keep="last")):
         raw = (row.get("status") or row.get("raw_status") or "unknown").casefold()
         normalized = _AVAILABILITY.get(raw, row.get("availability") or "missing")
-        reports[int(row["player_id"])] = {"availability": normalized, "injury_status": raw}
+        reports[int(row["player_id"])] = {"availability": normalized, "injury_status": raw,
+                                           "injury_report_source": row.get("source"),
+                                           "injury_report_published_at": row.get("published_at"),
+                                           "injury_report_retrieved_at": row.get("retrieved_at"),
+                                           "injury_report_description": row.get("description")}
     return reports, as_of, marker
 
 
-def _lineup(view, game_id, team_id, cutoff, tipoff):
+def _lineup(view, game_id, team_id, cutoff, tipoff, *, max_hours=3, later_out=None):
     frame = _matching_game_day(_game_rows(view, "lineups", game_id, team_id), tipoff)
     if frame.empty:
         return {}, None
@@ -157,16 +162,43 @@ def _lineup(view, game_id, team_id, cutoff, tipoff):
                   required=("retrieved_at",))
     if known.empty:
         return {}, None
-    published = _utc(known, "published_at")
-    confirmed = known.loc[known.status.eq("confirmed") & published.notna()]
-    selected = confirmed if not confirmed.empty else known.loc[known.status.eq("projected")]
-    if selected.empty:
+    known = known.assign(_published=_utc(known, "published_at"), _source=_optional(known, "source"))
+    known = known.loc[known.status.ne("confirmed") | (known["_published"].notna() & known["_source"].notna())]
+    complete = []
+    for (kind, observed, published, source), group in known.groupby(["status", "_known", "_published", "_source"],
+                                                                      dropna=False, sort=False):
+        ids = group.player_id.dropna()
+        if len(ids) != ids.nunique() or len(ids) != 5 or not _optional(group, "started", True).eq(True).all():
+            continue
+        old = cutoff - (published if pd.notna(published) else observed) > pd.Timedelta(hours=max_hours)
+        superseded = bool(later_out and later_out[0] > (published if pd.notna(published) else observed)
+                          and set(ids).intersection(later_out[1]))
+        from_bulletin = isinstance(source, str) and source != PROJECTED_SOURCE
+        complete.append(((not old and not superseded, kind == "confirmed", from_bulletin, observed), group))
+    if not complete:
         return {}, None
-    observed = selected["_known"].max()
-    selected = selected.loc[selected["_known"].eq(observed)]
-    statuses = {int(row["player_id"]): {"lineup_status": row["status"], "expected_starter": row.get("started", True)}
-                for row in _records(selected.dropna(subset=["player_id"]))}
+    (fresh, _, _, observed), selected = max(complete, key=lambda candidate: candidate[0])
+    statuses = {int(row["player_id"]): {"lineup_status": row["status"] if fresh else "stale",
+                                         "expected_starter": True if fresh else None,
+                                         "lineup_reported_status": row["status"], "lineup_source": row.get("source"),
+                                         "lineup_observed_at": _iso(observed), "lineup_published_at": row.get("published_at"),
+                                         "projection_team_games": row.get("projection_team_games"),
+                                         "projection_player_starts": row.get("projection_player_starts")}
+                for row in _records(selected)}
     return statuses, observed
+
+
+def _workload(view, game_id, team_id, cutoff, tipoff, *, max_hours):
+    frame = _matching_game_day(_game_rows(view, "pregame_workload", game_id, team_id), tipoff)
+    known = _known(frame, cutoff, ("published_at", "retrieved_at", "available_at"),
+                  required=("published_at", "retrieved_at"))
+    if known.empty:
+        return {}
+    known = known.assign(_published=_utc(known, "published_at")).sort_values(["_published", "_known"], kind="stable")
+    return {int(row["player_id"]): {key: row.get(key) for key in
+                                    ("minutes_cap", "returning_from_injury", "source", "published_at", "retrieved_at")}
+            | {"status": "stale" if cutoff - row["_published"] > pd.Timedelta(hours=max_hours) else row["status"]}
+            for row in _records(known.drop_duplicates("player_id", keep="last"))}
 
 
 def _feature_run(view, game_id, cutoff):
@@ -338,7 +370,10 @@ class Predictor:
         game_id = game["game_id"]
         roster = _roster(view, team, game["season"], cutoff)
         injuries, report_at, submission = _injuries(view, game_id, team, cutoff, tipoff)
-        lineup, lineup_at = _lineup(view, game_id, team, cutoff, tipoff)
+        later_out = (report_at, {player for player, item in injuries.items() if item["availability"] == "confirmed_unavailable"}) \
+            if report_at is not None else None
+        lineup, lineup_at = _lineup(view, game_id, team, cutoff, tipoff, max_hours=self.lineup_max_hours, later_out=later_out)
+        workload = _workload(view, game_id, team, cutoff, tipoff, max_hours=self.injury_max_hours)
         roster_at = roster["_known"].max() if not roster.empty else pd.NaT
         upstream = _optional(roster, "as_of_date").dropna()
         roster_date = upstream.max() if not upstream.empty else None
@@ -354,8 +389,8 @@ class Predictor:
             "injury_report_is_stale": bool(report_at is not None and cutoff - report_at > pd.Timedelta(
                 hours=self.injury_max_hours)),
             "injury_submission_status": submission, "lineup_at": _iso(lineup_at),
-            "lineup_is_stale": bool(lineup_at is not None and cutoff - lineup_at > pd.Timedelta(
-                hours=self.lineup_max_hours)),
+            "lineup_is_stale": any(item["lineup_status"] == "stale" for item in lineup.values()),
+            "lineup_coverage": next((item["lineup_status"] for item in lineup.values()), "unavailable"),
             "roster_source": None if roster.empty else _scalar(roster.iloc[-1].get("source")),
         }
         current_members = set(roster.player_id.dropna()) if not roster.empty else set()
@@ -368,7 +403,7 @@ class Predictor:
                                                for player, status in sorted(team_reports.items())},
                    "pregame_expected_starters": sorted(player for player, status in lineup.items()
                                                         if status["expected_starter"] is True)}
-        return _records(roster), injuries, lineup, freshness, details
+        return _records(roster), injuries, lineup, freshness, details, workload
 
     def build(self, view, game, now, *, data_cutoff=None) -> ForecastBatch:
         """Score a scheduled game with evidence available by a genuine pregame cutoff."""
@@ -416,7 +451,7 @@ class Predictor:
         players, queries, seen = [], [], set()
         for side, team_id, opponent_id in (("home", home_id, away_id), ("away", away_id, home_id)):
             other = "away" if side == "home" else "home"
-            roster, injuries, lineup, freshness, teammate_context = sides[team_id]
+            roster, injuries, lineup, freshness, teammate_context, workload = sides[team_id]
             for row in sorted(roster, key=lambda item: str(item.get("player_id"))):
                 raw_id = row.get("player_id")
                 if raw_id is None or type(raw_id) not in {int, float} or raw_id <= 0 or raw_id != int(raw_id):
@@ -468,6 +503,8 @@ class Predictor:
                     "confirmed_unavailable_teammate_ids": [teammate for teammate in teammate_context[
                         "confirmed_unavailable_teammate_ids"] if teammate != player_id],
                 }
+                if player_id in workload:
+                    context["workload_evidence"] = workload[player_id]
                 player = {
                     "player_id": player_id, "player_name": name, "team_id": team_id, "opponent_id": opponent_id,
                     "team": game[f"{side}_team"], "opponent": game[f"{other}_team"], "home": side == "home",
