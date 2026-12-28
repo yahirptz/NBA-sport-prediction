@@ -226,7 +226,7 @@ def main(argv=None):
         opportunity = OpportunityLane(settings, now=pipeline.now)
         pregame = PregameLane(settings, now=pipeline.now)
         shadows = ShadowWorker(settings, ledger, now=pipeline.now, opportunity=opportunity, pregame=pregame)
-        research = ReportWorker(settings, shadows=shadows)
+        research = ReportWorker(settings, shadows=shadows, daily_predictions=True)
     service = Service(settings, pipeline, ledger, predictor, report_writer=report, learning=learner, props=props,
                       intelligence=intelligence, research=research, shadows=shadows)
     try:

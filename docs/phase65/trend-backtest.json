@@ -1,0 +1,1213 @@
+{
+  "recipe": "phase65-historical-trends-v1",
+  "as_of": "2026-12-27T06:35:00+00:00",
+  "holdout_from": "2026-11-01",
+  "external_requests": 0,
+  "status": "descriptive_only",
+  "method": "Predeclared lines and transitions. At each Central midnight, fit only earlier dates and already observed final receipts. Compare the unconditional player's frequency with a shrunk streak-group frequency on twin outcomes.",
+  "limitations": [
+    "Benchmark measurements can overlap when one outcome meets several rules. Reported intervals are descriptive date-block intervals. They do not certify prospective skill across the tested family.",
+    "The same rollout season and its preceding regular season constitute the observation window. Later box corrections may exclude an older observation through its receipt clock. Missing period receipts are never backdated."
+  ],
+  "coverage": {
+    "full_game:pts": {
+      "players": 494,
+      "usable_logs": 32837,
+      "missing_logs": 0
+    },
+    "full_game:reb": {
+      "players": 494,
+      "usable_logs": 32837,
+      "missing_logs": 0
+    },
+    "full_game:ast": {
+      "players": 494,
+      "usable_logs": 32837,
+      "missing_logs": 0
+    },
+    "full_game:fg3m": {
+      "players": 494,
+      "usable_logs": 32837,
+      "missing_logs": 0
+    },
+    "full_game:pts_reb_ast": {
+      "players": 494,
+      "usable_logs": 32837,
+      "missing_logs": 0
+    },
+    "q1:pts": {
+      "players": 494,
+      "usable_logs": 32744,
+      "missing_logs": 93
+    },
+    "q1:reb": {
+      "players": 494,
+      "usable_logs": 32292,
+      "missing_logs": 545
+    },
+    "q1:ast": {
+      "players": 493,
+      "usable_logs": 30876,
+      "missing_logs": 1954
+    },
+    "q1:fg3m": {
+      "players": 494,
+      "usable_logs": 32762,
+      "missing_logs": 75
+    },
+    "q1:pts_reb_ast": {
+      "players": 493,
+      "usable_logs": 30465,
+      "missing_logs": 2365
+    },
+    "h1:pts": {
+      "players": 494,
+      "usable_logs": 32744,
+      "missing_logs": 93
+    },
+    "h1:reb": {
+      "players": 494,
+      "usable_logs": 32292,
+      "missing_logs": 545
+    },
+    "h1:ast": {
+      "players": 493,
+      "usable_logs": 30876,
+      "missing_logs": 1954
+    },
+    "h1:fg3m": {
+      "players": 494,
+      "usable_logs": 32762,
+      "missing_logs": 75
+    },
+    "h1:pts_reb_ast": {
+      "players": 493,
+      "usable_logs": 30465,
+      "missing_logs": 2365
+    }
+  },
+  "markets": {
+    "full_game:ast:after_1_over": {
+      "n": 103,
+      "games": 51,
+      "dates": 8,
+      "observed_hit_rate": 0.912621359223301,
+      "paired_brier_difference": 0.0015369340815438385,
+      "paired_day_interval_95": {
+        "lower": -0.004232222715229099,
+        "upper": 0.0049251580455248
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.375,
+      "baseline": {
+        "brier": 0.06966953722381818,
+        "log_loss": 0.25669812884844073
+      },
+      "candidate": {
+        "brier": 0.071206471305362,
+        "log_loss": 0.2673769195235197
+      }
+    },
+    "full_game:ast:after_1_under": {
+      "n": 285,
+      "games": 60,
+      "dates": 8,
+      "observed_hit_rate": 0.17192982456140352,
+      "paired_brier_difference": -0.0020181555776337345,
+      "paired_day_interval_95": {
+        "lower": -0.009295582875733416,
+        "upper": 0.0015111923944072705
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.375,
+      "baseline": {
+        "brier": 0.13574097581678393,
+        "log_loss": 0.421823233338132
+      },
+      "candidate": {
+        "brier": 0.1337228202391502,
+        "log_loss": 0.42167179261277987
+      }
+    },
+    "full_game:ast:after_2_over": {
+      "n": 59,
+      "games": 42,
+      "dates": 8,
+      "observed_hit_rate": 0.9152542372881356,
+      "paired_brier_difference": 0.0017873113707256407,
+      "paired_day_interval_95": {
+        "lower": -0.004687792384387019,
+        "upper": 0.006094362876961049
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.25,
+      "baseline": {
+        "brier": 0.07231107617173797,
+        "log_loss": 0.259052643235628
+      },
+      "candidate": {
+        "brier": 0.07409838754246362,
+        "log_loss": 0.2775228560768428
+      }
+    },
+    "full_game:ast:after_2_under": {
+      "n": 171,
+      "games": 54,
+      "dates": 8,
+      "observed_hit_rate": 0.14619883040935672,
+      "paired_brier_difference": -0.0012966629957681267,
+      "paired_day_interval_95": {
+        "lower": -0.00930223676920914,
+        "upper": 0.004367577943717013
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.375,
+      "baseline": {
+        "brier": 0.11709035930432687,
+        "log_loss": 0.3710128988673944
+      },
+      "candidate": {
+        "brier": 0.11579369630855874,
+        "log_loss": 0.3687090273239504
+      }
+    },
+    "full_game:fg3m:after_1_over": {
+      "n": 27,
+      "games": 21,
+      "dates": 7,
+      "observed_hit_rate": 0.9259259259259259,
+      "paired_brier_difference": -0.039589531400625606,
+      "paired_day_interval_95": {
+        "lower": -0.06442881439616677,
+        "upper": -0.017534179342137367
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.14285714285714285,
+      "baseline": {
+        "brier": 0.14566076470027214,
+        "log_loss": 0.4676035442303225
+      },
+      "candidate": {
+        "brier": 0.10607123329964656,
+        "log_loss": 0.37305521306236683
+      }
+    },
+    "full_game:fg3m:after_1_under": {
+      "n": 316,
+      "games": 64,
+      "dates": 8,
+      "observed_hit_rate": 0.11708860759493671,
+      "paired_brier_difference": -0.002681682621184653,
+      "paired_day_interval_95": {
+        "lower": -0.007276492905836502,
+        "upper": 0.0008289697646222438
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.25,
+      "baseline": {
+        "brier": 0.09538866139031803,
+        "log_loss": 0.3169175083274456
+      },
+      "candidate": {
+        "brier": 0.09270697876913336,
+        "log_loss": 0.30598008957765405
+      }
+    },
+    "full_game:fg3m:after_2_over": {
+      "n": 8,
+      "games": 8,
+      "dates": 5,
+      "observed_hit_rate": 0.875,
+      "paired_brier_difference": -0.027051591800373417,
+      "paired_day_interval_95": {
+        "lower": -0.04879421276638644,
+        "upper": 0.009469257119373915
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.2,
+      "baseline": {
+        "brier": 0.14580593333605288,
+        "log_loss": 0.4728480728933811
+      },
+      "candidate": {
+        "brier": 0.11875434153567947,
+        "log_loss": 0.40697545611709174
+      }
+    },
+    "full_game:fg3m:after_2_under": {
+      "n": 235,
+      "games": 64,
+      "dates": 8,
+      "observed_hit_rate": 0.06808510638297872,
+      "paired_brier_difference": -0.002952944114380264,
+      "paired_day_interval_95": {
+        "lower": -0.006070117533222923,
+        "upper": -8.4020902042361e-05
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.125,
+      "baseline": {
+        "brier": 0.06087829315793354,
+        "log_loss": 0.21827996231695512
+      },
+      "candidate": {
+        "brier": 0.05792534904355328,
+        "log_loss": 0.21067143927457554
+      }
+    },
+    "full_game:pts:after_1_over": {
+      "n": 22,
+      "games": 20,
+      "dates": 7,
+      "observed_hit_rate": 0.7727272727272727,
+      "paired_brier_difference": 0.01485840421679358,
+      "paired_day_interval_95": {
+        "lower": -0.0044906213010579565,
+        "upper": 0.04327362522443837
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.42857142857142855,
+      "baseline": {
+        "brier": 0.1471637816692982,
+        "log_loss": 0.4481190554734252
+      },
+      "candidate": {
+        "brier": 0.16202218588609177,
+        "log_loss": 0.48296135187124417
+      }
+    },
+    "full_game:pts:after_1_under": {
+      "n": 633,
+      "games": 65,
+      "dates": 8,
+      "observed_hit_rate": 0.07266982622432859,
+      "paired_brier_difference": -0.00039163481041400015,
+      "paired_day_interval_95": {
+        "lower": -0.0032733414333801342,
+        "upper": 0.0036955317478129623
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.625,
+      "baseline": {
+        "brier": 0.06049988331286388,
+        "log_loss": 0.21745799114995182
+      },
+      "candidate": {
+        "brier": 0.060108248502449876,
+        "log_loss": 0.21817175668131863
+      }
+    },
+    "full_game:pts:after_2_over": {
+      "n": 9,
+      "games": 8,
+      "dates": 4,
+      "observed_hit_rate": 1.0,
+      "paired_brier_difference": -0.013612012992073865,
+      "paired_day_interval_95": {
+        "lower": -0.02190963119337902,
+        "upper": -0.006973918431029742
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.0,
+      "baseline": {
+        "brier": 0.03531812157857718,
+        "log_loss": 0.19161985301765927
+      },
+      "candidate": {
+        "brier": 0.021706108586503316,
+        "log_loss": 0.15006088187133526
+      }
+    },
+    "full_game:pts:after_2_under": {
+      "n": 550,
+      "games": 65,
+      "dates": 8,
+      "observed_hit_rate": 0.05272727272727273,
+      "paired_brier_difference": -0.00042078262995997326,
+      "paired_day_interval_95": {
+        "lower": -0.0028318985377001533,
+        "upper": 0.0028657033363152624
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.625,
+      "baseline": {
+        "brier": 0.04866177013243413,
+        "log_loss": 0.18523074584568155
+      },
+      "candidate": {
+        "brier": 0.04824098750247416,
+        "log_loss": 0.18583133184185777
+      }
+    },
+    "full_game:pts_reb_ast:after_1_over": {
+      "n": 44,
+      "games": 35,
+      "dates": 8,
+      "observed_hit_rate": 0.8181818181818182,
+      "paired_brier_difference": 0.0021978704601758946,
+      "paired_day_interval_95": {
+        "lower": -0.01156235846494618,
+        "upper": 0.020914712832104186
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.25,
+      "baseline": {
+        "brier": 0.12938302741042373,
+        "log_loss": 0.41091429382062206
+      },
+      "candidate": {
+        "brier": 0.13158089787059965,
+        "log_loss": 0.4141512693561481
+      }
+    },
+    "full_game:pts_reb_ast:after_1_under": {
+      "n": 578,
+      "games": 64,
+      "dates": 8,
+      "observed_hit_rate": 0.08304498269896193,
+      "paired_brier_difference": -0.0004432283078420856,
+      "paired_day_interval_95": {
+        "lower": -0.003373920862700279,
+        "upper": 0.0025301834252365184
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.5,
+      "baseline": {
+        "brier": 0.06950394103456119,
+        "log_loss": 0.24631090027760408
+      },
+      "candidate": {
+        "brier": 0.0690607127267191,
+        "log_loss": 0.245270017147386
+      }
+    },
+    "full_game:pts_reb_ast:after_2_over": {
+      "n": 26,
+      "games": 21,
+      "dates": 8,
+      "observed_hit_rate": 0.9230769230769231,
+      "paired_brier_difference": -0.00041219206226864735,
+      "paired_day_interval_95": {
+        "lower": -0.01856128445775542,
+        "upper": 0.018521981638708388
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.125,
+      "baseline": {
+        "brier": 0.07113892838731062,
+        "log_loss": 0.26377344138484193
+      },
+      "candidate": {
+        "brier": 0.07072673632504198,
+        "log_loss": 0.2632614414263872
+      }
+    },
+    "full_game:pts_reb_ast:after_2_under": {
+      "n": 491,
+      "games": 64,
+      "dates": 8,
+      "observed_hit_rate": 0.05702647657841141,
+      "paired_brier_difference": -0.0003883998063612616,
+      "paired_day_interval_95": {
+        "lower": -0.0031900604226461054,
+        "upper": 0.0024486663864529993
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.5,
+      "baseline": {
+        "brier": 0.050780572578178335,
+        "log_loss": 0.19652847784409722
+      },
+      "candidate": {
+        "brier": 0.050392172771817074,
+        "log_loss": 0.19504183538605202
+      }
+    },
+    "full_game:reb:after_1_over": {
+      "n": 90,
+      "games": 47,
+      "dates": 8,
+      "observed_hit_rate": 0.8777777777777778,
+      "paired_brier_difference": -0.0016170064124521966,
+      "paired_day_interval_95": {
+        "lower": -0.018551708932838952,
+        "upper": 0.010570878915664137
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.625,
+      "baseline": {
+        "brier": 0.1102877928792669,
+        "log_loss": 0.38413038021534873
+      },
+      "candidate": {
+        "brier": 0.10867078646681472,
+        "log_loss": 0.3941314934245254
+      }
+    },
+    "full_game:reb:after_1_under": {
+      "n": 326,
+      "games": 62,
+      "dates": 8,
+      "observed_hit_rate": 0.17791411042944785,
+      "paired_brier_difference": -0.00045024097772267975,
+      "paired_day_interval_95": {
+        "lower": -0.005932653820149188,
+        "upper": 0.003541060468433082
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.5,
+      "baseline": {
+        "brier": 0.13062815202189118,
+        "log_loss": 0.4210716241800592
+      },
+      "candidate": {
+        "brier": 0.1301779110441685,
+        "log_loss": 0.4230411956413987
+      }
+    },
+    "full_game:reb:after_2_over": {
+      "n": 54,
+      "games": 39,
+      "dates": 8,
+      "observed_hit_rate": 0.8888888888888888,
+      "paired_brier_difference": -0.00026673530948720413,
+      "paired_day_interval_95": {
+        "lower": -0.01799992611892752,
+        "upper": 0.013553418336154565
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.375,
+      "baseline": {
+        "brier": 0.09951745516211451,
+        "log_loss": 0.3657811813640581
+      },
+      "candidate": {
+        "brier": 0.09925071985262732,
+        "log_loss": 0.379921936120417
+      }
+    },
+    "full_game:reb:after_2_under": {
+      "n": 206,
+      "games": 61,
+      "dates": 8,
+      "observed_hit_rate": 0.0970873786407767,
+      "paired_brier_difference": -0.0027158010822662297,
+      "paired_day_interval_95": {
+        "lower": -0.009704579081712206,
+        "upper": 0.001503261152469721
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.375,
+      "baseline": {
+        "brier": 0.0900802008254675,
+        "log_loss": 0.3260838907608065
+      },
+      "candidate": {
+        "brier": 0.08736439974320127,
+        "log_loss": 0.322808637439789
+      }
+    },
+    "h1:ast:after_1_over": {
+      "n": 8,
+      "games": 7,
+      "dates": 3,
+      "observed_hit_rate": 1.0,
+      "paired_brier_difference": -0.0035033894047400483,
+      "paired_day_interval_95": {
+        "lower": -0.005035688886586125,
+        "upper": -0.0012424346530157465
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.0,
+      "baseline": {
+        "brier": 0.016807719920004256,
+        "log_loss": 0.11477694407498935
+      },
+      "candidate": {
+        "brier": 0.013304330515264206,
+        "log_loss": 0.09393103459452508
+      }
+    },
+    "h1:ast:after_1_under": {
+      "n": 64,
+      "games": 20,
+      "dates": 4,
+      "observed_hit_rate": 0.125,
+      "paired_brier_difference": -0.011592369250662933,
+      "paired_day_interval_95": {
+        "lower": -0.022610786291695984,
+        "upper": -0.0020009726233854576
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.0,
+      "baseline": {
+        "brier": 0.12088326205952996,
+        "log_loss": 0.41178704965779817
+      },
+      "candidate": {
+        "brier": 0.10929089280886702,
+        "log_loss": 0.384343950309637
+      }
+    },
+    "h1:ast:after_2_over": {
+      "n": 3,
+      "games": 3,
+      "dates": 3,
+      "observed_hit_rate": 1.0,
+      "paired_brier_difference": -0.0009458851488361966,
+      "paired_day_interval_95": {
+        "lower": -0.001968379944570424,
+        "upper": -0.0004192998698493194
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.0,
+      "baseline": {
+        "brier": 0.0016787484053500182,
+        "log_loss": 0.038925284215829664
+      },
+      "candidate": {
+        "brier": 0.0007328632565138214,
+        "log_loss": 0.025368582895392566
+      }
+    },
+    "h1:ast:after_2_under": {
+      "n": 44,
+      "games": 16,
+      "dates": 4,
+      "observed_hit_rate": 0.06818181818181818,
+      "paired_brier_difference": -0.01814630435598569,
+      "paired_day_interval_95": {
+        "lower": -0.02462307818149205,
+        "upper": -0.010397116175523996
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.0,
+      "baseline": {
+        "brier": 0.09299307521770968,
+        "log_loss": 0.3484806275184791
+      },
+      "candidate": {
+        "brier": 0.07484677086172399,
+        "log_loss": 0.3060377465009194
+      }
+    },
+    "h1:fg3m:after_1_over": {
+      "n": 2,
+      "games": 2,
+      "dates": 2,
+      "observed_hit_rate": 0.5,
+      "paired_brier_difference": 0.04790965614321944,
+      "paired_day_interval_95": {
+        "lower": -0.017715419501133797,
+        "upper": 0.11353473178757267
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.5,
+      "baseline": {
+        "brier": 0.35479960655826454,
+        "log_loss": 0.9648146317255879
+      },
+      "candidate": {
+        "brier": 0.402709262701484,
+        "log_loss": 1.1648371520450005
+      }
+    },
+    "h1:fg3m:after_1_under": {
+      "n": 51,
+      "games": 22,
+      "dates": 4,
+      "observed_hit_rate": 0.19607843137254902,
+      "paired_brier_difference": 0.006783304867949963,
+      "paired_day_interval_95": {
+        "lower": 0.0008838412265640211,
+        "upper": 0.013958670451927238
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.75,
+      "baseline": {
+        "brier": 0.1381629989283903,
+        "log_loss": 0.40243890144024813
+      },
+      "candidate": {
+        "brier": 0.14494630379634024,
+        "log_loss": 0.4265195777725688
+      }
+    },
+    "h1:fg3m:after_2_over": {
+      "n": 1,
+      "games": 1,
+      "dates": 1,
+      "observed_hit_rate": 0.0,
+      "paired_brier_difference": 0.10048577809520565,
+      "paired_day_interval_95": {
+        "lower": null,
+        "upper": null
+      },
+      "fraction_of_dates_with_higher_candidate_brier": null,
+      "baseline": {
+        "brier": 0.6777114580144883,
+        "log_loss": 1.7329189692051215
+      },
+      "candidate": {
+        "brier": 0.7781972361096939,
+        "log_loss": 2.138384077313286
+      }
+    },
+    "h1:fg3m:after_2_under": {
+      "n": 40,
+      "games": 20,
+      "dates": 4,
+      "observed_hit_rate": 0.15,
+      "paired_brier_difference": 0.0019290800053938326,
+      "paired_day_interval_95": {
+        "lower": -0.01083339393722154,
+        "upper": 0.015777821953011553
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.5,
+      "baseline": {
+        "brier": 0.11467178411936682,
+        "log_loss": 0.3350511743804541
+      },
+      "candidate": {
+        "brier": 0.11660086412476064,
+        "log_loss": 0.3508493580338695
+      }
+    },
+    "h1:pts:after_1_over": {
+      "n": 1,
+      "games": 1,
+      "dates": 1,
+      "observed_hit_rate": 1.0,
+      "paired_brier_difference": -0.047548538805895046,
+      "paired_day_interval_95": {
+        "lower": null,
+        "upper": null
+      },
+      "fraction_of_dates_with_higher_candidate_brier": null,
+      "baseline": {
+        "brier": 0.0855873698506111,
+        "log_loss": 0.34609283460819534
+      },
+      "candidate": {
+        "brier": 0.03803883104471606,
+        "log_loss": 0.21695705345671093
+      }
+    },
+    "h1:pts:after_1_under": {
+      "n": 143,
+      "games": 27,
+      "dates": 4,
+      "observed_hit_rate": 0.09090909090909091,
+      "paired_brier_difference": -0.0003603675154714457,
+      "paired_day_interval_95": {
+        "lower": -0.009723003027218756,
+        "upper": 0.006146845900323956
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.5,
+      "baseline": {
+        "brier": 0.08165138819833954,
+        "log_loss": 0.28556557396986043
+      },
+      "candidate": {
+        "brier": 0.0812910206828681,
+        "log_loss": 0.2908725786566815
+      }
+    },
+    "h1:pts:after_2_under": {
+      "n": 119,
+      "games": 27,
+      "dates": 4,
+      "observed_hit_rate": 0.09243697478991597,
+      "paired_brier_difference": 0.0015184434775882682,
+      "paired_day_interval_95": {
+        "lower": -0.008629435245938366,
+        "upper": 0.007053650054057343
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.5,
+      "baseline": {
+        "brier": 0.07948883113740972,
+        "log_loss": 0.27695635769240623
+      },
+      "candidate": {
+        "brier": 0.08100727461499799,
+        "log_loss": 0.28729190746167077
+      }
+    },
+    "h1:pts_reb_ast:after_1_over": {
+      "n": 2,
+      "games": 2,
+      "dates": 2,
+      "observed_hit_rate": 1.0,
+      "paired_brier_difference": -0.020669274559857627,
+      "paired_day_interval_95": {
+        "lower": -0.04053449009850123,
+        "upper": -0.0008040590212140266
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.0,
+      "baseline": {
+        "brier": 0.03720469420774369,
+        "log_loss": 0.17682711889554706
+      },
+      "candidate": {
+        "brier": 0.016535419647886063,
+        "log_loss": 0.11211693920807633
+      }
+    },
+    "h1:pts_reb_ast:after_1_under": {
+      "n": 89,
+      "games": 20,
+      "dates": 4,
+      "observed_hit_rate": 0.06741573033707865,
+      "paired_brier_difference": -0.001074691964668899,
+      "paired_day_interval_95": {
+        "lower": -0.007195770435224717,
+        "upper": 0.005527124179601714
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.25,
+      "baseline": {
+        "brier": 0.05574437113254924,
+        "log_loss": 0.21779736303711136
+      },
+      "candidate": {
+        "brier": 0.054669679167880354,
+        "log_loss": 0.21230017765735223
+      }
+    },
+    "h1:pts_reb_ast:after_2_under": {
+      "n": 68,
+      "games": 19,
+      "dates": 4,
+      "observed_hit_rate": 0.058823529411764705,
+      "paired_brier_difference": -0.0018410493843674315,
+      "paired_day_interval_95": {
+        "lower": -0.004684932111431852,
+        "upper": 0.001983482558926098
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.25,
+      "baseline": {
+        "brier": 0.053485111383520356,
+        "log_loss": 0.21211737675997683
+      },
+      "candidate": {
+        "brier": 0.051644061999152925,
+        "log_loss": 0.20483689337248134
+      }
+    },
+    "h1:reb:after_1_over": {
+      "n": 1,
+      "games": 1,
+      "dates": 1,
+      "observed_hit_rate": 1.0,
+      "paired_brier_difference": -0.007236531190926281,
+      "paired_day_interval_95": {
+        "lower": null,
+        "upper": null
+      },
+      "fraction_of_dates_with_higher_candidate_brier": null,
+      "baseline": {
+        "brier": 0.013025756143667286,
+        "log_loss": 0.12118555680222323
+      },
+      "candidate": {
+        "brier": 0.005789224952741005,
+        "log_loss": 0.07913732055872374
+      }
+    },
+    "h1:reb:after_1_under": {
+      "n": 96,
+      "games": 23,
+      "dates": 4,
+      "observed_hit_rate": 0.09375,
+      "paired_brier_difference": -0.00352269575200429,
+      "paired_day_interval_95": {
+        "lower": -0.004472001655270759,
+        "upper": -0.0023994039844856814
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.0,
+      "baseline": {
+        "brier": 0.07862101545451433,
+        "log_loss": 0.28180267098792927
+      },
+      "candidate": {
+        "brier": 0.07509831970251005,
+        "log_loss": 0.2732181129491778
+      }
+    },
+    "h1:reb:after_2_under": {
+      "n": 64,
+      "games": 20,
+      "dates": 4,
+      "observed_hit_rate": 0.0625,
+      "paired_brier_difference": -0.0008554857535211655,
+      "paired_day_interval_95": {
+        "lower": -0.009567398563155844,
+        "upper": 0.0018217653155453016
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.5,
+      "baseline": {
+        "brier": 0.059168294214320724,
+        "log_loss": 0.23334562664897157
+      },
+      "candidate": {
+        "brier": 0.05831280846079955,
+        "log_loss": 0.2331655441240342
+      }
+    },
+    "q1:ast:after_1_over": {
+      "n": 3,
+      "games": 3,
+      "dates": 3,
+      "observed_hit_rate": 1.0,
+      "paired_brier_difference": -0.0012240533094564088,
+      "paired_day_interval_95": {
+        "lower": -0.001968379944570424,
+        "upper": -0.000821827744904665
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.0,
+      "baseline": {
+        "brier": 0.00215656002641347,
+        "log_loss": 0.046458561521576604
+      },
+      "candidate": {
+        "brier": 0.0009325067169570614,
+        "log_loss": 0.030177086989264718
+      }
+    },
+    "q1:ast:after_1_under": {
+      "n": 39,
+      "games": 19,
+      "dates": 4,
+      "observed_hit_rate": 0.3333333333333333,
+      "paired_brier_difference": 0.0025109871276981642,
+      "paired_day_interval_95": {
+        "lower": -0.01705962492267751,
+        "upper": 0.023134916204536865
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.5,
+      "baseline": {
+        "brier": 0.2556143524585887,
+        "log_loss": 0.818499714980995
+      },
+      "candidate": {
+        "brier": 0.25812533958628686,
+        "log_loss": 0.8618979144375926
+      }
+    },
+    "q1:ast:after_2_over": {
+      "n": 2,
+      "games": 2,
+      "dates": 2,
+      "observed_hit_rate": 1.0,
+      "paired_brier_difference": -0.0008518899918994009,
+      "paired_day_interval_95": {
+        "lower": -0.0008819522388941369,
+        "upper": -0.000821827744904665
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.0,
+      "baseline": {
+        "brier": 0.0014632980895068258,
+        "log_loss": 0.039003369094218844
+      },
+      "candidate": {
+        "brier": 0.0006114080976074249,
+        "log_loss": 0.02501994980652864
+      }
+    },
+    "q1:ast:after_2_under": {
+      "n": 22,
+      "games": 17,
+      "dates": 4,
+      "observed_hit_rate": 0.45454545454545453,
+      "paired_brier_difference": 0.012385167711632757,
+      "paired_day_interval_95": {
+        "lower": -0.009001113256904034,
+        "upper": 0.03348939254111364
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.75,
+      "baseline": {
+        "brier": 0.36478369454929677,
+        "log_loss": 1.1514039606481326
+      },
+      "candidate": {
+        "brier": 0.37716886226092955,
+        "log_loss": 1.2468783993875763
+      }
+    },
+    "q1:fg3m:after_1_under": {
+      "n": 99,
+      "games": 26,
+      "dates": 4,
+      "observed_hit_rate": 0.1717171717171717,
+      "paired_brier_difference": -0.0015651349553357384,
+      "paired_day_interval_95": {
+        "lower": -0.00856820087587737,
+        "upper": 0.005986018981295704
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.25,
+      "baseline": {
+        "brier": 0.14219905765547747,
+        "log_loss": 0.43914002873698615
+      },
+      "candidate": {
+        "brier": 0.14063392270014174,
+        "log_loss": 0.44627596014031007
+      }
+    },
+    "q1:fg3m:after_2_under": {
+      "n": 76,
+      "games": 26,
+      "dates": 4,
+      "observed_hit_rate": 0.17105263157894737,
+      "paired_brier_difference": 0.003093797729904644,
+      "paired_day_interval_95": {
+        "lower": -0.003650984945059409,
+        "upper": 0.011425588093095532
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.5,
+      "baseline": {
+        "brier": 0.14014705596099666,
+        "log_loss": 0.42696713822745896
+      },
+      "candidate": {
+        "brier": 0.14324085369090134,
+        "log_loss": 0.4512176950388783
+      }
+    },
+    "q1:pts:after_1_over": {
+      "n": 4,
+      "games": 4,
+      "dates": 3,
+      "observed_hit_rate": 1.0,
+      "paired_brier_difference": -0.021946682182706415,
+      "paired_day_interval_95": {
+        "lower": -0.025898186409550033,
+        "upper": -0.019142630500271138
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.0,
+      "baseline": {
+        "brier": 0.038565948799457794,
+        "log_loss": 0.21802135137678103
+      },
+      "candidate": {
+        "brier": 0.01661926661675138,
+        "log_loss": 0.13755095284097213
+      }
+    },
+    "q1:pts:after_1_under": {
+      "n": 98,
+      "games": 27,
+      "dates": 4,
+      "observed_hit_rate": 0.12244897959183673,
+      "paired_brier_difference": -0.0008265759458879932,
+      "paired_day_interval_95": {
+        "lower": -0.0053884781348924275,
+        "upper": 0.0024105396113810536
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.5,
+      "baseline": {
+        "brier": 0.11187693412504357,
+        "log_loss": 0.3788183007182067
+      },
+      "candidate": {
+        "brier": 0.11105035817915557,
+        "log_loss": 0.37852929434020416
+      }
+    },
+    "q1:pts:after_2_over": {
+      "n": 4,
+      "games": 4,
+      "dates": 3,
+      "observed_hit_rate": 1.0,
+      "paired_brier_difference": -0.021946682182706415,
+      "paired_day_interval_95": {
+        "lower": -0.025898186409550033,
+        "upper": -0.019142630500271138
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.0,
+      "baseline": {
+        "brier": 0.038565948799457794,
+        "log_loss": 0.21802135137678103
+      },
+      "candidate": {
+        "brier": 0.01661926661675138,
+        "log_loss": 0.13755095284097213
+      }
+    },
+    "q1:pts:after_2_under": {
+      "n": 70,
+      "games": 26,
+      "dates": 4,
+      "observed_hit_rate": 0.14285714285714285,
+      "paired_brier_difference": 0.0011301265742983747,
+      "paired_day_interval_95": {
+        "lower": -0.0054489756367752705,
+        "upper": 0.008096234797788118
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.5,
+      "baseline": {
+        "brier": 0.11846466154484185,
+        "log_loss": 0.38962646065105383
+      },
+      "candidate": {
+        "brier": 0.11959478811914023,
+        "log_loss": 0.3969302895805189
+      }
+    },
+    "q1:pts_reb_ast:after_1_over": {
+      "n": 4,
+      "games": 4,
+      "dates": 3,
+      "observed_hit_rate": 0.75,
+      "paired_brier_difference": -0.005213414501431389,
+      "paired_day_interval_95": {
+        "lower": -0.027570826389569664,
+        "upper": 0.0034324263469315067
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.3333333333333333,
+      "baseline": {
+        "brier": 0.15479073950916986,
+        "log_loss": 0.45035457169339677
+      },
+      "candidate": {
+        "brier": 0.14957732500773846,
+        "log_loss": 0.42623081688137493
+      }
+    },
+    "q1:pts_reb_ast:after_1_under": {
+      "n": 82,
+      "games": 21,
+      "dates": 4,
+      "observed_hit_rate": 0.12195121951219512,
+      "paired_brier_difference": 0.0007802373973453919,
+      "paired_day_interval_95": {
+        "lower": -0.005241658194278175,
+        "upper": 0.008022065729410962
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.5,
+      "baseline": {
+        "brier": 0.10341124828102116,
+        "log_loss": 0.3663467785494198
+      },
+      "candidate": {
+        "brier": 0.10419148567836657,
+        "log_loss": 0.3750576643195936
+      }
+    },
+    "q1:pts_reb_ast:after_2_under": {
+      "n": 61,
+      "games": 19,
+      "dates": 4,
+      "observed_hit_rate": 0.11475409836065574,
+      "paired_brier_difference": 0.0003592432275665336,
+      "paired_day_interval_95": {
+        "lower": -0.0042084265506380026,
+        "upper": 0.015031795701455835
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.5,
+      "baseline": {
+        "brier": 0.10310673980228241,
+        "log_loss": 0.3695462478358673
+      },
+      "candidate": {
+        "brier": 0.10346598302984894,
+        "log_loss": 0.3820119555111252
+      }
+    },
+    "q1:reb:after_1_over": {
+      "n": 1,
+      "games": 1,
+      "dates": 1,
+      "observed_hit_rate": 1.0,
+      "paired_brier_difference": -0.08454762575641689,
+      "paired_day_interval_95": {
+        "lower": null,
+        "upper": null
+      },
+      "fraction_of_dates_with_higher_candidate_brier": null,
+      "baseline": {
+        "brier": 0.1521857263615505,
+        "log_loss": 0.4944764857644611
+      },
+      "candidate": {
+        "brier": 0.06763810060513362,
+        "log_loss": 0.30120409778375506
+      }
+    },
+    "q1:reb:after_1_under": {
+      "n": 64,
+      "games": 21,
+      "dates": 4,
+      "observed_hit_rate": 0.125,
+      "paired_brier_difference": 0.003688586202370895,
+      "paired_day_interval_95": {
+        "lower": -0.006964544111063622,
+        "upper": 0.009229695257276575
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.75,
+      "baseline": {
+        "brier": 0.0958204391117128,
+        "log_loss": 0.3211786737293327
+      },
+      "candidate": {
+        "brier": 0.09950902531408369,
+        "log_loss": 0.32679343278385087
+      }
+    },
+    "q1:reb:after_2_under": {
+      "n": 40,
+      "games": 19,
+      "dates": 4,
+      "observed_hit_rate": 0.075,
+      "paired_brier_difference": -0.0028955706170409917,
+      "paired_day_interval_95": {
+        "lower": -0.009617729696831358,
+        "upper": 0.007612620441842426
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.25,
+      "baseline": {
+        "brier": 0.06883374500085188,
+        "log_loss": 0.25605297158898843
+      },
+      "candidate": {
+        "brier": 0.06593817438381087,
+        "log_loss": 0.2398930869311481
+      }
+    }
+  },
+  "aggregates": {
+    "full_game": {
+      "n": 4233,
+      "games": 65,
+      "dates": 8,
+      "observed_hit_rate": 0.17694306638317978,
+      "paired_brier_difference": -0.001148561096007034,
+      "paired_day_interval_95": {
+        "lower": -0.0026769242421122745,
+        "upper": 0.0002783503247158771
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.25,
+      "baseline": {
+        "brier": 0.07970835403920029,
+        "log_loss": 0.2756710917487388
+      },
+      "candidate": {
+        "brier": 0.07855979294319326,
+        "log_loss": 0.274497404053717
+      }
+    },
+    "q1": {
+      "n": 669,
+      "games": 27,
+      "dates": 4,
+      "observed_hit_rate": 0.17937219730941703,
+      "paired_brier_difference": 0.0005507865271039511,
+      "paired_day_interval_95": {
+        "lower": -0.0016005242642518553,
+        "upper": 0.0031809605178645386
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.5,
+      "baseline": {
+        "brier": 0.1296321581173535,
+        "log_loss": 0.4263266756835678
+      },
+      "candidate": {
+        "brier": 0.13018294464445748,
+        "log_loss": 0.4367941203689539
+      }
+    },
+    "h1": {
+      "n": 796,
+      "games": 27,
+      "dates": 4,
+      "observed_hit_rate": 0.11306532663316583,
+      "paired_brier_difference": -0.0019252854006703698,
+      "paired_day_interval_95": {
+        "lower": -0.007173704351444251,
+        "upper": -9.278658056965843e-05
+      },
+      "fraction_of_dates_with_higher_candidate_brier": 0.0,
+      "baseline": {
+        "brier": 0.08320249235875511,
+        "log_loss": 0.28985079032428557
+      },
+      "candidate": {
+        "brier": 0.08127720695808474,
+        "log_loss": 0.2882208053726468
+      }
+    }
+  }
+}

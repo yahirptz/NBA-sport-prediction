@@ -50,6 +50,8 @@ V6.3 adds playing-time distributions, adjusted opponent and shot-zone evidence, 
 
 V6.4 adds cached pregame lineup projections and research-only first-quarter and first-half forecasts. V6.4.1 hardens workload cutoff filtering and shows the V6.4 capture and settlement counts in **Prediction Reliability**. [V6.4 implementation report](docs/phase64/implementation-report.md)
 
+V6.5 adds **Daily Predictions** for slate-wide pregame research, verified game logs, and paper-only history and performance. **Run Daily Research** starts the optional AI analysis from cached evidence. [V6.5 implementation report](docs/phase65/implementation-report.md)
+
 **Bet Tracker** puts the P&L calendar and one shared bankroll up front. Set the opening balance and unit size under **Bankroll**. In **Quick Add Bet**, type selections, upload screenshots of the same slip, or paste a shared link. Imports open an editable preview where you can confirm the original wager terms. The tracker keeps personal records in a separate SQLite database. [V6.0 implementation report](docs/phase60/implementation-report.md) · [Redesigned calendar](docs/bet-tracker-redesign/desktop.png)
 
 A sports ticket can mix NBA, NFL, college football, soccer, and tennis. Add each selection on its own line and include the sport, matchup, and game date when needed to identify the event. Use **Check Results** on a slip or **Check All Pending** in Bet History to check available results. The worker also recovers and caches finals in the background. **Settle Bet** lets you enter or correct the platform's actual return and individual leg grades.

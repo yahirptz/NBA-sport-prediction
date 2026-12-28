@@ -1,7 +1,9 @@
 """Manual orchestration for a separate local research process."""
 
+import logging
 import os
 from pathlib import Path
+from sqlite3 import Error as SQLiteError
 import subprocess
 import sys
 from time import monotonic, sleep
@@ -11,6 +13,8 @@ from src.phase5.final_prediction import final_prediction
 from src.phase5.refresh import read_request, request_refresh
 from src.phase5.report import render_report
 from src.phase5.settings import ResearchSettings, research_request
+
+LOG = logging.getLogger(__name__)
 
 
 def _refresh_intent(freshness):
@@ -200,8 +204,16 @@ def run_saved(settings, store, run_id, *, config=None, client=None, frozen_evide
                 store.checkpoint(run_id, "diagnostic", {"message": f"Comparison not registered: {str(error)[:400]}"})
         official = phase == "completed" and request["register"]
         forecasts, expectations = _records(snapshot, results, final) if official else ([], [])
-        return store.finish(run_id, phase, report, games=snapshot.get("games", ()), forecasts=forecasts,
-                            expectations=expectations)
+        result = store.finish(run_id, phase, report, games=snapshot.get("games", ()), forecasts=forecasts,
+                              expectations=expectations)
+        if official and request.get("daily_research"):
+            from src.phase65.archive import DailyArchive
+
+            try:
+                DailyArchive(settings.phase1.root, settings.environment).import_ai_publication(store, run_id)
+            except (OSError, SQLiteError, ValueError, TypeError, KeyError, RuntimeError):
+                LOG.exception("Daily history will retry a saved AI publication")
+        return result
 
 
 def start_background(settings, request, *, service_config, research_config="phase5.toml"):

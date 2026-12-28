@@ -519,6 +519,31 @@ class _Memory:
 
     def add(self, packet, candidate_id, leg):
         target, player = leg["stat"], leg.get("player_id")
+        from src.phase65.archive import DailyArchive
+        from src.phase5.store import AnalysisStore
+        from src.phase65.memory import lessons
+
+        daily = DailyArchive(self.ledger.root, self.ledger.environment)
+        try:
+            examples = lessons(AnalysisStore(self.ledger.root, self.ledger.environment), [leg], now=self.at, limit=2)
+            if not examples and daily.path.is_file():
+                examples = daily.lessons([leg], now=self.at, limit=2)
+        except (OSError, SQLiteError, ValueError, TypeError, KeyError):
+            examples = []
+        for lesson in examples:
+            saved, result = lesson["leg"], lesson["result"]
+            value = result.get("actual_value")
+            if not _number(value) or saved["game_id"] == leg["game_id"]:
+                continue
+            status = result["status"]
+            packet.add(candidate_id, f'daily-lesson:{lesson["forecast_id"]}:{saved["leg_id"]}',
+                       "Verified daily research outcome",
+                       f'The earlier {saved["stat"]} {saved["operator"]} {saved["threshold"]:g} condition was {status}. '
+                       f'The verified result was {value:g}. This is one recorded outcome.',
+                       "research_memory", kind="verified_prior_evaluation", value={"condition": saved, "result": result,
+                           "review": lesson.get("review")}, provenance={"forecast_id": lesson["forecast_id"],
+                           "evaluated_at": lesson["evaluated_at"], "model_version": lesson["model_version"]},
+                       stance="contradicting" if status == "lost" else "supporting")
         if self._available(self.patterns):
             matching = [row for row in self.patterns.get("patterns", ()) if row["stat"] in {target, "minutes"}]
             for row in matching[:3]:
@@ -612,7 +637,35 @@ def _team_projection(leg, team, side):
     return margin
 
 
-def _capture(candidate, games, team_records, ctx, packet, memory, distribution, *, mode, quote_max_age=20, opportunity=None):
+def _daily_trends(packet, candidate_id, leg, player, engine):
+    context = player.get("context_features") or {}
+    request = leg | {"opponent_id": player.get("opponent_id"), "home": player.get("home"),
+                     "teammate_ids": context.get("confirmed_unavailable_teammate_ids", ())}
+    try:
+        research = engine.research(request)
+    except (OSError, ValueError, TypeError, KeyError):
+        return
+    proof = {"cutoff_at": research["cutoff_at"], "version": research["version"],
+             "player_id": player["player_id"], "source": "Verified NBA archival appearances"}
+    for row in research.get("splits", ()):
+        kind = {"season": "season_hit_rate", "previous_season": "season_hit_rate", "last_10": "recent_hit_rates",
+                "last_20": "recent_hit_rates"}.get(row["key"])
+        if kind and row.get("n"):
+            packet.add(candidate_id, f'daily:{leg["leg_id"]}:{row["key"]}', row["label"],
+                       f'This exact threshold hit in {row["hits"]} of {row["n"]} scored appearances. '
+                       f'The observed average was {row["mean"]:.2f}.', kind,
+                       kind="verified_historical_comparison", value=row, provenance=proof)
+    transitions = [row for row in research.get("transitions", ()) if row.get("n")]
+    if transitions:
+        packet.add(candidate_id, f'daily:{leg["leg_id"]}:transitions', "Chronological threshold transitions",
+                   "The archive includes both over and under sequences. Overlapping samples and holdout tests limit predictive use.",
+                   "matchup_history", kind="verified_historical_comparison", value={"transitions": transitions,
+                        "baseline": research["baseline"], "validation_note": research["validation_note"]},
+                   provenance=proof, stance="contradicting")
+
+
+def _capture(candidate, games, team_records, ctx, packet, memory, distribution, *, mode, quote_max_age=20, opportunity=None,
+             daily_trends=None):
     legs = candidate["legs"]
     gids = sorted({leg["game_id"] for leg in legs})
     model = candidate["model"]
@@ -674,6 +727,8 @@ def _capture(candidate, games, team_records, ctx, packet, memory, distribution, 
         result = ctx.leg(game, leg, player=player, model=leg_model, team_forecast=team)
         if player:
             add_player_evidence(packet, candidate_id, gid, player, leg["stat"], opportunity)
+            if daily_trends is not None:
+                _daily_trends(packet, candidate_id, leg, player, daily_trends)
         packet.context(candidate_id, result, game)
         gaps.extend(result["gaps"])
         expected = (_projection(result["model"].get("projection")) if player
@@ -881,12 +936,18 @@ def prepare_evidence(settings, *, mode="deep", game_id=None, game_ids=(), reques
                 pass
         skipped = []
         opportunity = ResearchEvidence(settings, view, at, games, player_sources, group_states) if chosen else None
+        daily_trends = None
+        if chosen and request.get("daily_research"):
+            from src.phase65.trends import TrendEngine
+
+            daily_trends = TrendEngine(view, as_of=at)
         for candidate in chosen:
             if stopped():
                 break
             try:
                 research.append(_capture(candidate, games, teams, ctx, packet, memory, distribution, mode=mode,
-                                         quote_max_age=config.quote_max_age_minutes, opportunity=opportunity))
+                                         quote_max_age=config.quote_max_age_minutes, opportunity=opportunity,
+                                         daily_trends=daily_trends))
             except (KeyError, ValueError, TypeError) as error:
                 skipped.append({"game_ids": sorted({leg["game_id"] for leg in candidate["legs"]}),
                                 "kind": candidate["kind"], "reason": str(error)})

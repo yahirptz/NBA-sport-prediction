@@ -6,7 +6,7 @@ from src.court.data import DashboardData
 from src.phase2.config import ServiceSettings
 
 PAGES = {
-    "overview": "Overview", "games": "Today’s Games", "daily-research": "Daily Research",
+    "overview": "Overview", "daily-predictions": "Daily Predictions", "games": "Today’s Games", "daily-research": "Daily Research",
     "ai-research": "AI Research Center",
     "predictions": "Player Predictions", "combinations": "Full-Slate Parlay Research",
     "players": "Player Explorer", "teams": "Team Analysis", "injuries": "Injury Report",
@@ -61,6 +61,10 @@ def render_app(service=None, *, now=None):
         from src.court.ai_research import render_ai_research
 
         render_ai_research(data)
+    elif route == "daily-predictions":
+        from src.court.daily_predictions import render_daily_predictions
+
+        render_daily_predictions(data)
     elif route == "bet-tracker":
         from src.court.bet_tracker import render_bet_tracker
 

@@ -208,7 +208,7 @@ def write_report(settings, view, feed, *, now=None):
 class ReportWorker:
     """One local, read-only evidence job at a time beside the game scheduler."""
 
-    def __init__(self, settings, *, shadows=None):
+    def __init__(self, settings, *, shadows=None, daily_predictions=False):
         from src.phase53.store import BetStore
         from src.phase5.store import AnalysisStore as AIAnalysisStore
 
@@ -218,6 +218,7 @@ class ReportWorker:
         self.archive = AIAnalysisStore(settings.phase1.root, settings.environment)
         self.bets = BetStore(settings.phase1.root, environment=settings.environment)
         self.shadows = shadows
+        self.daily_predictions = daily_predictions
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="slate-research")
         self.pending = None
         self.last = None
@@ -277,6 +278,14 @@ class ReportWorker:
                 self.shadows.refresh(view, now=now)
             except (OSError, SQLiteError, ValueError, TypeError, KeyError, RuntimeError):
                 LOG.exception("Experimental forecast evidence could not be refreshed")
+        if self.daily_predictions:
+            from src.phase65.publish import refresh as daily_refresh
+
+            clock = (lambda: now) if self.settings.environment == "simulation" else utc_now
+            try:
+                daily_refresh(self.settings, view, now, clock=clock)
+            except (OSError, SQLiteError, ValueError, TypeError, KeyError, RuntimeError):
+                LOG.exception("Daily paper forecasts could not be refreshed")
         refresh(self.settings.phase1.root, self.settings.environment,
                 now=now if self.settings.environment == "simulation" else None)
         view = self.store.view()
