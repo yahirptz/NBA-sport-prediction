@@ -500,9 +500,9 @@ class Ledger:
         return {(row["game_id"], row["player_id"], row["target"], row["threshold"], row["comparison"]):
                 row["first_at"] for row in found}
 
-    def predictions(self, game_id=None, *, official_only=False, since=None):
+    def predictions(self, game_id=None, *, official_only=False, since=None, snapshot_id=None):
         """Read prospective predictions with the latest box result where available."""
-        return self._prediction_rows(game_id, official_only=official_only, since=since)
+        return self._prediction_rows(game_id, official_only=official_only, since=since, snapshot_id=snapshot_id)
 
     def evaluations(self, game_id=None, *, official_only=False, since=None, history=False, model_only=False):
         return self._prediction_rows(game_id, official_only=official_only, since=since, evaluated=True,
@@ -518,13 +518,17 @@ class Ledger:
             ORDER BY g.game_date, g.game_id
         """)
 
-    def _prediction_rows(self, game_id, *, official_only, since, evaluated=False, history=False, model_only=False):
+    def _prediction_rows(self, game_id, *, official_only, since, evaluated=False, history=False, model_only=False,
+                         snapshot_id=None):
         filters, parameters = [], []
         if game_id is not None:
             filters.append("s.game_id=?")
             parameters.append(str(game_id))
         if official_only:
             filters.append("s.id=g.official_snapshot_id")
+        if snapshot_id is not None:
+            filters.append("s.id=?")
+            parameters.append(snapshot_id)
         if since is not None:
             filters.append("g.game_date>=?")
             parameters.append(str(since)[:10])
